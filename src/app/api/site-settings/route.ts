@@ -1,0 +1,177 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getSiteSettings } from '@/lib/data';
+import { requireAdmin } from '@/lib/supabase/server';
+import { DEFAULT_SITE_SETTINGS, mergeSiteSettings } from '@/types/studio';
+import type { Json } from '@/types/database';
+
+const sectionBlockSchema = z.object({
+  eyebrow: z.string().trim().max(120),
+  title: z.string().trim().min(1).max(240),
+  description: z.string().trim().max(1200),
+  cta_label: z.string().trim().max(100),
+});
+
+const siteSettingsSchema = z.object({
+  studio_name: z.string().trim().min(1).max(120),
+  logo_url: z.string().trim().min(1).max(1000),
+  logo_height: z.coerce.number().int().min(20).max(64),
+  wa_number: z.string().trim().min(8).max(25),
+  email: z.string().trim().email(),
+  instagram_url: z.string().trim().max(500).optional().default(''),
+  youtube_url: z.string().trim().max(500).optional().default(''),
+  copyright_text: z.string().trim().min(1).max(200),
+  theme_preset: z.enum(['blue-white', 'cyan-fresh', 'ocean-clean']),
+  font_pair: z.enum(['redhat-instrument', 'plusjakarta', 'space-grotesk']),
+  radius_style: z.enum(['balanced', 'soft', 'sharp']),
+  hero_title: z.string().trim().min(1).max(240),
+  hero_subtitle: z.string().trim().min(1).max(1200),
+  hero_cta: z.string().trim().min(1).max(80),
+  hero_secondary_cta: z.string().trim().max(80).optional(),
+  marquee_tools: z.array(z.string().trim().min(1).max(60)).min(1).max(24),
+  sections: z.object({
+    services_grid: z.boolean(),
+    showcase_3d: z.boolean(),
+    pricing_page: z.boolean(),
+    case_studies: z.boolean(),
+    checkout_wa: z.boolean(),
+    footer_contact: z.boolean(),
+  }),
+  impact_metrics: z
+    .array(
+      z.object({
+        value: z.string().trim().min(1).max(40),
+        label: z.string().trim().min(1).max(100),
+      })
+    )
+    .min(1)
+    .max(6)
+    .optional(),
+  studio_capacity_percent: z.coerce.number().int().min(0).max(100).optional(),
+  studio_capacity_note: z.string().trim().max(240).optional(),
+  media: z
+    .object({
+      hero_bg: z.string().trim().max(1500),
+      edit_video_img: z.string().trim().max(1500),
+      animasi_3d_img: z.string().trim().max(1500),
+      produksi_img: z.string().trim().max(1500),
+      banner_img: z.string().trim().max(1500),
+      tentang_img: z.string().trim().max(1500),
+    })
+    .optional(),
+  home_sections: z
+    .object({
+      header_cta_label: z.string().trim().min(1).max(80),
+      hero_scroll_label: z.string().trim().min(1).max(40),
+      edit_video: sectionBlockSchema,
+      services_intro: z.object({
+        title: z.string().trim().min(1).max(200),
+        description: z.string().trim().max(1000),
+      }),
+      animasi_3d: sectionBlockSchema,
+      produksi: sectionBlockSchema,
+      banner: sectionBlockSchema,
+      tentang: z.object({
+        eyebrow: z.string().trim().max(120),
+        title: z.string().trim().min(1).max(240),
+        description: z.string().trim().max(1200),
+        cta_primary: z.string().trim().max(100),
+        cta_secondary: z.string().trim().max(100),
+      }),
+      portfolio_intro: z.object({
+        title: z.string().trim().min(1).max(200),
+        cta_label: z.string().trim().max(100),
+      }),
+      footer: z.object({
+        title: z.string().trim().min(1).max(200),
+        subtitle: z.string().trim().max(1000),
+        cta_label: z.string().trim().min(1).max(80),
+      }),
+    })
+    .optional(),
+  pages_copy: z
+    .object({
+      pricing_badge: z.string().trim().max(100),
+      pricing_title: z.string().trim().min(1).max(240),
+      pricing_subtitle: z.string().trim().max(1000),
+      portfolio_badge: z.string().trim().max(100),
+      portfolio_title: z.string().trim().min(1).max(240),
+      portfolio_subtitle: z.string().trim().max(1000),
+      checkout_badge: z.string().trim().max(100),
+      checkout_title: z.string().trim().min(1).max(240),
+      checkout_subtitle: z.string().trim().max(1000),
+    })
+    .optional(),
+});
+
+export async function GET() {
+  const settings = await getSiteSettings();
+  return NextResponse.json({ settings });
+}
+
+export async function PUT(request: Request) {
+  const guard = await requireAdmin();
+  if (!guard.ok) {
+    return NextResponse.json({ error: guard.error }, { status: guard.status });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Payload JSON tidak valid.' }, { status: 400 });
+  }
+
+  if (
+    body &&
+    typeof body === 'object' &&
+    'reset' in body &&
+    (body as { reset?: boolean }).reset === true
+  ) {
+    const { error } = await guard.supabase
+      .from('site_content')
+      .upsert(
+        { id: 'settings', data: DEFAULT_SITE_SETTINGS as unknown as NonNullable<Json> },
+        { onConflict: 'id' }
+      );
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    return NextResponse.json({ settings: DEFAULT_SITE_SETTINGS });
+  }
+
+  const parsed = siteSettingsSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Data pengaturan website tidak valid.', details: parsed.error.flatten() },
+      { status: 400 }
+    );
+  }
+
+  const current = await getSiteSettings();
+  const merged = mergeSiteSettings({
+    ...current,
+    ...parsed.data,
+    media: {
+      ...current.media,
+      ...(parsed.data.media ?? {}),
+    },
+    home_sections: parsed.data.home_sections ?? current.home_sections,
+    pages_copy: parsed.data.pages_copy ?? current.pages_copy,
+    impact_metrics: parsed.data.impact_metrics ?? current.impact_metrics,
+  });
+
+  const { error } = await guard.supabase
+    .from('site_content')
+    .upsert(
+      { id: 'settings', data: merged as unknown as NonNullable<Json> },
+      { onConflict: 'id' }
+    );
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ settings: merged });
+}

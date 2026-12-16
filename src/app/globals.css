@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-primary: #0053DB;
+    --color-on-primary: #FFFFFF;
+    --color-primary-container: #DBEAFE;
+    --color-on-primary-container: #00174B;
+    --color-secondary: #006591;
+    --color-surface: #FFFFFF;
+    --color-surface-container-low: #F5F9FF;
+    --color-surface-container: #EEF4FF;
+    --color-surface-container-high: #DBEAFE;
+    --color-surface-container-highest: #C7DCFF;
+    --font-display: "Red Hat Text";
+    --font-body: "Instrument Sans";
+    --radius-sm: 4px;
+    --radius-default: 6px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: #0F172A;
+    font-family: var(--font-body), "Instrument Sans", sans-serif;
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.material-symbols-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}

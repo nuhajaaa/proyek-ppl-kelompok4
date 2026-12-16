@@ -1,0 +1,295 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import type { SiteSettings } from '@/types/studio';
+
+interface SiteFooterProps {
+  settings: SiteSettings;
+  subtitle?: string;
+}
+
+export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
+  const pathname = usePathname();
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [brandName, setBrandName] = useState('');
+  const [serviceNeeded, setServiceNeeded] = useState('edit-video');
+  const [projectDetails, setProjectDetails] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
+    null
+  );
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    setFeedback(null);
+
+    try {
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          first_name: firstName,
+          last_name: lastName,
+          email,
+          whatsapp,
+          brand_name: brandName,
+          service_needed: serviceNeeded,
+          project_details: projectDetails,
+          source_page: pathname || '/',
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setFeedback({ type: 'error', text: json.error || 'Gagal mengirim pesan.' });
+      } else {
+        setFeedback({
+          type: 'success',
+          text: json.message || 'Terima kasih! Pesan Anda telah diterima oleh tim ANINDITA.',
+        });
+        setFirstName('');
+        setLastName('');
+        setEmail('');
+        setWhatsapp('');
+        setBrandName('');
+        setServiceNeeded('edit-video');
+        setProjectDetails('');
+      }
+    } catch {
+      setFeedback({ type: 'error', text: 'Terjadi gangguan jaringan. Silakan coba lagi.' });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <footer
+      id="kontak"
+      className="bg-gradient-to-b from-surface-container-low to-surface-container-high border-t border-outline-variant pt-section-lg pb-gutter-xl"
+    >
+      <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-section">
+        {settings.sections.footer_contact && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+            {/* Left Column: Big Heading */}
+            <div className="lg:col-span-5 flex flex-col gap-gutter-md">
+              <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
+                {settings.home_sections.footer.title}
+              </h2>
+              <p className="font-body text-body-md text-on-surface-variant max-w-md">
+                {subtitle || settings.home_sections.footer.subtitle}
+              </p>
+              <div className="flex flex-col gap-gutter-xs pt-gutter-sm text-body-sm text-outline">
+                <span>Email: {settings.email}</span>
+                <span>WhatsApp: +{settings.wa_number}</span>
+              </div>
+            </div>
+
+            {/* Right Column: Minimalist Bottom-Bordered Contact Form */}
+            <div className="lg:col-span-7">
+              <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-lg">
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-on-surface-variant">
+                    Nama Depan
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    placeholder="Nama depan"
+                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-on-surface-variant">
+                    Nama Belakang
+                  </span>
+                  <input
+                    type="text"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    placeholder="Nama belakang"
+                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-on-surface-variant">Email</span>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="anda@brand.com"
+                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-on-surface-variant">
+                    Nomor WhatsApp
+                  </span>
+                  <input
+                    type="tel"
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    placeholder="08xx-xxxx-xxxx"
+                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-on-surface-variant">
+                    Nama Brand / Bisnis
+                  </span>
+                  <input
+                    type="text"
+                    value={brandName}
+                    onChange={(e) => setBrandName(e.target.value)}
+                    placeholder="Nama brand atau akun"
+                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-on-surface-variant">
+                    Layanan yang Dibutuhkan
+                  </span>
+                  <select
+                    value={serviceNeeded}
+                    onChange={(e) => setServiceNeeded(e.target.value)}
+                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-0"
+                  >
+                    <option value="edit-video">Edit Video</option>
+                    <option value="edit-feed">Edit Feed Media Sosial</option>
+                    <option value="videographer">Videographer</option>
+                    <option value="photographer">Photographer</option>
+                    <option value="3d-logo">Edit 3D Animasi Logo</option>
+                    <option value="3d-text">3D Text Animasi</option>
+                    <option value="paket-lengkap">Paket Produksi Lengkap</option>
+                  </select>
+                </label>
+
+                <label className="sm:col-span-2 flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-on-surface-variant">
+                    Detail Proyek Anda
+                  </span>
+                  <textarea
+                    rows={3}
+                    value={projectDetails}
+                    onChange={(e) => setProjectDetails(e.target.value)}
+                    placeholder="Ceritakan konsep, target jadwal, atau referensi yang diinginkan..."
+                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0 resize-none"
+                  />
+                </label>
+
+                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm">
+                  {feedback && (
+                    <p
+                      role="status"
+                      className={`font-body text-body-sm ${
+                        feedback.type === 'success' ? 'text-primary' : 'text-error'
+                      }`}
+                    >
+                      {feedback.text}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="ml-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-xl py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
+                  >
+                    <span>{submitting ? 'Mengirim...' : settings.home_sections.footer.cta_label}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Bottom Legal & Social Row */}
+        <div className="pt-gutter-xl border-t border-outline-variant flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+          <div className="flex flex-wrap items-center gap-gutter-lg">
+            <img
+              src={settings.logo_url || '/images/anindita-logo-blue.png'}
+              alt={settings.studio_name}
+              className="h-6 w-auto object-contain"
+            />
+            <span className="font-body text-body-sm text-outline">{settings.copyright_text}</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-gutter-lg">
+            <Link
+              href="/#layanan"
+              className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+            >
+              Layanan
+            </Link>
+            <Link
+              href="/paket-harga"
+              className={`font-body text-body-sm transition-colors duration-state-change ${
+                pathname === '/paket-harga'
+                  ? 'text-primary'
+                  : 'text-on-surface-variant hover:text-primary'
+              }`}
+            >
+              Paket &amp; Harga
+            </Link>
+            <Link
+              href="/portofolio"
+              className={`font-body text-body-sm transition-colors duration-state-change ${
+                pathname === '/portofolio'
+                  ? 'text-primary'
+                  : 'text-on-surface-variant hover:text-primary'
+              }`}
+            >
+              Portofolio
+            </Link>
+            <Link
+              href="/checkout"
+              className={`font-body text-body-sm transition-colors duration-state-change ${
+                pathname === '/checkout'
+                  ? 'text-primary'
+                  : 'text-on-surface-variant hover:text-primary'
+              }`}
+            >
+              Checkout
+            </Link>
+            {settings.instagram_url && (
+              <a
+                href={settings.instagram_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+              >
+                Instagram
+              </a>
+            )}
+            {settings.youtube_url && (
+              <a
+                href={settings.youtube_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+              >
+                YouTube
+              </a>
+            )}
+            <Link
+              href="/admin"
+              className="font-body text-body-sm text-outline hover:text-primary transition-colors duration-state-change"
+            >
+              Admin
+            </Link>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}

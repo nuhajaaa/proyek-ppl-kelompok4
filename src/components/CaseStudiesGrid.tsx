@@ -1,0 +1,129 @@
+'use client';
+
+import { useState } from 'react';
+import { SafeImage } from '@/components/SafeImage';
+import type { PortfolioItem } from '@/types/studio';
+
+interface CaseStudiesGridProps {
+  items: PortfolioItem[];
+}
+
+type CaseFilter = 'all' | '3d' | 'produksi' | 'editing';
+
+const CASE_TABS: { key: CaseFilter; label: string }[] = [
+  { key: 'all', label: 'Semua' },
+  { key: '3d', label: '3D Animasi' },
+  { key: 'produksi', label: 'Foto & Video' },
+  { key: 'editing', label: 'Edit Video & Feed' },
+];
+
+export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
+  const [filter, setFilter] = useState<CaseFilter>('all');
+
+  const filtered = items.filter((item) => filter === 'all' || item.category_slug === filter);
+
+  return (
+    <section className="py-section-lg bg-surface">
+      <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
+          <div className="flex flex-col gap-gutter-xs max-w-xl">
+            <span className="font-label text-label-md text-primary uppercase">
+              Studi Kasus Pilihan
+            </span>
+            <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
+              Hasil Terukur di Setiap Karya
+            </h2>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Filter studi kasus"
+            className="flex flex-wrap items-center gap-gutter-sm"
+          >
+            {CASE_TABS.map((tab) => {
+              const selected = filter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setFilter(tab.key)}
+                  className={`px-gutter-md py-2 rounded-full font-body text-label-lg border transition-colors duration-state-change ${
+                    selected
+                      ? 'bg-primary text-on-primary border-primary'
+                      : 'bg-surface text-on-surface-variant border-outline-variant hover:border-primary hover:text-primary'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
+          {filtered.map((item) => (
+            <article
+              key={item.id}
+              className="h-full flex flex-col justify-between bg-surface-container border border-outline-variant rounded-md overflow-hidden"
+            >
+              <div>
+                <div className="aspect-video w-full bg-surface-container-high overflow-hidden">
+                  <SafeImage
+                    src={item.media_url}
+                    alt={item.title}
+                    className="w-full h-full object-cover"
+                    fallbackIcon="perm_media"
+                  />
+                </div>
+                <div className="p-gutter-lg flex flex-col gap-gutter-md">
+                  <header className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-md text-primary uppercase">
+                      {item.category}
+                    </span>
+                    <h3 className="font-headline text-title-lg text-on-surface">{item.title}</h3>
+                  </header>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    {item.description}
+                  </p>
+                  {(item.metric_1_value || item.metric_2_value) && (
+                    <div className="grid grid-cols-2 gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                      <div>
+                        <span className="block font-display text-title-lg text-primary tabular-nums">
+                          {item.metric_1_value || '—'}
+                        </span>
+                        <span className="font-body text-body-sm text-outline">
+                          {item.metric_1_label || 'Dampak Utama'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block font-display text-title-lg text-on-surface tabular-nums">
+                          {item.metric_2_value || '—'}
+                        </span>
+                        <span className="font-body text-body-sm text-outline">
+                          {item.metric_2_label || 'Hasil Konten'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <footer className="px-gutter-lg pb-gutter-lg">
+                <a
+                  href="#kontak"
+                  className="inline-flex items-center gap-gutter-xs font-body text-label-lg text-primary hover:underline"
+                >
+                  <span>Buat Proyek Serupa</span>
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                    arrow_forward
+                  </span>
+                </a>
+              </footer>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
