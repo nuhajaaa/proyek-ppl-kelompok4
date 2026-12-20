@@ -7,7 +7,7 @@ export function formatRupiah(amount: number): string {
 
 export function normalizeWaNumber(phone: string): string {
   const digits = phone.replace(/\D/g, '');
-  if (!digits) return '6281234567890';
+  if (!digits) return '6289681961225';
   if (digits.startsWith('0')) return '62' + digits.slice(1);
   if (digits.startsWith('62')) return digits;
   return '62' + digits;

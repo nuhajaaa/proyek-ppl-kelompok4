@@ -7,6 +7,7 @@ import {
   buildWhatsAppLink,
   buildWhatsAppOrderMessage,
   formatRupiah,
+  normalizeWaNumber,
 } from '@/lib/format';
 import type { OrderCartItem, ServiceItem } from '@/types/studio';
 
@@ -206,6 +207,9 @@ export function CheckoutWorkspace({
       return;
     }
 
+    // Pre-open tab synchronously inside user click gesture so browser popup blockers don't block WhatsApp
+    const waPopup = window.open('', '_blank');
+
     setSubmitting(true);
     try {
       const res = await fetch('/api/orders', {
@@ -222,12 +226,27 @@ export function CheckoutWorkspace({
       });
       const json = await res.json();
       if (!res.ok) {
+        if (waPopup && !waPopup.closed) waPopup.close();
         setErrorMsg(json.error || 'Gagal menyimpan pesanan.');
         return;
       }
 
+      const finalMessage: string =
+        json.whatsapp_message ||
+        buildWhatsAppOrderMessage({
+          orderCode: json.order.order_code,
+          items: resolvedItems,
+          totalAmount: json.order.total,
+          dpAmount: json.order.dp_amount,
+          customerName: customerName.trim(),
+          driveLink: driveLink.trim(),
+          customerPhone: customerPhone.trim(),
+          deadline,
+          notes: notes.trim(),
+        });
+
       const whatsappUrl: string =
-        json.whatsapp_url || buildWhatsAppLink(adminWaNumber, waMessage);
+        json.whatsapp_url || buildWhatsAppLink(adminWaNumber, finalMessage);
 
       setSubmittedOrder({
         orderCode: json.order.order_code,
@@ -235,8 +254,14 @@ export function CheckoutWorkspace({
         total: json.order.total,
       });
 
-      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+      if (waPopup && !waPopup.closed) {
+        waPopup.opener = null;
+        waPopup.location.href = whatsappUrl;
+      } else {
+        window.location.href = whatsappUrl;
+      }
     } catch {
+      if (waPopup && !waPopup.closed) waPopup.close();
       setErrorMsg('Terjadi kesalahan jaringan saat menyimpan pesanan. Silakan coba lagi.');
     } finally {
       setSubmitting(false);
@@ -592,6 +617,15 @@ export function CheckoutWorkspace({
 
               {/* Actions */}
               <div className="flex flex-col gap-gutter-sm">
+                <div className="flex items-center justify-between text-body-sm text-on-surface-variant bg-surface/80 border border-outline-variant rounded px-gutter-md py-2">
+                  <span className="font-label text-label-sm uppercase text-outline">
+                    Tujuan WhatsApp Admin
+                  </span>
+                  <span className="font-label text-label-md text-primary tabular-nums">
+                    +{normalizeWaNumber(adminWaNumber)}
+                  </span>
+                </div>
+
                 <button
                   type="button"
                   disabled={submitting}
@@ -602,7 +636,7 @@ export function CheckoutWorkspace({
                     chat
                   </span>
                   <span>
-                    {submitting ? 'Menyimpan Pesanan...' : 'Kirim Pesanan ke WhatsApp'}
+                    {submitting ? 'Menyimpan & Membuka WhatsApp...' : 'Kirim Pesanan ke WhatsApp'}
                   </span>
                 </button>
 

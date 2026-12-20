@@ -112,7 +112,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   studio_name: 'ANINDITA Creative Studio',
   logo_url: '/images/anindita-logo-blue.png',
   logo_height: 32,
-  wa_number: '6281234567890',
+  wa_number: '6289681961225',
   email: 'halo@anindita.studio',
   instagram_url: 'https://instagram.com/aninditastudio',
   youtube_url: 'https://youtube.com/@aninditastudio',

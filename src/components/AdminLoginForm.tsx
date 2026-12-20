@@ -2,8 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
+import { useSearchParams } from 'next/navigation';
 import type { SiteSettings } from '@/types/studio';
 
 interface AdminLoginFormProps {
@@ -11,7 +10,6 @@ interface AdminLoginFormProps {
 }
 
 export function AdminLoginForm({ settings }: AdminLoginFormProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get('next') || '/admin';
 
@@ -26,27 +24,25 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
     setLoading(true);
 
     try {
-      const supabase = createClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
       });
 
-      if (signInError) {
-        setError('Email atau kata sandi tidak sesuai. Silakan periksa kembali.');
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || 'Email atau kata sandi tidak sesuai. Silakan periksa kembali.');
         return;
       }
 
-      // Verify admin_users authorization via backend
-      const checkRes = await fetch('/api/admin/dashboard', { method: 'GET' });
-      if (!checkRes.ok) {
-        await supabase.auth.signOut();
-        setError('Akun ini tidak terdaftar sebagai admin studio ANINDITA.');
-        return;
-      }
-
-      router.push(nextPath.startsWith('/admin') ? nextPath : '/admin');
-      router.refresh();
+      const target = nextPath.startsWith('/admin') && nextPath !== '/admin/login' ? nextPath : '/admin';
+      // Use full navigation so the browser sends fresh SSR auth cookies immediately
+      window.location.assign(target);
     } catch {
       setError('Gagal terhubung ke server autentikasi. Coba lagi beberapa saat.');
     } finally {

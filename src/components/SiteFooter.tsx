@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { buildWhatsAppLink, normalizeWaNumber } from '@/lib/format';
 import type { SiteSettings } from '@/types/studio';
 
 interface SiteFooterProps {
@@ -85,7 +86,20 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
               </p>
               <div className="flex flex-col gap-gutter-xs pt-gutter-sm text-body-sm text-outline">
                 <span>Email: {settings.email}</span>
-                <span>WhatsApp: +{settings.wa_number}</span>
+                <a
+                  href={buildWhatsAppLink(
+                    settings.wa_number,
+                    'Halo Admin ANINDITA Creative Studio, saya ingin berkonsultasi mengenai layanan kreatif.'
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-primary hover:underline w-fit"
+                >
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                    chat
+                  </span>
+                  <span>WhatsApp: +{normalizeWaNumber(settings.wa_number)}</span>
+                </a>
               </div>
             </div>
 
