@@ -71,21 +71,21 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
   return (
     <footer
       id="kontak"
-      className="bg-gradient-to-b from-surface-container-low to-surface-container-high border-t border-outline-variant pt-section-lg pb-gutter-xl"
+      className="bg-gradient-to-b from-surface-container-low to-surface-container-high border-t border-outline-variant pt-12 md:pt-section-lg pb-8 md:pb-gutter-xl"
     >
-      <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-section">
+      <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-10 md:gap-section">
         {settings.sections.footer_contact && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-gutter-xl items-start">
             {/* Left Column: Big Heading */}
-            <div className="lg:col-span-5 flex flex-col gap-gutter-md">
+            <div className="lg:col-span-5 flex flex-col gap-3 md:gap-gutter-md">
               <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
                 {settings.home_sections.footer.title}
               </h2>
               <p className="font-body text-body-md text-on-surface-variant max-w-md">
                 {subtitle || settings.home_sections.footer.subtitle}
               </p>
-              <div className="flex flex-col gap-gutter-xs pt-gutter-sm text-body-sm text-outline">
-                <span>Email: {settings.email}</span>
+              <div className="flex flex-col gap-2 pt-2 text-body-sm text-outline">
+                <span className="break-all">Email: {settings.email}</span>
                 <a
                   href={buildWhatsAppLink(
                     settings.wa_number,
@@ -93,7 +93,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-primary hover:underline w-fit"
+                  className="inline-flex items-center gap-1.5 text-primary hover:underline w-fit py-1"
                 >
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     chat
@@ -105,7 +105,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
 
             {/* Right Column: Minimalist Bottom-Bordered Contact Form */}
             <div className="lg:col-span-7">
-              <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-lg">
+              <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-5 md:gap-gutter-lg">
                 <label className="flex flex-col gap-gutter-xs">
                   <span className="font-label text-label-md text-on-surface-variant">
                     Nama Depan
@@ -203,7 +203,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                   />
                 </label>
 
-                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm">
+                <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pt-gutter-sm">
                   {feedback && (
                     <p
                       role="status"
@@ -217,7 +217,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="ml-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-xl py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
+                    className="w-full sm:w-auto sm:ml-auto min-h-[46px] inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-xl py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
                   >
                     <span>{submitting ? 'Mengirim...' : settings.home_sections.footer.cta_label}</span>
                   </button>
@@ -228,17 +228,17 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
         )}
 
         {/* Bottom Legal & Social Row */}
-        <div className="pt-gutter-xl border-t border-outline-variant flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
-          <div className="flex flex-wrap items-center gap-gutter-lg">
+        <div className="pt-6 md:pt-gutter-xl border-t border-outline-variant flex flex-col md:flex-row items-start md:items-center justify-between gap-5 md:gap-gutter-lg">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-gutter-lg">
             <img
               src={settings.logo_url || '/images/anindita-logo-blue.png'}
               alt={settings.studio_name}
-              className="h-6 w-auto object-contain"
+              className="h-6 w-auto object-contain self-start sm:self-auto"
             />
             <span className="font-body text-body-sm text-outline">{settings.copyright_text}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-gutter-lg">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 md:gap-gutter-lg">
             <Link
               href="/#layanan"
               className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"

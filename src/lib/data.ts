@@ -39,6 +39,12 @@ export function mapServiceRow(row: ServiceRow): ServiceItem {
     subtitle: row.subtitle ?? '',
     short_desc: row.short_desc ?? '',
     price: Number(row.price ?? 0),
+    original_price:
+      row.original_price !== null && row.original_price !== undefined
+        ? Number(row.original_price)
+        : null,
+    promo_badge: row.promo_badge ?? '',
+    is_discount_highlight: Boolean(row.is_discount_highlight),
     price_label: row.price_label ?? 'Mulai dari',
     package: row.package ?? row.title,
     estimate: row.estimate ?? '2–3 Hari Kerja',

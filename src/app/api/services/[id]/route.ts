@@ -8,6 +8,12 @@ const updateServiceSchema = z.object({
   subtitle: z.string().trim().max(140).optional(),
   short_desc: z.string().trim().max(500).optional(),
   price: z.coerce.number().int().min(0).optional(),
+  original_price: z
+    .union([z.coerce.number().int().min(0), z.null(), z.literal('')])
+    .optional()
+    .transform((v) => (v === '' || v === 0 ? null : v)),
+  promo_badge: z.string().trim().max(60).optional(),
+  is_discount_highlight: z.boolean().optional(),
   price_label: z.string().trim().max(60).optional(),
   package: z.string().trim().max(120).optional(),
   estimate: z.string().trim().max(80).optional(),

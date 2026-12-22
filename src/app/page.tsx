@@ -28,6 +28,16 @@ export default async function HomePage() {
   const homePortfolio = (featuredPortfolio.length > 0 ? featuredPortfolio : portfolio).slice(0, 2);
   const hs = settings.home_sections;
 
+  const quickNavLinks = [
+    { href: '#edit-video', label: 'Edit Video' },
+    { href: '#layanan', label: 'Edit Feed' },
+    { href: '#animasi-3d', label: '3D Animasi Logo' },
+    { href: '#animasi-3d', label: '3D Text Animasi' },
+    { href: '#produksi', label: 'Videographer' },
+    { href: '#produksi', label: 'Photographer' },
+    { href: '#portofolio', label: 'Portofolio' },
+  ];
+
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader settings={settings} />
@@ -42,79 +52,48 @@ export default async function HomePage() {
               className="w-full h-full object-cover"
               fallbackIcon="auto_awesome"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-surface-container-high/75 via-surface/75 to-surface" />
+            <div className="absolute inset-0 bg-gradient-to-b from-surface-container-high/80 via-surface/80 to-surface" />
           </div>
 
-          <div className="relative z-10 max-w-7xl mx-auto px-page-margin pt-gutter-lg pb-section-lg flex flex-col items-center text-center">
-            {/* Sub-navigation Pill Bar */}
-            <nav
-              aria-label="Navigasi Cepat Layanan"
-              className="hidden lg:flex items-center gap-gutter-lg px-gutter-lg py-gutter-sm rounded-full bg-surface-container/90 border border-outline-variant mb-section"
-            >
-              <a
-                href="#edit-video"
-                className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin pt-4 md:pt-gutter-lg pb-12 md:pb-section-lg flex flex-col items-center text-center">
+            {/* Sub-navigation Pill Bar (Horizontally scrollable on mobile, centered on desktop) */}
+            <div className="w-full flex lg:justify-center mb-8 md:mb-section">
+              <nav
+                aria-label="Navigasi Cepat Layanan"
+                className="flex items-center gap-4 md:gap-gutter-lg px-4 md:px-gutter-lg py-2 rounded-full bg-surface-container/90 border border-outline-variant overflow-x-auto no-scrollbar max-w-full whitespace-nowrap"
               >
-                Edit Video
-              </a>
-              <a
-                href="#layanan"
-                className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
-              >
-                Edit Feed
-              </a>
-              <a
-                href="#animasi-3d"
-                className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
-              >
-                3D Animasi Logo
-              </a>
-              <a
-                href="#animasi-3d"
-                className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
-              >
-                3D Text Animasi
-              </a>
-              <a
-                href="#produksi"
-                className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
-              >
-                Videographer
-              </a>
-              <a
-                href="#produksi"
-                className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
-              >
-                Photographer
-              </a>
-              <a
-                href="#portofolio"
-                className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
-              >
-                Portofolio
-              </a>
-            </nav>
+                {quickNavLinks.map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    className="shrink-0 font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change py-0.5"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </nav>
+            </div>
 
             {/* Hero Typography */}
-            <div className="max-w-4xl mx-auto py-section flex flex-col items-center gap-gutter-lg">
-              <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase text-balance">
+            <div className="max-w-4xl mx-auto py-6 md:py-section flex flex-col items-center gap-5 md:gap-gutter-lg">
+              <h1 className="font-display text-display-lg-mobile sm:text-[48px] sm:leading-[54px] md:text-display-lg text-on-surface uppercase text-balance">
                 {renderMultiline(settings.hero_title)}
               </h1>
 
-              <p className="font-body text-body-lg text-on-surface max-w-2xl text-pretty">
+              <p className="font-body text-body-md sm:text-body-lg text-on-surface max-w-2xl text-pretty">
                 {settings.hero_subtitle}
               </p>
 
-              <div className="flex flex-wrap items-center justify-center gap-gutter-md pt-gutter-sm">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-gutter-md pt-2 w-full sm:w-auto">
                 <Link
                   href="/checkout"
-                  className="inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-xl py-3.5 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container"
+                  className="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-xl py-3.5 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container"
                 >
                   <span>{settings.hero_cta}</span>
                 </Link>
                 <Link
                   href="/portofolio"
-                  className="inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-label-lg px-gutter-xl py-3.5 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-surface-container-high"
+                  className="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-label-lg px-gutter-xl py-3.5 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-surface-container-high"
                 >
                   <span>{settings.hero_secondary_cta || 'Lihat Portofolio'}</span>
                 </Link>
@@ -124,7 +103,7 @@ export default async function HomePage() {
             {/* Scroll Cue */}
             <a
               href="#tools-strip"
-              className="mt-gutter-lg inline-flex flex-col items-center gap-gutter-xs text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+              className="mt-4 md:mt-gutter-lg inline-flex flex-col items-center gap-gutter-xs text-on-surface-variant hover:text-primary transition-colors duration-state-change"
             >
               <span className="font-label text-label-md uppercase">{hs.hero_scroll_label}</span>
               <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
@@ -136,10 +115,13 @@ export default async function HomePage() {
 
         {/* Tools & Platform Strip */}
         <section id="tools-strip" className="border-y border-outline-variant bg-surface-container-low">
-          <div className="max-w-7xl mx-auto px-page-margin py-gutter-xl">
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-gutter-md items-center text-center">
+          <div className="max-w-7xl mx-auto px-4 sm:px-page-margin py-6 md:py-gutter-xl">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 md:gap-gutter-md items-center text-center">
               {settings.marquee_tools.map((tool) => (
-                <div key={tool} className="py-gutter-sm font-headline text-title-md text-outline">
+                <div
+                  key={tool}
+                  className="py-1.5 md:py-gutter-sm font-headline text-body-sm sm:text-title-md text-outline"
+                >
                   {tool}
                 </div>
               ))}
@@ -148,9 +130,9 @@ export default async function HomePage() {
         </section>
 
         {/* Section 1: Edit Video & Edit Feed */}
-        <section id="edit-video" className="py-section-lg bg-surface">
-          <div className="max-w-7xl mx-auto px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-            <div className="lg:col-span-5 flex flex-col items-start gap-gutter-lg">
+        <section id="edit-video" className="py-12 md:py-section-lg bg-surface">
+          <div className="max-w-7xl mx-auto px-4 sm:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-gutter-xl items-center">
+            <div className="lg:col-span-5 flex flex-col items-start gap-4 md:gap-gutter-lg">
               <span className="font-label text-label-md text-primary uppercase">
                 {hs.edit_video.eyebrow}
               </span>
@@ -162,7 +144,7 @@ export default async function HomePage() {
               </p>
               <Link
                 href="/paket-harga"
-                className="inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container"
+                className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container"
               >
                 <span>{hs.edit_video.cta_label}</span>
               </Link>
@@ -181,14 +163,14 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Section 2: Layanan Kreatif Terlengkap (Live from Supabase) */}
+        {/* Section 2: Layanan Kreatif Terlengkap */}
         {settings.sections.services_grid && (
           <section
             id="layanan"
-            className="py-section-lg bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface border-y border-outline-variant"
+            className="py-12 md:py-section-lg bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface border-y border-outline-variant"
           >
-            <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-section">
-              <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-gutter-md">
+            <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-10 md:gap-section">
+              <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-3 md:gap-gutter-md">
                 <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
                   {hs.services_intro.title}
                 </h2>
@@ -197,35 +179,35 @@ export default async function HomePage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-gutter-lg items-stretch">
                 {satuanServices.map((service) => (
                   <article
                     key={service.id}
-                    className="h-full flex flex-col justify-between gap-gutter-md p-gutter-lg bg-surface-container border border-outline-variant rounded-md transition-colors duration-state-change ease-state-change hover:border-primary"
+                    className="h-full flex flex-col justify-between gap-4 md:gap-gutter-md p-5 md:p-gutter-lg bg-surface-container border border-outline-variant rounded-md transition-colors duration-state-change ease-state-change hover:border-primary"
                   >
-                    <div className="flex flex-col gap-gutter-md">
+                    <div className="flex flex-col gap-3 md:gap-gutter-md">
                       <div className="w-11 h-11 rounded bg-surface-container-high border border-outline-variant flex items-center justify-center text-primary">
                         <span className="material-symbols-outlined text-headline-md" aria-hidden="true">
                           {service.icon || 'movie_edit'}
                         </span>
                       </div>
-                      <header className="flex flex-col gap-gutter-xs">
+                      <header className="flex flex-col gap-1">
                         <h3 className="font-headline text-title-lg text-on-surface">
                           {service.title}
                         </h3>
                         <p className="font-body text-body-sm text-outline">{service.subtitle}</p>
                       </header>
-                      <p className="font-body text-body-md text-on-surface-variant">
+                      <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant">
                         {service.short_desc}
                       </p>
                     </div>
-                    <footer className="pt-gutter-sm border-t border-outline-variant/60 flex items-center justify-between">
+                    <footer className="pt-3 border-t border-outline-variant/60 flex items-center justify-between gap-2">
                       <span className="font-label text-label-md text-primary">
                         {service.estimate}
                       </span>
                       <Link
                         href={`/checkout?add=${encodeURIComponent(service.id)}`}
-                        className="inline-flex items-center gap-1 font-body text-label-lg text-primary hover:underline"
+                        className="inline-flex items-center gap-1 py-1 font-body text-label-lg text-primary hover:underline"
                       >
                         <span>Pesan</span>
                         <span className="material-symbols-outlined text-title-md" aria-hidden="true">
@@ -242,8 +224,8 @@ export default async function HomePage() {
 
         {/* Section 3: 3D Animasi Logo & 3D Text Animasi */}
         {settings.sections.showcase_3d && (
-          <section id="animasi-3d" className="py-section-lg bg-surface">
-            <div className="max-w-7xl mx-auto px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <section id="animasi-3d" className="py-12 md:py-section-lg bg-surface">
+            <div className="max-w-7xl mx-auto px-4 sm:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-gutter-xl items-center">
               <div className="lg:col-span-7 order-2 lg:order-1">
                 <div className="rounded-md overflow-hidden border border-outline-variant bg-surface-container">
                   <SafeImage
@@ -255,7 +237,7 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 order-1 lg:order-2 flex flex-col items-start gap-gutter-lg">
+              <div className="lg:col-span-5 order-1 lg:order-2 flex flex-col items-start gap-4 md:gap-gutter-lg">
                 <span className="font-label text-label-md text-primary uppercase">
                   {hs.animasi_3d.eyebrow}
                 </span>
@@ -267,7 +249,7 @@ export default async function HomePage() {
                 </p>
                 <Link
                   href="/checkout?add=3d-logo"
-                  className="inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container"
+                  className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container"
                 >
                   <span>{hs.animasi_3d.cta_label}</span>
                 </Link>
@@ -277,9 +259,9 @@ export default async function HomePage() {
         )}
 
         {/* Section 4: Videographer & Photographer */}
-        <section id="produksi" className="py-section-lg bg-surface border-t border-outline-variant">
-          <div className="max-w-7xl mx-auto px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-            <div className="lg:col-span-5 flex flex-col items-start gap-gutter-lg">
+        <section id="produksi" className="py-12 md:py-section-lg bg-surface border-t border-outline-variant">
+          <div className="max-w-7xl mx-auto px-4 sm:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-gutter-xl items-center">
+            <div className="lg:col-span-5 flex flex-col items-start gap-4 md:gap-gutter-lg">
               <span className="font-label text-label-md text-primary uppercase">
                 {hs.produksi.eyebrow}
               </span>
@@ -291,7 +273,7 @@ export default async function HomePage() {
               </p>
               <Link
                 href="/checkout?add=videographer"
-                className="inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container"
+                className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container"
               >
                 <span>{hs.produksi.cta_label}</span>
               </Link>
@@ -319,23 +301,23 @@ export default async function HomePage() {
               className="w-full h-full object-cover"
               fallbackIcon="camera"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-surface via-surface/95 to-surface-container-high/80" />
+            <div className="absolute inset-0 bg-gradient-to-r from-surface via-surface/95 to-surface-container-high/85" />
           </div>
 
-          <div className="relative z-10 max-w-7xl mx-auto px-page-margin py-section-lg">
-            <div className="max-w-2xl flex flex-col items-start gap-gutter-lg py-gutter-xl">
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin py-12 md:py-section-lg">
+            <div className="max-w-2xl flex flex-col items-start gap-4 md:gap-gutter-lg py-4 md:py-gutter-xl">
               <span className="font-label text-label-md text-primary uppercase">
                 {hs.banner.eyebrow}
               </span>
-              <h2 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
+              <h2 className="font-display text-display-lg-mobile sm:text-[42px] sm:leading-[48px] md:text-display-lg text-on-surface text-balance">
                 {renderMultiline(hs.banner.title)}
               </h2>
-              <p className="font-body text-body-lg text-on-surface text-pretty">
+              <p className="font-body text-body-md sm:text-body-lg text-on-surface text-pretty">
                 {hs.banner.description}
               </p>
               <a
                 href="#kontak"
-                className="inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-xl py-3.5 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container"
+                className="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-xl py-3.5 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container"
               >
                 <span>{hs.banner.cta_label}</span>
               </a>
@@ -344,9 +326,9 @@ export default async function HomePage() {
         </section>
 
         {/* Section 6: Tentang ANINDITA */}
-        <section id="tentang" className="py-section-lg bg-surface">
-          <div className="max-w-7xl mx-auto px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-            <div className="lg:col-span-6">
+        <section id="tentang" className="py-12 md:py-section-lg bg-surface">
+          <div className="max-w-7xl mx-auto px-4 sm:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-gutter-xl items-center">
+            <div className="lg:col-span-6 order-2 lg:order-1">
               <div className="rounded-md overflow-hidden border border-outline-variant bg-surface-container">
                 <SafeImage
                   src={settings.media.tentang_img}
@@ -357,7 +339,7 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-6 flex flex-col items-start gap-gutter-lg">
+            <div className="lg:col-span-6 order-1 lg:order-2 flex flex-col items-start gap-4 md:gap-gutter-lg">
               <span className="font-label text-label-md text-primary uppercase">
                 {hs.tentang.eyebrow}
               </span>
@@ -367,16 +349,16 @@ export default async function HomePage() {
               <p className="font-body text-body-md text-on-surface-variant text-pretty max-w-prose">
                 {hs.tentang.description}
               </p>
-              <div className="flex flex-wrap items-center gap-gutter-md">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-gutter-md w-full sm:w-auto">
                 <Link
                   href="/paket-harga"
-                  className="inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container"
+                  className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container"
                 >
                   <span>{hs.tentang.cta_primary}</span>
                 </Link>
                 <Link
                   href="/portofolio"
-                  className="inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-surface-container-high"
+                  className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-surface-container-high"
                 >
                   <span>{hs.tentang.cta_secondary}</span>
                 </Link>
@@ -385,19 +367,19 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Section 7: Portofolio / Karya Terbaru (Live from Supabase) */}
+        {/* Section 7: Portofolio / Karya Terbaru */}
         <section
           id="portofolio"
-          className="py-section-lg bg-gradient-to-b from-surface to-surface-container-high border-t border-outline-variant"
+          className="py-12 md:py-section-lg bg-gradient-to-b from-surface to-surface-container-high border-t border-outline-variant"
         >
-          <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
-            <div className="flex flex-wrap items-baseline justify-between gap-gutter-md">
+          <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-6 md:gap-gutter-xl">
+            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 md:gap-gutter-md">
               <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface">
                 {hs.portfolio_intro.title}
               </h2>
               <Link
                 href="/portofolio"
-                className="inline-flex items-center gap-gutter-xs font-body text-label-lg text-primary hover:underline"
+                className="inline-flex items-center gap-gutter-xs font-body text-label-lg text-primary hover:underline w-fit"
               >
                 <span>{hs.portfolio_intro.cta_label}</span>
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
@@ -406,7 +388,7 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-gutter-lg items-stretch">
               {homePortfolio.map((item) => (
                 <article
                   key={item.id}
@@ -420,22 +402,22 @@ export default async function HomePage() {
                       fallbackIcon="perm_media"
                     />
                   </div>
-                  <div className="p-gutter-lg flex flex-col gap-gutter-md flex-1 justify-between">
-                    <div className="flex flex-col gap-gutter-sm">
-                      <header className="flex flex-col gap-gutter-xs">
+                  <div className="p-5 md:p-gutter-lg flex flex-col gap-gutter-md flex-1 justify-between">
+                    <div className="flex flex-col gap-2">
+                      <header className="flex flex-col gap-1">
                         <span className="font-label text-label-md text-primary uppercase">
                           {item.category}
                         </span>
                         <h3 className="font-headline text-title-lg text-on-surface">{item.title}</h3>
                       </header>
-                      <p className="font-body text-body-md text-on-surface-variant">
+                      <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant">
                         {item.description}
                       </p>
                     </div>
-                    <footer className="pt-gutter-sm">
+                    <footer className="pt-2">
                       <Link
                         href="/portofolio"
-                        className="inline-flex items-center gap-gutter-xs font-body text-label-lg text-primary hover:underline"
+                        className="inline-flex items-center gap-gutter-xs py-1 font-body text-label-lg text-primary hover:underline"
                       >
                         <span>Lihat Detail Proyek</span>
                         <span className="material-symbols-outlined text-title-md" aria-hidden="true">

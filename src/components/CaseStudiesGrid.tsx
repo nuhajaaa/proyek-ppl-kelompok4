@@ -23,10 +23,10 @@ export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
   const filtered = items.filter((item) => filter === 'all' || item.category_slug === filter);
 
   return (
-    <section className="py-section-lg bg-surface">
-      <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
-          <div className="flex flex-col gap-gutter-xs max-w-xl">
+    <section className="py-12 md:py-section-lg bg-surface">
+      <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-gutter-xl">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-gutter-lg">
+          <div className="flex flex-col gap-1.5 max-w-xl">
             <span className="font-label text-label-md text-primary uppercase">
               Studi Kasus Pilihan
             </span>
@@ -38,7 +38,7 @@ export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
           <div
             role="tablist"
             aria-label="Filter studi kasus"
-            className="flex flex-wrap items-center gap-gutter-sm"
+            className="w-full md:w-auto flex sm:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar pb-1"
           >
             {CASE_TABS.map((tab) => {
               const selected = filter === tab.key;
@@ -49,7 +49,7 @@ export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setFilter(tab.key)}
-                  className={`px-gutter-md py-2 rounded-full font-body text-label-lg border transition-colors duration-state-change ${
+                  className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full font-body text-label-lg border transition-colors duration-state-change ${
                     selected
                       ? 'bg-primary text-on-primary border-primary'
                       : 'bg-surface text-on-surface-variant border-outline-variant hover:border-primary hover:text-primary'
@@ -62,7 +62,7 @@ export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 md:gap-gutter-lg items-stretch">
           {filtered.map((item) => (
             <article
               key={item.id}
@@ -77,8 +77,8 @@ export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
                     fallbackIcon="perm_media"
                   />
                 </div>
-                <div className="p-gutter-lg flex flex-col gap-gutter-md">
-                  <header className="flex flex-col gap-gutter-xs">
+                <div className="p-5 md:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md">
+                  <header className="flex flex-col gap-1">
                     <span className="font-label text-label-md text-primary uppercase">
                       {item.category}
                     </span>
@@ -88,7 +88,7 @@ export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
                     {item.description}
                   </p>
                   {(item.metric_1_value || item.metric_2_value) && (
-                    <div className="grid grid-cols-2 gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-outline-variant">
                       <div>
                         <span className="block font-display text-title-lg text-primary tabular-nums">
                           {item.metric_1_value || '—'}
@@ -109,10 +109,10 @@ export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
                   )}
                 </div>
               </div>
-              <footer className="px-gutter-lg pb-gutter-lg">
+              <footer className="px-5 md:px-gutter-lg pb-5 md:pb-gutter-lg">
                 <a
                   href="#kontak"
-                  className="inline-flex items-center gap-gutter-xs font-body text-label-lg text-primary hover:underline"
+                  className="inline-flex items-center gap-gutter-xs py-1 font-body text-label-lg text-primary hover:underline"
                 >
                   <span>Buat Proyek Serupa</span>
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">

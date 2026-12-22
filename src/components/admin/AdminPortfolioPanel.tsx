@@ -225,9 +225,9 @@ export function AdminPortfolioPanel({
   return (
     <div className="flex flex-col gap-gutter-xl">
       {/* Portfolio Section */}
-      <div className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg">
-        <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-          <div className="flex flex-col gap-gutter-xs">
+      <div className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-5 sm:gap-gutter-lg">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md">
+          <div className="flex flex-col gap-1">
             <h2 className="font-headline text-title-lg text-on-surface">
               Manajemen Portofolio &amp; Studi Kasus
             </h2>
@@ -239,7 +239,7 @@ export function AdminPortfolioPanel({
           <button
             type="button"
             onClick={openCreatePortfolio}
-            className="inline-flex items-center gap-gutter-xs bg-primary text-on-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors"
+            className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-gutter-xs bg-primary text-on-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               add_photo_alternate
@@ -333,9 +333,9 @@ export function AdminPortfolioPanel({
       </div>
 
       {/* Testimonials Section */}
-      <div className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg">
-        <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-          <div className="flex flex-col gap-gutter-xs">
+      <div className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-5 sm:gap-gutter-lg">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md">
+          <div className="flex flex-col gap-1">
             <h2 className="font-headline text-title-lg text-on-surface">
               Testimoni Klien Terpublikasi
             </h2>
@@ -347,7 +347,7 @@ export function AdminPortfolioPanel({
           <button
             type="button"
             onClick={openCreateTestimonial}
-            className="inline-flex items-center gap-gutter-xs bg-surface text-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-surface-container-high transition-colors"
+            className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-gutter-xs bg-surface text-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-surface-container-high transition-colors"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               rate_review

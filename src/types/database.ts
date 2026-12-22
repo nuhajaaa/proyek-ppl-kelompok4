@@ -277,11 +277,14 @@ export type Database = {
           icon: string | null
           id: string
           is_active: boolean
+          is_discount_highlight: boolean
           is_popular: boolean
           media_url: string | null
+          original_price: number | null
           package: string | null
           price: number
           price_label: string | null
+          promo_badge: string
           service_type: string
           short_desc: string | null
           sort_order: number | null
@@ -302,11 +305,14 @@ export type Database = {
           icon?: string | null
           id: string
           is_active?: boolean
+          is_discount_highlight?: boolean
           is_popular?: boolean
           media_url?: string | null
+          original_price?: number | null
           package?: string | null
           price?: number
           price_label?: string | null
+          promo_badge?: string
           service_type?: string
           short_desc?: string | null
           sort_order?: number | null
@@ -326,11 +332,14 @@ export type Database = {
           icon?: string | null
           id?: string
           is_active?: boolean
+          is_discount_highlight?: boolean
           is_popular?: boolean
           media_url?: string | null
+          original_price?: number | null
           package?: string | null
           price?: number
           price_label?: string | null
+          promo_badge?: string
           service_type?: string
           short_desc?: string | null
           sort_order?: number | null

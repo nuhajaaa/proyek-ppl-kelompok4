@@ -6,6 +6,7 @@ import { formatRupiah } from '@/lib/format';
 import type { FaqItem, ServiceItem } from '@/types/studio';
 
 interface PricingCatalogProps {
+  discountHighlights: ServiceItem[];
   bundlingPackages: ServiceItem[];
   satuanServices: ServiceItem[];
   faqs: FaqItem[];
@@ -23,7 +24,19 @@ const FILTER_TABS: { key: FilterKey; label: string }[] = [
   { key: '3d', label: '3D Animasi' },
 ];
 
+function getDiscountStats(item: ServiceItem) {
+  const hasDiscount =
+    typeof item.original_price === 'number' && item.original_price > item.price;
+  if (!hasDiscount || !item.original_price) {
+    return { hasDiscount: false, savings: 0, percent: 0 };
+  }
+  const savings = item.original_price - item.price;
+  const percent = Math.round((savings / item.original_price) * 100);
+  return { hasDiscount: true, savings, percent };
+}
+
 export function PricingCatalog({
+  discountHighlights,
   bundlingPackages,
   satuanServices,
   faqs,
@@ -41,7 +54,7 @@ export function PricingCatalog({
     <>
       {/* Page Hero with Blue-to-White Gradient */}
       <section className="bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface border-b border-outline-variant">
-        <div className="max-w-7xl mx-auto px-page-margin py-section text-center flex flex-col items-center gap-gutter-lg">
+        <div className="max-w-7xl mx-auto px-4 sm:px-page-margin py-10 md:py-section text-center flex flex-col items-center gap-4 md:gap-gutter-lg">
           <span className="font-label text-label-md text-primary uppercase bg-surface px-gutter-md py-gutter-xs rounded-full border border-outline-variant">
             {badge}
           </span>
@@ -50,7 +63,7 @@ export function PricingCatalog({
             {title}
           </h1>
 
-          <p className="font-body text-body-lg text-on-surface-variant max-w-2xl text-pretty">
+          <p className="font-body text-body-md sm:text-body-lg text-on-surface-variant max-w-2xl text-pretty">
             {subtitle}
           </p>
 
@@ -58,7 +71,7 @@ export function PricingCatalog({
           <div
             role="tablist"
             aria-label="Filter kategori layanan"
-            className="flex flex-wrap items-center justify-center gap-gutter-sm pt-gutter-sm"
+            className="w-full flex sm:flex-wrap sm:justify-center items-center gap-2 pt-2 overflow-x-auto no-scrollbar pb-1"
           >
             {FILTER_TABS.map((tab) => {
               const selected = activeFilter === tab.key;
@@ -69,7 +82,7 @@ export function PricingCatalog({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setActiveFilter(tab.key)}
-                  className={`px-gutter-lg py-2 rounded-full font-body text-label-lg border transition-colors duration-state-change ${
+                  className={`shrink-0 min-h-[40px] px-4 sm:px-gutter-lg py-2 rounded-full font-body text-label-lg border transition-colors duration-state-change ${
                     selected
                       ? 'bg-primary text-on-primary border-primary'
                       : 'bg-surface text-on-surface-variant border-outline-variant hover:border-primary hover:text-primary'
@@ -83,105 +96,257 @@ export function PricingCatalog({
         </div>
       </section>
 
-      {/* 3 Bundling Pricing Tiers */}
-      <section className="py-section-lg bg-surface">
-        <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
-          <div className="flex flex-col gap-gutter-xs text-center max-w-2xl mx-auto">
-            <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
-              Paket Bundling Favorit
-            </h2>
-            <p className="font-body text-body-md text-on-surface-variant">
-              Dirancang untuk konten rutin mingguan maupun kampanye peluncuran produk baru.
-            </p>
-          </div>
+      {/* 3 Highlighted Discount Deals Section */}
+      {discountHighlights.length > 0 && (
+        <section className="py-12 md:py-section bg-gradient-to-b from-surface via-surface-container-low to-surface border-b border-outline-variant">
+          <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-6 md:gap-gutter-xl">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+              <div className="flex flex-col gap-1.5 max-w-2xl">
+                <span className="inline-flex items-center gap-1.5 w-fit font-label text-label-md text-on-primary bg-primary px-3 py-1 rounded-full uppercase">
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                    local_offer
+                  </span>
+                  <span>Promo &amp; Diskon Spesial</span>
+                </span>
+                <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface pt-1">
+                  Highlight Harga Sedang Diskon
+                </h2>
+                <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant">
+                  Ambil penawaran hemat pilihan untuk mempercepat produksi konten visual brand Anda.
+                </p>
+              </div>
+              <span className="font-label text-label-sm sm:text-label-md text-primary bg-primary-container px-3 py-1.5 rounded-full w-fit uppercase">
+                {discountHighlights.length} Penawaran Aktif
+              </span>
+            </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
-            {bundlingPackages.map((pkg) => (
-              <article
-                key={pkg.id}
-                className={`h-full flex flex-col justify-between p-gutter-xl bg-surface-container rounded-md ${
-                  pkg.is_popular ? 'border-2 border-primary' : 'border border-outline-variant'
-                }`}
-              >
-                <div className="flex flex-col gap-gutter-lg">
-                  <header className="flex flex-col gap-gutter-xs">
-                    <div className="flex items-center justify-between gap-gutter-sm">
-                      <span
-                        className={`font-label text-label-md uppercase ${
-                          pkg.is_popular ? 'text-primary' : 'text-secondary'
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-gutter-lg items-stretch">
+              {discountHighlights.map((item, idx) => {
+                const { hasDiscount, savings, percent } = getDiscountStats(item);
+                const badgeText =
+                  item.promo_badge || (percent > 0 ? `DISKON ${percent}%` : 'HARGA PROMO');
+                const isCenterHighlight = idx === 1 && discountHighlights.length === 3;
+
+                return (
+                  <article
+                    key={item.id}
+                    className={`h-full flex flex-col justify-between p-5 sm:p-gutter-xl rounded-md bg-gradient-to-b from-surface-container-high/80 via-surface-container-low to-surface transition-colors duration-state-change ${
+                      isCenterHighlight
+                        ? 'border-2 border-primary'
+                        : 'border border-primary/50 hover:border-primary'
+                    }`}
+                  >
+                    <div className="flex flex-col gap-4 md:gap-gutter-md">
+                      {/* Top Promo Badges */}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-label text-label-sm bg-primary text-on-primary px-2.5 py-1 rounded-full uppercase">
+                          {badgeText}
+                        </span>
+                        {hasDiscount && (
+                          <span className="font-label text-label-sm bg-surface text-primary border border-primary/40 px-2.5 py-1 rounded-full tabular-nums">
+                            Hemat {formatRupiah(savings)}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Title & Description */}
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 rounded bg-surface border border-outline-variant flex items-center justify-center text-primary shrink-0">
+                          <span
+                            className="material-symbols-outlined text-title-lg"
+                            aria-hidden="true"
+                          >
+                            {item.icon || 'local_offer'}
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-0.5 min-w-0">
+                          <h3 className="font-headline text-title-lg text-on-surface">
+                            {item.title}
+                          </h3>
+                          <span className="font-label text-label-sm text-secondary uppercase">
+                            {item.estimate || item.category_label}
+                          </span>
+                        </div>
+                      </div>
+
+                      <p className="font-body text-body-sm text-on-surface-variant">
+                        {item.short_desc}
+                      </p>
+
+                      {/* Price Display with Strikethrough Normal Price */}
+                      <div className="pt-3 border-t border-outline-variant flex flex-col gap-1">
+                        {hasDiscount && item.original_price && (
+                          <div className="flex items-center gap-2">
+                            <span className="font-body text-body-sm text-outline line-through tabular-nums">
+                              {formatRupiah(item.original_price)}
+                            </span>
+                            <span className="font-label text-label-sm text-primary bg-primary-container px-2 py-0.5 rounded-full tabular-nums">
+                              -{percent}%
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-baseline gap-1.5">
+                          <span className="font-display text-headline-lg-mobile md:text-headline-lg text-primary tabular-nums">
+                            {formatRupiah(item.price)}
+                          </span>
+                          <span className="font-body text-body-sm text-outline">
+                            {item.unit_label || '/ layanan'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <footer className="pt-5">
+                      <Link
+                        href={`/checkout?add=${encodeURIComponent(item.id)}`}
+                        className={`min-h-[46px] w-full inline-flex items-center justify-center gap-2 font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change ${
+                          isCenterHighlight
+                            ? 'bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container'
+                            : 'bg-surface text-primary hover:bg-primary hover:text-on-primary'
                         }`}
                       >
-                        {pkg.subtitle || 'Paket Studio'}
-                      </span>
-                      {pkg.is_popular && (
-                        <span className="font-label text-label-md bg-surface text-primary border border-primary px-gutter-sm py-gutter-xs rounded-full uppercase">
-                          Paling Populer
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="font-headline text-headline-md text-on-surface">{pkg.title}</h3>
-                    <p className="font-body text-body-sm text-on-surface-variant">
-                      {pkg.short_desc}
-                    </p>
-                  </header>
-
-                  <div className="pb-gutter-md border-b border-outline-variant flex items-baseline gap-gutter-xs">
-                    <span
-                      className={`font-display text-headline-lg-mobile md:text-headline-lg tabular-nums ${
-                        pkg.is_popular ? 'text-primary' : 'text-on-surface'
-                      }`}
-                    >
-                      {formatRupiah(pkg.price)}
-                    </span>
-                    <span className="font-body text-body-sm text-outline">
-                      {pkg.unit_label || '/ paket'}
-                    </span>
-                  </div>
-
-                  <ul
-                    className={`flex flex-col gap-gutter-sm font-body text-body-md ${
-                      pkg.is_popular ? 'text-on-surface' : 'text-on-surface-variant'
-                    }`}
-                  >
-                    {pkg.features.map((feat, idx) => (
-                      <li key={idx} className="flex items-start gap-gutter-sm">
                         <span
-                          className="material-symbols-outlined text-title-md text-primary shrink-0 mt-0.5"
+                          className="material-symbols-outlined text-title-md"
                           aria-hidden="true"
                         >
-                          check_circle
+                          add_shopping_cart
                         </span>
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                        <span>Ambil Harga Promo</span>
+                      </Link>
+                    </footer>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
-                <footer className="pt-gutter-xl">
-                  <Link
-                    href={`/checkout?add=${encodeURIComponent(pkg.id)}`}
-                    className={`w-full inline-flex items-center justify-center gap-gutter-sm font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change ${
-                      pkg.is_popular
-                        ? 'bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container'
-                        : 'bg-surface text-primary hover:bg-surface-container-high'
+      {/* Bundling Pricing Tiers (shown when bundling packages exist) */}
+      {bundlingPackages.length > 0 && (
+        <section className="py-12 md:py-section-lg bg-surface">
+          <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-gutter-xl">
+            <div className="flex flex-col gap-2 text-center max-w-2xl mx-auto">
+              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
+                Paket Bundling Favorit
+              </h2>
+              <p className="font-body text-body-md text-on-surface-variant">
+                Dirancang untuk konten rutin mingguan maupun kampanye peluncuran produk baru.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 md:gap-gutter-lg items-stretch">
+              {bundlingPackages.map((pkg) => {
+                const { hasDiscount, percent } = getDiscountStats(pkg);
+                return (
+                  <article
+                    key={pkg.id}
+                    className={`h-full flex flex-col justify-between p-5 sm:p-gutter-xl bg-surface-container rounded-md ${
+                      pkg.is_popular ? 'border-2 border-primary' : 'border border-outline-variant'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                      {pkg.is_popular ? 'add_shopping_cart' : 'shopping_cart_checkout'}
-                    </span>
-                    <span>{pkg.cta_label || `Pilih ${pkg.title}`}</span>
-                  </Link>
-                </footer>
-              </article>
-            ))}
+                    <div className="flex flex-col gap-5 md:gap-gutter-lg">
+                      <header className="flex flex-col gap-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className={`font-label text-label-md uppercase ${
+                              pkg.is_popular ? 'text-primary' : 'text-secondary'
+                            }`}
+                          >
+                            {pkg.subtitle || 'Paket Studio'}
+                          </span>
+                          {pkg.is_popular ? (
+                            <span className="font-label text-label-sm sm:text-label-md bg-surface text-primary border border-primary px-2.5 py-0.5 rounded-full uppercase">
+                              Paling Populer
+                            </span>
+                          ) : hasDiscount ? (
+                            <span className="font-label text-label-sm bg-primary text-on-primary px-2.5 py-0.5 rounded-full uppercase">
+                              {pkg.promo_badge || `Diskon ${percent}%`}
+                            </span>
+                          ) : null}
+                        </div>
+                        <h3 className="font-headline text-headline-md text-on-surface">
+                          {pkg.title}
+                        </h3>
+                        <p className="font-body text-body-sm text-on-surface-variant">
+                          {pkg.short_desc}
+                        </p>
+                      </header>
+
+                      <div className="pb-4 md:pb-gutter-md border-b border-outline-variant flex flex-col gap-1">
+                        {hasDiscount && pkg.original_price && (
+                          <div className="flex items-center gap-2">
+                            <span className="font-body text-body-sm text-outline line-through tabular-nums">
+                              {formatRupiah(pkg.original_price)}
+                            </span>
+                            <span className="font-label text-label-sm bg-primary-container text-primary px-2 py-0.5 rounded-full tabular-nums">
+                              -{percent}%
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-baseline gap-1.5">
+                          <span
+                            className={`font-display text-headline-lg-mobile md:text-headline-lg tabular-nums ${
+                              pkg.is_popular ? 'text-primary' : 'text-on-surface'
+                            }`}
+                          >
+                            {formatRupiah(pkg.price)}
+                          </span>
+                          <span className="font-body text-body-sm text-outline">
+                            {pkg.unit_label || '/ paket'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <ul
+                        className={`flex flex-col gap-2.5 font-body text-body-sm sm:text-body-md ${
+                          pkg.is_popular ? 'text-on-surface' : 'text-on-surface-variant'
+                        }`}
+                      >
+                        {pkg.features.map((feat, idx) => (
+                          <li key={idx} className="flex items-start gap-2.5">
+                            <span
+                              className="material-symbols-outlined text-title-md text-primary shrink-0 mt-0.5"
+                              aria-hidden="true"
+                            >
+                              check_circle
+                            </span>
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <footer className="pt-6 md:pt-gutter-xl">
+                      <Link
+                        href={`/checkout?add=${encodeURIComponent(pkg.id)}`}
+                        className={`min-h-[46px] w-full inline-flex items-center justify-center gap-gutter-sm font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change ${
+                          pkg.is_popular
+                            ? 'bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container'
+                            : 'bg-surface text-primary hover:bg-surface-container-high'
+                        }`}
+                      >
+                        <span
+                          className="material-symbols-outlined text-title-md"
+                          aria-hidden="true"
+                        >
+                          {pkg.is_popular ? 'add_shopping_cart' : 'shopping_cart_checkout'}
+                        </span>
+                        <span>{pkg.cta_label || `Pilih ${pkg.title}`}</span>
+                      </Link>
+                    </footer>
+                  </article>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Individual A La Carte Services Breakdown */}
-      <section className="py-section-lg bg-gradient-to-b from-surface-container-low via-surface to-surface-container-high border-y border-outline-variant">
-        <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
-          <div className="flex flex-col gap-gutter-xs max-w-2xl">
+      <section className="py-12 md:py-section-lg bg-gradient-to-b from-surface-container-low via-surface to-surface-container-high border-y border-outline-variant">
+        <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-gutter-xl">
+          <div className="flex flex-col gap-1.5 max-w-2xl">
             <span className="font-label text-label-md text-primary uppercase">Tarif Satuan</span>
             <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
               Rincian Layanan Per Jasa
@@ -191,57 +356,76 @@ export function PricingCatalog({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-            {filteredSatuan.map((item) => (
-              <article
-                key={item.id}
-                className="h-full flex flex-col justify-between gap-gutter-md p-gutter-lg bg-surface border border-outline-variant rounded-md hover:border-primary transition-colors duration-state-change"
-              >
-                <div className="flex flex-col gap-gutter-sm">
-                  <div className="flex items-center justify-between gap-gutter-sm">
-                    <span
-                      className="material-symbols-outlined text-headline-md text-primary"
-                      aria-hidden="true"
-                    >
-                      {item.icon || 'movie_edit'}
-                    </span>
-                    <span className="font-label text-label-md text-primary bg-surface-container px-gutter-sm py-gutter-xs rounded-full">
-                      {item.estimate}
-                    </span>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-gutter-lg items-stretch">
+            {filteredSatuan.map((item) => {
+              const { hasDiscount, percent } = getDiscountStats(item);
+              return (
+                <article
+                  key={item.id}
+                  className="h-full flex flex-col justify-between gap-4 p-5 md:p-gutter-lg bg-surface border border-outline-variant rounded-md hover:border-primary transition-colors duration-state-change"
+                >
+                  <div className="flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="material-symbols-outlined text-headline-md text-primary"
+                        aria-hidden="true"
+                      >
+                        {item.icon || 'movie_edit'}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {hasDiscount && (
+                          <span className="font-label text-label-sm bg-primary text-on-primary px-2 py-0.5 rounded-full tabular-nums">
+                            -{percent}%
+                          </span>
+                        )}
+                        <span className="font-label text-label-sm sm:text-label-md text-primary bg-surface-container px-2.5 py-1 rounded-full">
+                          {item.estimate}
+                        </span>
+                      </div>
+                    </div>
+                    <h3 className="font-headline text-title-lg text-on-surface">{item.title}</h3>
+                    <p className="font-body text-body-sm text-on-surface-variant">
+                      {item.short_desc}
+                    </p>
                   </div>
-                  <h3 className="font-headline text-title-lg text-on-surface">{item.title}</h3>
-                  <p className="font-body text-body-sm text-on-surface-variant">
-                    {item.short_desc}
-                  </p>
-                </div>
 
-                <div className="pt-gutter-md border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
-                  <div className="flex items-baseline gap-1">
-                    <span className="font-headline text-title-md text-on-surface tabular-nums">
-                      Mulai {formatRupiah(item.price)}
-                    </span>
-                    <span className="font-body text-body-sm text-outline">{item.unit_label}</span>
+                  <div className="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-col">
+                      {hasDiscount && item.original_price && (
+                        <span className="font-body text-xs text-outline line-through tabular-nums">
+                          {formatRupiah(item.original_price)}
+                        </span>
+                      )}
+                      <div className="flex flex-wrap items-baseline gap-1">
+                        <span className="font-headline text-title-md text-on-surface tabular-nums">
+                          Mulai {formatRupiah(item.price)}
+                        </span>
+                        <span className="font-body text-body-sm text-outline">
+                          {item.unit_label}
+                        </span>
+                      </div>
+                    </div>
+                    <Link
+                      href={`/checkout?add=${encodeURIComponent(item.id)}`}
+                      className="min-h-[38px] inline-flex items-center gap-1 px-3.5 py-1.5 rounded bg-surface-container text-primary border border-primary/40 font-body text-label-lg hover:bg-primary hover:text-on-primary transition-colors duration-state-change"
+                    >
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        add
+                      </span>
+                      <span>Pesan</span>
+                    </Link>
                   </div>
-                  <Link
-                    href={`/checkout?add=${encodeURIComponent(item.id)}`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-surface-container text-primary border border-primary/40 font-body text-label-lg hover:bg-primary hover:text-on-primary transition-colors duration-state-change"
-                  >
-                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                      add
-                    </span>
-                    <span>Pesan</span>
-                  </Link>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* FAQ Section */}
-      <section className="py-section-lg bg-surface">
-        <div className="max-w-4xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
-          <div className="text-center flex flex-col gap-gutter-xs">
+      <section className="py-12 md:py-section-lg bg-surface">
+        <div className="max-w-4xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-gutter-xl">
+          <div className="text-center flex flex-col gap-2">
             <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
               Pertanyaan yang Sering Diajukan
             </h2>
@@ -250,23 +434,23 @@ export function PricingCatalog({
             </p>
           </div>
 
-          <div className="flex flex-col gap-gutter-md">
+          <div className="flex flex-col gap-3 md:gap-gutter-md">
             {faqs.map((faq, idx) => (
               <details
                 key={faq.id}
                 open={idx === 0}
-                className="group bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg"
+                className="group bg-surface-container-low border border-outline-variant rounded-md p-4 sm:p-gutter-lg"
               >
-                <summary className="flex items-center justify-between gap-gutter-md cursor-pointer list-none font-headline text-title-lg text-on-surface">
+                <summary className="flex items-start justify-between gap-3 cursor-pointer list-none font-headline text-title-md sm:text-title-lg text-on-surface">
                   <span>{faq.question}</span>
                   <span
-                    className="material-symbols-outlined text-title-lg text-primary transition-transform duration-state-change group-open:rotate-180"
+                    className="material-symbols-outlined text-title-lg text-primary shrink-0 mt-0.5 transition-transform duration-state-change group-open:rotate-180"
                     aria-hidden="true"
                   >
                     expand_more
                   </span>
                 </summary>
-                <p className="mt-gutter-md font-body text-body-md text-on-surface-variant">
+                <p className="mt-3 md:mt-gutter-md font-body text-body-sm sm:text-body-md text-on-surface-variant">
                   {faq.answer}
                 </p>
               </details>

@@ -241,6 +241,9 @@ export interface ServiceItem {
   subtitle: string;
   short_desc: string;
   price: number;
+  original_price: number | null;
+  promo_badge: string;
+  is_discount_highlight: boolean;
   price_label: string;
   package: string;
   estimate: string;

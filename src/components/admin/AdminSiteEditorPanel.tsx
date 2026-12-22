@@ -228,8 +228,8 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
 
   return (
     <form onSubmit={handleSave} className="flex flex-col gap-gutter-lg">
-      {/* Sub-tab Navigation Bar */}
-      <div className="bg-surface border border-outline-variant rounded-md p-gutter-sm flex flex-wrap items-center gap-gutter-xs">
+      {/* Sub-tab Navigation Bar (Horizontally scrollable on mobile) */}
+      <div className="bg-surface border border-outline-variant rounded-md p-2 flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar">
         {subTabs.map((t) => {
           const active = subTab === t.id;
           return (
@@ -237,7 +237,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id)}
-              className={`inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded font-body text-label-lg transition-colors duration-state-change ${
+              className={`shrink-0 min-h-[40px] inline-flex items-center gap-gutter-xs px-3 sm:px-gutter-md py-2 rounded font-body text-body-sm sm:text-label-lg transition-colors duration-state-change ${
                 active
                   ? 'bg-primary text-on-primary'
                   : 'bg-surface text-on-surface-variant hover:bg-surface-container'
@@ -1341,29 +1341,29 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       )}
 
       {/* Persistent Sticky Bottom Save Bar */}
-      <div className="sticky bottom-4 z-20 bg-surface/95 backdrop-blur border-2 border-primary/30 rounded-md p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md shadow-sm">
-        <p className="font-body text-body-sm text-on-surface-variant">
+      <div className="sticky bottom-3 z-20 bg-surface/95 backdrop-blur border-2 border-primary/30 rounded-md p-3.5 sm:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md shadow-sm">
+        <p className="hidden sm:block font-body text-body-sm text-on-surface-variant">
           Semua perubahan teks &amp; foto disimpan langsung ke Supabase dan aktif di seluruh
           halaman publik ANINDITA.
         </p>
-        <div className="flex flex-wrap items-center gap-gutter-sm">
+        <div className="flex items-center gap-2 sm:gap-gutter-sm w-full sm:w-auto">
           <button
             type="button"
             disabled={saving}
             onClick={handleReset}
-            className="inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-label-lg px-gutter-md py-2.5 rounded border border-primary hover:bg-surface-container-high transition-colors disabled:opacity-60"
+            className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-body-sm sm:text-label-lg px-3 sm:px-gutter-md py-2.5 rounded border border-primary hover:bg-surface-container-high transition-colors disabled:opacity-60"
           >
-            <span>Reset ke Awal</span>
+            <span>Reset</span>
           </button>
           <button
             type="submit"
             disabled={saving || uploadingKey !== null}
-            className="inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-2.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors disabled:opacity-60"
+            className="flex-[2] sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-body-sm sm:text-label-lg px-4 sm:px-gutter-lg py-2.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors disabled:opacity-60"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               save
             </span>
-            <span>{saving ? 'Menyimpan...' : 'Simpan Semua Perubahan'}</span>
+            <span>{saving ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
           </button>
         </div>
       </div>

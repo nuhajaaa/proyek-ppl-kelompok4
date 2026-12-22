@@ -10,6 +10,12 @@ const createServiceSchema = z.object({
   subtitle: z.string().trim().max(140).optional().default(''),
   short_desc: z.string().trim().max(500).optional().default(''),
   price: z.coerce.number().int().min(0),
+  original_price: z
+    .union([z.coerce.number().int().min(0), z.null(), z.literal('')])
+    .optional()
+    .transform((v) => (v === '' || v === undefined || v === null || v === 0 ? null : v)),
+  promo_badge: z.string().trim().max(60).optional().default(''),
+  is_discount_highlight: z.boolean().optional().default(false),
   price_label: z.string().trim().max(60).optional(),
   package: z.string().trim().max(120).optional(),
   estimate: z.string().trim().max(80).optional().default('2–3 Hari Kerja'),
@@ -93,6 +99,9 @@ export async function POST(request: Request) {
       subtitle: d.subtitle || d.category_label,
       short_desc: d.short_desc || `Layanan kreatif ${d.title} oleh ANINDITA Creative Studio.`,
       price: d.price,
+      original_price: d.original_price ?? null,
+      promo_badge: d.promo_badge,
+      is_discount_highlight: d.is_discount_highlight,
       price_label: d.price_label || (d.service_type === 'bundling' ? formatRupiah(d.price) : 'Mulai dari'),
       package: d.package || d.title,
       estimate: d.estimate,

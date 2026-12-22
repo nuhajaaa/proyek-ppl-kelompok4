@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Paket & Harga Layanan — ANINDITA Creative Studio',
   description:
-    'Harga transparan tanpa biaya tersembunyi untuk paket bundling hemat dan layanan satuan kreatif ANINDITA.',
+    'Harga transparan tanpa biaya tersembunyi untuk promo diskon spesial, paket bundling hemat, dan layanan satuan kreatif ANINDITA.',
 };
 
 export default async function PaketHargaPage() {
@@ -19,6 +19,9 @@ export default async function PaketHargaPage() {
     getPublicFaqs(),
   ]);
 
+  const discountHighlights = services
+    .filter((s) => s.is_discount_highlight)
+    .slice(0, 3);
   const bundlingPackages = services.filter((s) => s.service_type === 'bundling');
   const satuanServices = services.filter((s) => s.service_type === 'satuan');
 
@@ -27,6 +30,7 @@ export default async function PaketHargaPage() {
       <SiteHeader settings={settings} />
       <main className="flex-1">
         <PricingCatalog
+          discountHighlights={discountHighlights}
           bundlingPackages={bundlingPackages}
           satuanServices={satuanServices}
           faqs={faqs}

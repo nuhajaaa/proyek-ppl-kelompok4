@@ -51,8 +51,8 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface flex flex-col justify-center items-center px-page-margin py-section">
-      <div className="w-full max-w-md bg-surface border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+    <div className="min-h-screen bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface flex flex-col justify-center items-center px-4 sm:px-page-margin py-8 sm:py-section">
+      <div className="w-full max-w-md bg-surface border border-outline-variant rounded-md p-6 sm:p-gutter-xl flex flex-col gap-6 sm:gap-gutter-lg">
         <div className="flex flex-col items-center text-center gap-gutter-sm pb-gutter-md border-b border-outline-variant">
           <img
             src={settings.logo_url || '/images/anindita-logo-blue.png'}

@@ -25,12 +25,32 @@
 
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     background-color: var(--color-surface);
     color: #0F172A;
     font-family: var(--font-body), "Instrument Sans", sans-serif;
+    overflow-x: clip;
+  }
+
+  section[id],
+  footer[id],
+  div[id] {
+    scroll-margin-top: 84px;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
 
