@@ -9,9 +9,9 @@ const updateServiceSchema = z.object({
   short_desc: z.string().trim().max(500).optional(),
   price: z.coerce.number().int().min(0).optional(),
   original_price: z
-    .union([z.coerce.number().int().min(0), z.null(), z.literal('')])
+    .union([z.null(), z.literal(''), z.coerce.number().int().min(0)])
     .optional()
-    .transform((v) => (v === '' || v === 0 ? null : v)),
+    .transform((v) => (v === undefined ? undefined : v === '' || v === 0 ? null : v)),
   promo_badge: z.string().trim().max(60).optional(),
   is_discount_highlight: z.boolean().optional(),
   price_label: z.string().trim().max(60).optional(),

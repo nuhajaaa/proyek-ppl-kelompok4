@@ -11,7 +11,7 @@ const createServiceSchema = z.object({
   short_desc: z.string().trim().max(500).optional().default(''),
   price: z.coerce.number().int().min(0),
   original_price: z
-    .union([z.coerce.number().int().min(0), z.null(), z.literal('')])
+    .union([z.null(), z.literal(''), z.coerce.number().int().min(0)])
     .optional()
     .transform((v) => (v === '' || v === undefined || v === null || v === 0 ? null : v)),
   promo_badge: z.string().trim().max(60).optional().default(''),

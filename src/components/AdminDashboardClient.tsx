@@ -254,10 +254,16 @@ export function AdminDashboardClient({
 
     const nextHighlight = !pkg.is_discount_highlight;
     const patch: Record<string, unknown> = { is_discount_highlight: nextHighlight };
-    // Auto-suggest an original price (+20%) if admin toggles highlight on a service that has no original_price yet
-    if (nextHighlight && (!pkg.original_price || pkg.original_price <= pkg.price)) {
-      patch.original_price = Math.round((pkg.price * 1.25) / 50000) * 50000;
-      if (!pkg.promo_badge) patch.promo_badge = 'DISKON 20%';
+    if (nextHighlight) {
+      // Auto-suggest an original price (+25% rounded) if admin toggles highlight on a service that has no original_price yet
+      if (!pkg.original_price || pkg.original_price <= pkg.price) {
+        patch.original_price = Math.round((pkg.price * 1.25) / 50000) * 50000;
+        if (!pkg.promo_badge) patch.promo_badge = 'DISKON 20%';
+      }
+    } else {
+      // Clear strikethrough price and promo badge when discount is removed
+      patch.original_price = null;
+      patch.promo_badge = '';
     }
 
     const res = await fetch(`/api/services/${encodeURIComponent(pkg.id)}`, {
@@ -265,9 +271,11 @@ export function AdminDashboardClient({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
     });
-    if (res.ok) {
-      const json = await res.json();
+    const json = await res.json();
+    if (res.ok && json.service) {
       setServices((prev) => prev.map((s) => (s.id === pkg.id ? json.service : s)));
+    } else {
+      window.alert(json.error || 'Gagal memperbarui status diskon layanan.');
     }
   }
 
@@ -1668,7 +1676,14 @@ export function AdminDashboardClient({
                   <input
                     type="checkbox"
                     checked={pkgIsDiscountHighlight}
-                    onChange={(e) => setPkgIsDiscountHighlight(e.target.checked)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setPkgIsDiscountHighlight(checked);
+                      if (!checked) {
+                        setPkgOriginalPrice('');
+                        setPkgPromoBadge('');
+                      }
+                    }}
                     className="mt-0.5 rounded text-primary border-outline-variant focus:ring-primary"
                   />
                   <span className="font-body text-body-sm text-on-surface">
