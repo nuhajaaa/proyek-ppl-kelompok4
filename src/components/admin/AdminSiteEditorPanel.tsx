@@ -26,43 +26,43 @@ const MEDIA_SLOTS: {
   location: string;
   icon: string;
 }[] = [
-  {
-    key: 'hero_bg',
-    title: 'Latar Belakang Hero Utama',
-    location: 'Beranda · Bagian Atas (#beranda)',
-    icon: 'wallpaper',
-  },
-  {
-    key: 'edit_video_img',
-    title: 'Foto Seksi Edit Video & Edit Feed',
-    location: 'Beranda · Seksi 01 (#edit-video)',
-    icon: 'movie_edit',
-  },
-  {
-    key: 'animasi_3d_img',
-    title: 'Foto Seksi 3D Animasi Logo & Teks',
-    location: 'Beranda · Seksi 03 (#animasi-3d)',
-    icon: 'view_in_ar',
-  },
-  {
-    key: 'produksi_img',
-    title: 'Foto Seksi Videographer & Photographer',
-    location: 'Beranda · Seksi 04 (#produksi)',
-    icon: 'videocam',
-  },
-  {
-    key: 'banner_img',
-    title: 'Foto Latar Banner Pendekatan Kreatif',
-    location: 'Beranda · Seksi 05 (Banner Penuh)',
-    icon: 'panorama',
-  },
-  {
-    key: 'tentang_img',
-    title: 'Foto Tim / Seksi Tentang ANINDITA',
-    location: 'Beranda · Seksi 06 (#tentang)',
-    icon: 'groups',
-  },
-];
+    {
+      key: 'hero_bg',
+      title: 'Latar Belakang Hero Utama',
+      location: 'Beranda · Bagian Atas (#beranda)',
+      icon: 'wallpaper',
+    },
+    {
+      key: 'edit_video_img',
+      title: 'Foto Seksi Edit Video & Edit Feed',
+      location: 'Beranda · Seksi 01 (#edit-video)',
+      icon: 'movie_edit',
+    },
+    {
+      key: 'animasi_3d_img',
+      title: 'Foto Seksi 3D Animasi Logo & Teks',
+      location: 'Beranda · Seksi 03 (#animasi-3d)',
+      icon: 'view_in_ar',
+    },
+    {
+      key: 'produksi_img',
+      title: 'Foto Seksi Videographer & Photographer',
+      location: 'Beranda · Seksi 04 (#produksi)',
+      icon: 'videocam',
+    },
+    {
+      key: 'banner_img',
+      title: 'Foto Latar Banner Pendekatan Kreatif',
+      location: 'Beranda · Seksi 05 (Banner Penuh)',
+      icon: 'panorama',
+    },
+    {
+      key: 'tentang_img',
+      title: 'Foto Tim / Seksi Tentang ANINDITA',
+      location: 'Beranda · Seksi 06 (#tentang)',
+      icon: 'groups',
+    },
+  ];
 
 export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPanelProps) {
   const router = useRouter();
@@ -237,13 +237,15 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id)}
-              className={`shrink-0 min-h-[40px] inline-flex items-center gap-gutter-xs px-3 sm:px-gutter-md py-2 rounded font-body text-body-sm sm:text-label-lg transition-colors duration-state-change ${
-                active
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface text-on-surface-variant hover:bg-surface-container'
-              }`}
+              className={`group shrink-0 min-h-[40px] inline-flex items-center gap-gutter-xs px-3 sm:px-gutter-md py-2 rounded font-body text-body-sm sm:text-label-lg transition-all duration-200 active:scale-95 ${active
+                ? 'bg-primary text-on-primary shadow-sm'
+                : 'bg-surface text-on-surface-variant hover:bg-surface-container hover:text-primary'
+                }`}
             >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              <span
+                className="material-symbols-outlined text-title-md transition-transform duration-200 group-hover:scale-110"
+                aria-hidden="true"
+              >
                 {t.icon}
               </span>
               <span>{t.label}</span>
@@ -256,11 +258,10 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       {feedback && (
         <div
           role="status"
-          className={`p-gutter-md rounded-md border flex items-center justify-between gap-gutter-md ${
-            feedback.type === 'success'
-              ? 'bg-primary-container border-primary text-on-primary-container'
-              : 'bg-error/10 border-error text-error'
-          }`}
+          className={`animate-hero-down p-gutter-md rounded-md border flex items-center justify-between gap-gutter-md ${feedback.type === 'success'
+            ? 'bg-primary-container border-primary text-on-primary-container'
+            : 'bg-error/10 border-error text-error'
+            }`}
         >
           <div className="flex items-center gap-gutter-sm">
             <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
@@ -282,9 +283,9 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       {/* SUB-TAB 1: FOTO & ASET MEDIA WEBSITE UTAMA                        */}
       {/* ================================================================= */}
       {subTab === 'media' && (
-        <div className="flex flex-col gap-gutter-lg">
+        <div key="media" className="tab-panel-enter flex flex-col gap-gutter-lg">
           {/* Logo Studio Card */}
-          <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <article className="card-motion-sm studio-spotlight bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
             <div className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-md">
               <span className="font-label text-label-md text-primary uppercase">
                 Aset Brand · Header &amp; Footer
@@ -390,21 +391,27 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
-              {MEDIA_SLOTS.map((slot) => {
+              {MEDIA_SLOTS.map((slot, sIdx) => {
                 const currentUrl = form.media[slot.key];
                 const isUploading = uploadingKey === slot.key;
                 return (
                   <div
                     key={slot.key}
-                    className="rounded-md border border-outline-variant bg-surface-container-low overflow-hidden flex flex-col justify-between"
+                    style={{ animationDelay: `${sIdx * 65}ms` }}
+                    className="animate-hero-up card-motion-sm studio-spotlight rounded-md border border-outline-variant hover:border-primary/60 bg-surface-container-low hover:bg-surface overflow-hidden flex flex-col justify-between"
                   >
-                    <div className="aspect-video w-full bg-surface-container-high overflow-hidden relative">
-                      <SafeImage
-                        src={currentUrl}
-                        alt={slot.title}
-                        className="w-full h-full object-cover"
-                        fallbackIcon={slot.icon}
-                      />
+                    <div className="media-frame media-auto-sheen aspect-video w-full bg-surface-container-high overflow-hidden relative">
+                      <div
+                        className="w-full h-full animate-auto-ken-burns-card"
+                        style={{ animationDelay: `${sIdx * 1000}ms` }}
+                      >
+                        <SafeImage
+                          src={currentUrl}
+                          alt={slot.title}
+                          className="w-full h-full object-cover"
+                          fallbackIcon={slot.icon}
+                        />
+                      </div>
                     </div>
 
                     <div className="p-gutter-md flex flex-col gap-gutter-sm">
@@ -432,9 +439,10 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
                       />
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <label className="inline-flex items-center gap-1.5 bg-primary text-on-primary px-3 py-1.5 rounded border border-primary font-body text-label-lg cursor-pointer hover:bg-primary-container hover:text-on-primary-container transition-colors">
+                        <label className="btn-motion inline-flex items-center gap-1.5 bg-primary text-on-primary px-3 py-1.5 rounded border border-primary font-body text-label-lg cursor-pointer hover:bg-primary-container hover:text-on-primary-container">
                           <span
-                            className="material-symbols-outlined text-title-md"
+                            className={`material-symbols-outlined text-title-md ${isUploading ? 'animate-spin' : ''
+                              }`}
                             aria-hidden="true"
                           >
                             cloud_upload
@@ -485,7 +493,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       {/* SUB-TAB 2: SEMUA TEKS WEBSITE UTAMA (BERANDA + HEADER + FOOTER)   */}
       {/* ================================================================= */}
       {subTab === 'home-text' && (
-        <div className="flex flex-col gap-gutter-lg">
+        <div key="home-text" className="tab-panel-enter flex flex-col gap-gutter-lg">
           {/* Header & Hero */}
           <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
             <div className="border-b border-outline-variant pb-gutter-sm">
@@ -982,7 +990,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       {/* SUB-TAB 3: SUB-HALAMAN & METRIK DAMPAK                            */}
       {/* ================================================================= */}
       {subTab === 'subpages' && (
-        <div className="flex flex-col gap-gutter-lg">
+        <div key="subpages" className="tab-panel-enter flex flex-col gap-gutter-lg">
           {/* Impact Metrics */}
           <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
             <div className="border-b border-outline-variant pb-gutter-sm">
@@ -1117,7 +1125,10 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       {/* SUB-TAB 4: IDENTITAS, KONTAK & KAPASITAS                          */}
       {/* ================================================================= */}
       {subTab === 'identity' && (
-        <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg">
+        <article
+          key="identity"
+          className="tab-panel-enter bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg"
+        >
           <div className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-md">
             <span className="font-label text-label-md text-primary uppercase">
               Identitas &amp; Kontak Resmi
@@ -1236,7 +1247,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       {/* SUB-TAB 5: TEMA & VISIBILITAS SEKSI                               */}
       {/* ================================================================= */}
       {subTab === 'theme' && (
-        <div className="flex flex-col gap-gutter-lg">
+        <div key="theme" className="tab-panel-enter flex flex-col gap-gutter-lg">
           <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg">
             <div className="border-b border-outline-variant pb-gutter-md">
               <span className="font-label text-label-md text-primary uppercase">
@@ -1324,7 +1335,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
               ).map(([key, label]) => (
                 <label
                   key={key}
-                  className="p-gutter-md rounded bg-surface-container-low border border-outline-variant flex items-center justify-between gap-gutter-sm cursor-pointer"
+                  className="card-motion-sm studio-spotlight p-gutter-md rounded bg-surface-container-low hover:bg-surface border border-outline-variant hover:border-primary/60 flex items-center justify-between gap-gutter-sm cursor-pointer"
                 >
                   <span className="font-body text-body-md text-on-surface">{label}</span>
                   <input
@@ -1341,7 +1352,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       )}
 
       {/* Persistent Sticky Bottom Save Bar */}
-      <div className="sticky bottom-3 z-20 bg-surface/95 backdrop-blur border-2 border-primary/30 rounded-md p-3.5 sm:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md shadow-sm">
+      <div className="animate-hero-up sticky bottom-3 z-20 bg-surface/95 backdrop-blur-md border-2 border-primary/30 rounded-md p-3.5 sm:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md shadow-[0_14px_30px_-18px_rgba(0,83,219,0.28)]">
         <p className="hidden sm:block font-body text-body-sm text-on-surface-variant">
           Semua perubahan teks &amp; foto disimpan langsung ke Supabase dan aktif di seluruh
           halaman publik ANINDITA.
@@ -1351,16 +1362,19 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
             type="button"
             disabled={saving}
             onClick={handleReset}
-            className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-body-sm sm:text-label-lg px-3 sm:px-gutter-md py-2.5 rounded border border-primary hover:bg-surface-container-high transition-colors disabled:opacity-60"
+            className="btn-motion flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-body-sm sm:text-label-lg px-3 sm:px-gutter-md py-2.5 rounded border border-primary hover:bg-surface-container-high disabled:opacity-60"
           >
             <span>Reset</span>
           </button>
           <button
             type="submit"
             disabled={saving || uploadingKey !== null}
-            className="flex-[2] sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-body-sm sm:text-label-lg px-4 sm:px-gutter-lg py-2.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors disabled:opacity-60"
+            className="btn-motion btn-auto-sheen flex-[2] sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-body-sm sm:text-label-lg px-4 sm:px-gutter-lg py-2.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
           >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+            <span
+              className={`material-symbols-outlined text-title-md ${saving ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            >
               save
             </span>
             <span>{saving ? 'Menyimpan...' : 'Simpan Perubahan'}</span>

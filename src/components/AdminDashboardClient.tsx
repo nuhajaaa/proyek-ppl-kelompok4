@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { SafeImage } from '@/components/SafeImage';
+import { AnimatedCounter } from '@/components/motion/MotionPrimitives';
 import { AdminSiteEditorPanel } from '@/components/admin/AdminSiteEditorPanel';
 import { AdminPortfolioPanel } from '@/components/admin/AdminPortfolioPanel';
 import {
@@ -438,23 +439,22 @@ export function AdminDashboardClient({
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 bg-on-surface/40 z-40 lg:hidden"
+          className="modal-backdrop-enter fixed inset-0 bg-on-surface/40 backdrop-blur-[2px] z-40 lg:hidden"
           aria-hidden="true"
         />
       )}
 
       {/* Persistent Admin Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-[85vw] max-w-72 bg-surface border-r border-outline-variant flex flex-col justify-between h-dvh lg:h-auto lg:min-h-screen overflow-y-auto transition-transform duration-state-change ease-state-change lg:static lg:translate-x-0 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 w-[85vw] max-w-72 bg-surface border-r border-outline-variant flex flex-col justify-between h-dvh lg:h-auto lg:min-h-screen overflow-y-auto transition-transform duration-300 ease-surface-enter lg:static lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
       >
         <div className="flex flex-col gap-gutter-lg p-5 sm:p-gutter-lg">
           {/* Brand Mark & Admin Badge */}
           <div className="flex items-center justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant">
             <Link
               href="/"
-              className="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+              className="flex items-center gap-gutter-sm transition-transform duration-200 hover:scale-[1.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
             >
               <img
                 src={settings.logo_url || '/images/anindita-logo-blue.png'}
@@ -470,7 +470,7 @@ export function AdminDashboardClient({
                 type="button"
                 onClick={() => setSidebarOpen(false)}
                 aria-label="Tutup menu admin"
-                className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container text-on-surface border border-outline-variant"
+                className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container text-on-surface border border-outline-variant active:scale-95 transition-transform"
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                   close
@@ -481,35 +481,38 @@ export function AdminDashboardClient({
 
           {/* Primary Admin Navigation */}
           <nav aria-label="Menu Admin ANINDITA" className="flex flex-col gap-gutter-xs">
-            {navItems.map((item) => {
+            {navItems.map((item, idx) => {
               const isActive = activeTab === item.tab;
               return (
                 <button
                   key={item.tab}
                   type="button"
+                  style={{ animationDelay: `${idx * 45}ms` }}
                   onClick={() => {
                     setActiveTab(item.tab);
                     setSidebarOpen(false);
                   }}
-                  className={`flex items-center justify-between gap-gutter-sm w-full px-gutter-md py-3 rounded font-body text-label-lg transition-colors duration-state-change ease-state-change ${
-                    isActive
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface text-on-surface-variant hover:bg-surface-container'
-                  }`}
+                  className={`animate-hero-up group flex items-center justify-between gap-gutter-sm w-full px-gutter-md py-3 rounded font-body text-label-lg transition-all duration-200 active:scale-[0.98] ${isActive
+                    ? 'bg-primary text-on-primary shadow-[0_10px_22px_-12px_rgba(0,83,219,0.6)]'
+                    : 'bg-surface text-on-surface-variant hover:bg-surface-container hover:translate-x-1 hover:text-primary'
+                    }`}
                 >
                   <span className="flex items-center gap-gutter-sm">
-                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                    <span
+                      className="material-symbols-outlined text-title-md transition-transform duration-200 group-hover:scale-110"
+                      aria-hidden="true"
+                    >
                       {item.icon}
                     </span>
                     <span>{item.label}</span>
                   </span>
                   {item.badge !== undefined && item.badge > 0 && (
                     <span
-                      className={`font-label text-label-sm px-2 py-0.5 rounded-full tabular-nums ${
-                        isActive
-                          ? 'bg-surface/20 text-on-primary'
-                          : 'bg-surface-container-high text-on-primary-container'
-                      }`}
+                      key={item.badge}
+                      className={`animate-badge-pop font-label text-label-sm px-2 py-0.5 rounded-full tabular-nums ${isActive
+                        ? 'bg-surface/20 text-on-primary'
+                        : 'bg-surface-container-high text-on-primary-container'
+                        }`}
                     >
                       {item.badge}
                     </span>
@@ -524,10 +527,13 @@ export function AdminDashboardClient({
         <div className="p-gutter-lg border-t border-outline-variant flex flex-col gap-gutter-md bg-gradient-to-b from-surface to-surface-container">
           <Link
             href="/"
-            className="flex items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded border border-outline-variant bg-surface text-primary font-body text-label-lg hover:border-primary hover:bg-surface-container-low transition-colors duration-state-change ease-state-change"
+            className="group btn-motion flex items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded border border-outline-variant bg-surface text-primary font-body text-label-lg hover:border-primary hover:bg-surface-container-low"
           >
             <span>Lihat Website Publik</span>
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+            <span
+              className="material-symbols-outlined text-title-md arrow-nudge"
+              aria-hidden="true"
+            >
               open_in_new
             </span>
           </Link>
@@ -537,7 +543,7 @@ export function AdminDashboardClient({
               <SafeImage
                 src={admin.avatar_url}
                 alt={admin.display_name}
-                className="w-10 h-10 rounded-full object-cover border border-outline-variant shrink-0"
+                className="w-10 h-10 rounded-full object-cover border border-outline-variant shrink-0 transition-transform duration-200 hover:scale-105"
                 fallbackIcon="person"
                 fallbackLabel=""
               />
@@ -555,7 +561,7 @@ export function AdminDashboardClient({
               onClick={handleLogout}
               title="Keluar Admin"
               aria-label="Keluar Admin"
-              className="w-9 h-9 rounded border border-outline-variant bg-surface text-outline hover:text-error hover:border-error inline-flex items-center justify-center shrink-0 transition-colors"
+              className="w-9 h-9 rounded border border-outline-variant bg-surface text-outline hover:text-error hover:border-error inline-flex items-center justify-center shrink-0 transition-all duration-200 active:scale-95"
             >
               <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                 logout
@@ -568,19 +574,19 @@ export function AdminDashboardClient({
       {/* Main Workspace Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-outline-variant px-4 sm:px-gutter-lg py-3 sm:py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md">
+        <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-outline-variant px-4 sm:px-gutter-lg py-3 sm:py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md shadow-[0_8px_24px_-20px_rgba(0,83,219,0.22)]">
           <div className="flex items-center gap-3 sm:gap-gutter-md min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Buka menu navigasi"
-              className="lg:hidden shrink-0 inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:text-primary"
+              className="lg:hidden shrink-0 inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-all"
             >
               <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
                 menu
               </span>
             </button>
-            <div className="flex flex-col min-w-0">
+            <div key={activeTab} className="animate-hero-down flex flex-col min-w-0">
               <h1 className="font-headline text-title-lg sm:text-headline-md text-on-surface truncate">
                 {TAB_TITLES[activeTab]}
               </h1>
@@ -597,12 +603,11 @@ export function AdminDashboardClient({
               onClick={refreshAll}
               disabled={refreshing}
               title="Sinkronkan ulang data Supabase"
-              className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded bg-surface text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary transition-colors"
+              className="group shrink-0 inline-flex items-center justify-center w-10 h-10 rounded bg-surface text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary transition-all duration-200 active:scale-95"
             >
               <span
-                className={`material-symbols-outlined text-title-md ${
-                  refreshing ? 'animate-spin' : ''
-                }`}
+                className={`material-symbols-outlined text-title-md transition-transform duration-300 ${refreshing ? 'animate-spin' : 'group-hover:rotate-180'
+                  }`}
                 aria-hidden="true"
               >
                 refresh
@@ -612,7 +617,7 @@ export function AdminDashboardClient({
             <button
               type="button"
               onClick={openNewPackageModal}
-              className="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-surface text-primary font-body text-body-sm sm:text-label-lg px-3 sm:px-gutter-md py-2 rounded border border-primary hover:bg-surface-container-high transition-colors whitespace-nowrap"
+              className="btn-motion flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-surface text-primary font-body text-body-sm sm:text-label-lg px-3 sm:px-gutter-md py-2 rounded border border-primary hover:bg-surface-container-high whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                 add
@@ -622,7 +627,7 @@ export function AdminDashboardClient({
 
             <Link
               href="/checkout"
-              className="flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-primary text-on-primary font-body text-body-sm sm:text-label-lg px-3 sm:px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors whitespace-nowrap"
+              className="btn-motion btn-auto-sheen flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-primary text-on-primary font-body text-body-sm sm:text-label-lg px-3 sm:px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                 receipt_long
@@ -633,91 +638,105 @@ export function AdminDashboardClient({
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 p-4 sm:p-gutter-lg xl:p-gutter-xl flex flex-col gap-6 sm:gap-gutter-xl bg-gradient-to-b from-surface-container-low via-surface to-surface-container">
+        <main className="flex-1 p-4 sm:p-gutter-lg xl:p-gutter-xl flex flex-col gap-6 sm:gap-gutter-xl bg-gradient-to-b from-surface-container-low via-surface to-surface-container bg-aurora-flow">
           {/* OVERVIEW & ORDERS */}
           {(activeTab === 'overview' || activeTab === 'orders') && (
-            <section className="flex flex-col gap-6 sm:gap-gutter-xl">
+            <section key={activeTab} className="tab-panel-enter flex flex-col gap-6 sm:gap-gutter-xl">
               {/* 4 Glanceable KPI Metric Cards (2x2 on mobile, 4-col on xl) */}
               {activeTab === 'overview' && (
                 <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-gutter-md items-stretch">
-                  <article className="bg-surface border border-outline-variant rounded-md p-3.5 sm:p-gutter-lg flex flex-col justify-between gap-3 sm:gap-gutter-md h-full">
+                  <article className="group animate-hero-scale card-motion-sm studio-spotlight bg-surface border border-outline-variant hover:border-primary/60 rounded-md p-3.5 sm:p-gutter-lg flex flex-col justify-between gap-3 sm:gap-gutter-md h-full">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-label text-label-sm sm:text-label-md text-outline uppercase leading-tight">
                         Pesanan Aktif
                       </span>
-                      <span className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full bg-surface-container-high text-primary inline-flex items-center justify-center">
+                      <span className="animate-auto-icon-bob icon-box-motion w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full bg-surface-container-high text-primary group-hover:bg-primary group-hover:text-on-primary inline-flex items-center justify-center">
                         <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                           movie_edit
                         </span>
                       </span>
                     </div>
                     <div className="flex flex-wrap items-baseline justify-between gap-1.5">
-                      <span className="font-headline text-headline-md sm:text-headline-lg text-on-surface tabular-nums">
-                        {kpis.activeOrders}
-                      </span>
+                      <AnimatedCounter
+                        value={kpis.activeOrders}
+                        className="font-headline text-headline-md sm:text-headline-lg text-on-surface tabular-nums"
+                      />
                       <span className="font-label text-label-sm bg-primary-container text-on-primary-container px-2 py-0.5 rounded-full tabular-nums">
                         {orders.length} total
                       </span>
                     </div>
                   </article>
 
-                  <article className="bg-surface border border-outline-variant rounded-md p-3.5 sm:p-gutter-lg flex flex-col justify-between gap-3 sm:gap-gutter-md h-full">
+                  <article className="group animate-hero-scale delay-75 card-motion-sm studio-spotlight bg-surface border border-outline-variant hover:border-primary/60 rounded-md p-3.5 sm:p-gutter-lg flex flex-col justify-between gap-3 sm:gap-gutter-md h-full">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-label text-label-sm sm:text-label-md text-outline uppercase leading-tight">
                         Total Omzet
                       </span>
-                      <span className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full bg-surface-container-high text-primary inline-flex items-center justify-center">
+                      <span
+                        style={{ animationDelay: '450ms' }}
+                        className="animate-auto-icon-bob icon-box-motion w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full bg-surface-container-high text-primary group-hover:bg-primary group-hover:text-on-primary inline-flex items-center justify-center"
+                      >
                         <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                           payments
                         </span>
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="font-headline text-title-md sm:text-headline-md text-primary tabular-nums break-all">
-                        {formatRupiah(kpis.revenue)}
-                      </span>
+                      <AnimatedCounter
+                        value={kpis.revenue}
+                        currency
+                        className="font-headline text-title-md sm:text-headline-md text-primary tabular-nums break-all"
+                      />
                       <span className="hidden sm:inline font-label text-label-sm bg-surface-container text-on-surface-variant px-2 py-0.5 rounded-full">
                         Live DB
                       </span>
                     </div>
                   </article>
 
-                  <article className="bg-surface border border-outline-variant rounded-md p-3.5 sm:p-gutter-lg flex flex-col justify-between gap-3 sm:gap-gutter-md h-full">
+                  <article className="group animate-hero-scale delay-150 card-motion-sm studio-spotlight bg-surface border border-outline-variant hover:border-primary/60 rounded-md p-3.5 sm:p-gutter-lg flex flex-col justify-between gap-3 sm:gap-gutter-md h-full">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-label text-label-sm sm:text-label-md text-outline uppercase leading-tight">
                         Menunggu Revisi
                       </span>
-                      <span className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full bg-surface-container-high text-primary inline-flex items-center justify-center">
+                      <span
+                        style={{ animationDelay: '900ms' }}
+                        className="animate-auto-icon-bob icon-box-motion w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full bg-surface-container-high text-primary group-hover:bg-primary group-hover:text-on-primary inline-flex items-center justify-center"
+                      >
                         <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                           rate_review
                         </span>
                       </span>
                     </div>
                     <div className="flex flex-wrap items-baseline justify-between gap-1.5">
-                      <span className="font-headline text-headline-md sm:text-headline-lg text-on-surface tabular-nums">
-                        {kpis.waitingReview}
-                      </span>
+                      <AnimatedCounter
+                        value={kpis.waitingReview}
+                        className="font-headline text-headline-md sm:text-headline-lg text-on-surface tabular-nums"
+                      />
                       <span className="font-body text-xs sm:text-body-sm text-on-surface-variant">
                         Video &amp; 3D
                       </span>
                     </div>
                   </article>
 
-                  <article className="bg-surface border border-outline-variant rounded-md p-3.5 sm:p-gutter-lg flex flex-col justify-between gap-3 sm:gap-gutter-md h-full">
+                  <article className="group animate-hero-scale delay-225 card-motion-sm studio-spotlight bg-surface border border-outline-variant hover:border-primary/60 rounded-md p-3.5 sm:p-gutter-lg flex flex-col justify-between gap-3 sm:gap-gutter-md h-full">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-label text-label-sm sm:text-label-md text-outline uppercase leading-tight">
                         Kolaborasi
                       </span>
-                      <span className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full bg-surface-container-high text-primary inline-flex items-center justify-center">
+                      <span
+                        style={{ animationDelay: '1350ms' }}
+                        className="animate-auto-icon-bob icon-box-motion w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full bg-surface-container-high text-primary group-hover:bg-primary group-hover:text-on-primary inline-flex items-center justify-center"
+                      >
                         <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                           mark_chat_unread
                         </span>
                       </span>
                     </div>
                     <div className="flex flex-wrap items-baseline justify-between gap-1.5">
-                      <span className="font-headline text-headline-md sm:text-headline-lg text-on-surface tabular-nums">
-                        {kpis.totalInquiries}
-                      </span>
+                      <AnimatedCounter
+                        value={kpis.totalInquiries}
+                        className="font-headline text-headline-md sm:text-headline-lg text-on-surface tabular-nums"
+                      />
                       <span className="font-body text-xs sm:text-body-sm text-on-surface-variant">
                         {kpis.newInquiries} baru
                       </span>
@@ -767,11 +786,10 @@ export function AdminDashboardClient({
                               key={st}
                               type="button"
                               onClick={() => setStatusFilter(st)}
-                              className={`shrink-0 px-3 py-1.5 rounded-full font-label text-label-md transition-colors duration-state-change ${
-                                active
-                                  ? 'bg-primary text-on-primary'
-                                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
-                              }`}
+                              className={`shrink-0 px-3 py-1.5 rounded-full font-label text-label-md transition-colors duration-state-change ${active
+                                ? 'bg-primary text-on-primary'
+                                : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
+                                }`}
                             >
                               {st === 'all' ? 'Semua' : st === 'Proses Produksi' ? 'Produksi' : st}
                             </button>
@@ -885,7 +903,7 @@ export function AdminDashboardClient({
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-outline-variant">
+                    <tbody key={statusFilter} className="tab-panel-enter divide-y divide-outline-variant">
                       {filteredOrders.length === 0 ? (
                         <tr>
                           <td
@@ -896,10 +914,11 @@ export function AdminDashboardClient({
                           </td>
                         </tr>
                       ) : (
-                        filteredOrders.map((o) => (
+                        filteredOrders.map((o, rIdx) => (
                           <tr
                             key={o.id}
-                            className="hover:bg-surface-container-low transition-colors duration-state-change"
+                            style={{ animationDelay: `${Math.min(rIdx, 8) * 40}ms` }}
+                            className="animate-hero-up table-row-motion"
                           >
                             <td className="px-gutter-md py-gutter-md align-middle">
                               <div className="flex flex-col">
@@ -998,7 +1017,7 @@ export function AdminDashboardClient({
                         {inquiries.slice(0, 2).map((inq) => (
                           <article
                             key={inq.id}
-                            className="p-gutter-md rounded bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-xs"
+                            className="group card-motion-sm studio-spotlight p-gutter-md rounded bg-surface-container-low border border-outline-variant hover:border-primary/50 flex flex-col gap-gutter-xs"
                           >
                             <div className="flex items-center justify-between gap-gutter-sm">
                               <span className="font-title text-title-md text-on-surface">
@@ -1027,7 +1046,7 @@ export function AdminDashboardClient({
                               >
                                 <span>Balas WhatsApp</span>
                                 <span
-                                  className="material-symbols-outlined text-title-md"
+                                  className="material-symbols-outlined text-title-md arrow-nudge"
                                   aria-hidden="true"
                                 >
                                   arrow_forward
@@ -1053,7 +1072,7 @@ export function AdminDashboardClient({
                       </div>
 
                       <div className="flex flex-col gap-gutter-md">
-                        {serviceBreakdown.map((item) => (
+                        {serviceBreakdown.map((item, bIdx) => (
                           <div key={item.label} className="flex flex-col gap-gutter-xs">
                             <div className="flex items-center justify-between">
                               <span className="font-body text-body-md text-on-surface">
@@ -1065,8 +1084,11 @@ export function AdminDashboardClient({
                             </div>
                             <div className="w-full h-2.5 bg-surface-container rounded-full overflow-hidden">
                               <div
-                                className={`h-full ${item.color} rounded-full`}
-                                style={{ width: `${Math.max(4, item.percent)}%` }}
+                                className={`h-full ${item.color} rounded-full bar-animated`}
+                                style={{
+                                  width: `${Math.max(4, item.percent)}%`,
+                                  animationDelay: `${bIdx * 110}ms`,
+                                }}
                               />
                             </div>
                           </div>
@@ -1074,7 +1096,7 @@ export function AdminDashboardClient({
                       </div>
                     </div>
 
-                    <div className="p-gutter-md rounded bg-gradient-to-r from-surface-container to-surface-container-high border border-outline-variant flex items-center justify-between gap-gutter-md">
+                    <div className="card-motion-sm studio-spotlight p-gutter-md rounded bg-gradient-to-r from-surface-container to-surface-container-high border border-outline-variant flex items-center justify-between gap-gutter-md">
                       <div className="flex flex-col gap-gutter-xs">
                         <span className="font-title text-title-md text-on-primary-container">
                           Kapasitas Studio Minggu Ini
@@ -1083,9 +1105,10 @@ export function AdminDashboardClient({
                           {settings.studio_capacity_note}
                         </span>
                       </div>
-                      <span className="font-headline text-headline-md text-primary tabular-nums">
-                        {settings.studio_capacity_percent}%
-                      </span>
+                      <AnimatedCounter
+                        value={`${settings.studio_capacity_percent}%`}
+                        className="font-headline text-headline-md text-primary tabular-nums"
+                      />
                     </div>
                   </section>
                 </div>
@@ -1095,7 +1118,7 @@ export function AdminDashboardClient({
 
           {/* PACKAGES TAB */}
           {activeTab === 'packages' && (
-            <section className="flex flex-col gap-gutter-lg">
+            <section key="packages" className="tab-panel-enter flex flex-col gap-gutter-lg">
               {/* Highlighted 3 Discount Deals Manager */}
               <div className="bg-gradient-to-b from-surface-container-high/50 via-surface to-surface border-2 border-primary/40 rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md">
                 <div className="flex flex-wrap items-start sm:items-center justify-between gap-2">
@@ -1131,20 +1154,21 @@ export function AdminDashboardClient({
                     {services
                       .filter((s) => s.is_discount_highlight)
                       .slice(0, 3)
-                      .map((deal) => {
+                      .map((deal, dIdx) => {
                         const hasDisc =
                           typeof deal.original_price === 'number' &&
                           deal.original_price > deal.price;
                         const pct =
                           hasDisc && deal.original_price
                             ? Math.round(
-                                ((deal.original_price - deal.price) / deal.original_price) * 100
-                              )
+                              ((deal.original_price - deal.price) / deal.original_price) * 100
+                            )
                             : 0;
                         return (
                           <article
                             key={deal.id}
-                            className="p-4 rounded-md bg-surface border border-primary/40 flex flex-col justify-between gap-3 h-full"
+                            style={{ animationDelay: `${dIdx * 80}ms` }}
+                            className="animate-hero-scale card-motion-sm studio-spotlight p-4 rounded-md bg-surface border border-primary/40 hover:border-primary flex flex-col justify-between gap-3 h-full"
                           >
                             <div className="flex flex-col gap-1.5">
                               <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -1216,7 +1240,7 @@ export function AdminDashboardClient({
                   <button
                     type="button"
                     onClick={openNewPackageModal}
-                    className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-gutter-xs bg-primary text-on-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container"
+                    className="btn-motion btn-auto-sheen w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-gutter-xs bg-primary text-on-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container"
                   >
                     <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                       add
@@ -1226,17 +1250,17 @@ export function AdminDashboardClient({
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-gutter-md items-stretch">
-                  {services.map((pkg) => {
+                  {services.map((pkg, pIdx) => {
                     const hasDisc =
                       typeof pkg.original_price === 'number' && pkg.original_price > pkg.price;
                     return (
                       <article
                         key={pkg.id}
-                        className={`p-4 sm:p-gutter-lg rounded-md border bg-surface-container-low flex flex-col justify-between gap-gutter-md h-full ${
-                          pkg.is_discount_highlight
-                            ? 'border-primary'
-                            : 'border-outline-variant'
-                        }`}
+                        style={{ animationDelay: `${Math.min(pIdx, 8) * 55}ms` }}
+                        className={`animate-hero-up card-motion-sm studio-spotlight p-4 sm:p-gutter-lg rounded-md border bg-surface-container-low hover:bg-surface flex flex-col justify-between gap-gutter-md h-full ${pkg.is_discount_highlight
+                          ? 'border-primary'
+                          : 'border-outline-variant hover:border-primary/60'
+                          }`}
                       >
                         <div className="flex flex-col gap-gutter-xs">
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -1251,11 +1275,10 @@ export function AdminDashboardClient({
                                 </span>
                               )}
                               <span
-                                className={`font-label text-label-sm px-2 py-0.5 rounded-full ${
-                                  pkg.is_active
-                                    ? 'bg-primary-container text-on-primary-container'
-                                    : 'bg-surface-container text-outline'
-                                }`}
+                                className={`font-label text-label-sm px-2 py-0.5 rounded-full ${pkg.is_active
+                                  ? 'bg-primary-container text-on-primary-container'
+                                  : 'bg-surface-container text-outline'
+                                  }`}
                               >
                                 {pkg.is_active ? 'Aktif' : 'Nonaktif'}
                               </span>
@@ -1284,11 +1307,10 @@ export function AdminDashboardClient({
                             <button
                               type="button"
                               onClick={() => handleTogglePackage(pkg)}
-                              className={`px-2.5 py-1.5 rounded border border-primary font-body text-body-sm ${
-                                pkg.is_active
-                                  ? 'bg-surface text-primary hover:bg-surface-container-high'
-                                  : 'bg-primary text-on-primary'
-                              }`}
+                              className={`px-2.5 py-1.5 rounded border border-primary font-body text-body-sm ${pkg.is_active
+                                ? 'bg-surface text-primary hover:bg-surface-container-high'
+                                : 'bg-primary text-on-primary'
+                                }`}
                             >
                               {pkg.is_active ? 'Nonaktif' : 'Aktifkan'}
                             </button>
@@ -1302,11 +1324,10 @@ export function AdminDashboardClient({
                             <button
                               type="button"
                               onClick={() => handleToggleDiscountHighlight(pkg)}
-                              className={`px-2.5 py-1.5 rounded border font-body text-body-sm ${
-                                pkg.is_discount_highlight
-                                  ? 'border-primary bg-primary-container text-on-primary-container'
-                                  : 'border-outline-variant bg-surface text-on-surface-variant hover:border-primary hover:text-primary'
-                              }`}
+                              className={`px-2.5 py-1.5 rounded border font-body text-body-sm ${pkg.is_discount_highlight
+                                ? 'border-primary bg-primary-container text-on-primary-container'
+                                : 'border-outline-variant bg-surface text-on-surface-variant hover:border-primary hover:text-primary'
+                                }`}
                             >
                               {pkg.is_discount_highlight ? 'Lepas Diskon' : 'Jadikan Diskon'}
                             </button>
@@ -1335,17 +1356,19 @@ export function AdminDashboardClient({
 
           {/* PORTFOLIO & TESTIMONIALS TAB */}
           {activeTab === 'portfolio' && (
-            <AdminPortfolioPanel
-              portfolio={portfolio}
-              testimonials={testimonials}
-              onPortfolioChange={setPortfolio}
-              onTestimonialsChange={setTestimonials}
-            />
+            <div key="portfolio" className="tab-panel-enter">
+              <AdminPortfolioPanel
+                portfolio={portfolio}
+                testimonials={testimonials}
+                onPortfolioChange={setPortfolio}
+                onTestimonialsChange={setTestimonials}
+              />
+            </div>
           )}
 
           {/* INQUIRIES TAB */}
           {activeTab === 'inquiries' && (
-            <section className="flex flex-col gap-gutter-lg">
+            <section key="inquiries" className="tab-panel-enter flex flex-col gap-gutter-lg">
               <div className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
                 <div className="flex flex-col gap-gutter-xs">
                   <h2 className="font-headline text-title-lg text-on-surface">
@@ -1363,10 +1386,11 @@ export function AdminDashboardClient({
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch">
-                    {inquiries.map((inq) => (
+                    {inquiries.map((inq, iIdx) => (
                       <article
                         key={inq.id}
-                        className="p-gutter-md rounded bg-surface-container-low border border-outline-variant flex flex-col justify-between gap-gutter-md h-full"
+                        style={{ animationDelay: `${Math.min(iIdx, 8) * 55}ms` }}
+                        className="animate-hero-up card-motion-sm studio-spotlight p-gutter-md rounded bg-surface-container-low hover:bg-surface border border-outline-variant hover:border-primary/50 flex flex-col justify-between gap-gutter-md h-full"
                       >
                         <div className="flex flex-col gap-gutter-xs">
                           <div className="flex items-center justify-between gap-2">
@@ -1431,7 +1455,9 @@ export function AdminDashboardClient({
 
           {/* SITE EDITOR TAB */}
           {activeTab === 'site-editor' && (
-            <AdminSiteEditorPanel settings={settings} onUpdated={setSettings} />
+            <div key="site-editor" className="tab-panel-enter">
+              <AdminSiteEditorPanel settings={settings} onUpdated={setSettings} />
+            </div>
           )}
         </main>
       </div>
@@ -1439,11 +1465,11 @@ export function AdminDashboardClient({
       {/* Order Detail Modal */}
       {selectedOrder && (
         <div
-          className="fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-4"
+          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-surface border border-outline-variant rounded-md max-w-lg w-full p-5 sm:p-gutter-lg flex flex-col gap-gutter-md max-h-[90dvh] overflow-y-auto">
+          <div className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-lg w-full p-5 sm:p-gutter-lg flex flex-col gap-gutter-md max-h-[90dvh] overflow-y-auto shadow-xl">
             <div className="flex items-start justify-between gap-gutter-md border-b border-outline-variant pb-gutter-sm">
               <div className="flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-md text-primary uppercase">
@@ -1547,13 +1573,13 @@ export function AdminDashboardClient({
       {/* Add / Edit Package Modal */}
       {showPkgModal && (
         <div
-          className="fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-gutter-md"
+          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-gutter-md"
           role="dialog"
           aria-modal="true"
         >
           <form
             onSubmit={handleSavePackage}
-            className="bg-surface border border-outline-variant rounded-md max-w-md w-full p-gutter-lg flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto"
+            className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-md w-full p-gutter-lg flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto shadow-xl"
           >
             <div className="flex items-center justify-between gap-gutter-md border-b border-outline-variant pb-gutter-sm">
               <h3 className="font-headline text-title-lg text-on-surface">
@@ -1712,7 +1738,7 @@ export function AdminDashboardClient({
                     {Math.round(
                       ((Number(pkgOriginalPrice) - Number(pkgPrice)) /
                         Number(pkgOriginalPrice)) *
-                        100
+                      100
                     )}
                     %)
                   </p>

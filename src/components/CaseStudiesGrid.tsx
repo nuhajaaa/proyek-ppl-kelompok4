@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { SafeImage } from '@/components/SafeImage';
+import { AnimatedCounter, Reveal } from '@/components/motion/MotionPrimitives';
 import type { PortfolioItem } from '@/types/studio';
 
 interface CaseStudiesGridProps {
@@ -25,7 +26,10 @@ export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
   return (
     <section className="py-12 md:py-section-lg bg-surface">
       <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-gutter-xl">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-gutter-lg">
+        <Reveal
+          variant="fade-up"
+          className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-gutter-lg"
+        >
           <div className="flex flex-col gap-1.5 max-w-xl">
             <span className="font-label text-label-md text-primary uppercase">
               Studi Kasus Pilihan
@@ -49,40 +53,50 @@ export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setFilter(tab.key)}
-                  className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full font-body text-label-lg border transition-colors duration-state-change ${
-                    selected
-                      ? 'bg-primary text-on-primary border-primary'
-                      : 'bg-surface text-on-surface-variant border-outline-variant hover:border-primary hover:text-primary'
-                  }`}
+                  className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full font-body text-label-lg border transition-all duration-200 active:scale-95 ${selected
+                    ? 'bg-primary text-on-primary border-primary shadow-sm'
+                    : 'bg-surface text-on-surface-variant border-outline-variant hover:border-primary hover:text-primary hover:-translate-y-0.5'
+                    }`}
                 >
                   {tab.label}
                 </button>
               );
             })}
           </div>
-        </div>
+        </Reveal>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 md:gap-gutter-lg items-stretch">
-          {filtered.map((item) => (
+        <div
+          key={filter}
+          className="tab-panel-enter grid grid-cols-1 lg:grid-cols-3 gap-5 md:gap-gutter-lg items-stretch"
+        >
+          {filtered.map((item, idx) => (
             <article
               key={item.id}
-              className="h-full flex flex-col justify-between bg-surface-container border border-outline-variant rounded-md overflow-hidden"
+              style={{ animationDelay: `${idx * 75}ms` }}
+              className="animate-hero-up group card-motion studio-spotlight h-full flex flex-col justify-between bg-surface-container border border-outline-variant hover:border-primary hover:bg-surface rounded-md overflow-hidden"
             >
               <div>
-                <div className="aspect-video w-full bg-surface-container-high overflow-hidden">
-                  <SafeImage
-                    src={item.media_url}
-                    alt={item.title}
-                    className="w-full h-full object-cover"
-                    fallbackIcon="perm_media"
-                  />
+                <div className="media-frame media-auto-sheen aspect-video w-full bg-surface-container-high overflow-hidden">
+                  <div
+                    className="w-full h-full animate-auto-ken-burns-card"
+                    style={{ animationDelay: `${idx * 1400}ms` }}
+                  >
+                    <SafeImage
+                      src={item.media_url}
+                      alt={item.title}
+                      className="w-full h-full object-cover"
+                      fallbackIcon="perm_media"
+                    />
+                  </div>
                 </div>
                 <div className="p-5 md:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md">
                   <header className="flex flex-col gap-1">
                     <span className="font-label text-label-md text-primary uppercase">
                       {item.category}
                     </span>
-                    <h3 className="font-headline text-title-lg text-on-surface">{item.title}</h3>
+                    <h3 className="font-headline text-title-lg text-on-surface group-hover:text-primary transition-colors">
+                      {item.title}
+                    </h3>
                   </header>
                   <p className="font-body text-body-sm text-on-surface-variant">
                     {item.description}
@@ -90,17 +104,19 @@ export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
                   {(item.metric_1_value || item.metric_2_value) && (
                     <div className="grid grid-cols-2 gap-3 pt-3 border-t border-outline-variant">
                       <div>
-                        <span className="block font-display text-title-lg text-primary tabular-nums">
-                          {item.metric_1_value || '—'}
-                        </span>
+                        <AnimatedCounter
+                          value={item.metric_1_value || '—'}
+                          className="block font-display text-title-lg text-primary tabular-nums"
+                        />
                         <span className="font-body text-body-sm text-outline">
                           {item.metric_1_label || 'Dampak Utama'}
                         </span>
                       </div>
                       <div>
-                        <span className="block font-display text-title-lg text-on-surface tabular-nums">
-                          {item.metric_2_value || '—'}
-                        </span>
+                        <AnimatedCounter
+                          value={item.metric_2_value || '—'}
+                          className="block font-display text-title-lg text-on-surface tabular-nums"
+                        />
                         <span className="font-body text-body-sm text-outline">
                           {item.metric_2_label || 'Hasil Konten'}
                         </span>
@@ -115,7 +131,10 @@ export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
                   className="inline-flex items-center gap-gutter-xs py-1 font-body text-label-lg text-primary hover:underline"
                 >
                   <span>Buat Proyek Serupa</span>
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  <span
+                    className="material-symbols-outlined text-title-md arrow-nudge"
+                    aria-hidden="true"
+                  >
                     arrow_forward
                   </span>
                 </a>

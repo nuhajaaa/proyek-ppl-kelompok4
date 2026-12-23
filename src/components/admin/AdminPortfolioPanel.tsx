@@ -239,7 +239,7 @@ export function AdminPortfolioPanel({
           <button
             type="button"
             onClick={openCreatePortfolio}
-            className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-gutter-xs bg-primary text-on-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors"
+            className="btn-motion btn-auto-sheen w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-gutter-xs bg-primary text-on-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               add_photo_alternate
@@ -249,18 +249,24 @@ export function AdminPortfolioPanel({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-lg items-stretch">
-          {portfolio.map((item) => (
+          {portfolio.map((item, idx) => (
             <article
               key={item.id}
-              className="flex flex-col bg-surface-container-low border border-outline-variant rounded-md overflow-hidden h-full"
+              style={{ animationDelay: `${Math.min(idx, 8) * 65}ms` }}
+              className="animate-hero-up group card-motion studio-spotlight flex flex-col bg-surface-container-low hover:bg-surface border border-outline-variant hover:border-primary rounded-md overflow-hidden h-full"
             >
-              <div className="aspect-video w-full bg-surface-container-high overflow-hidden">
-                <SafeImage
-                  src={item.media_url}
-                  alt={item.title}
-                  className="w-full h-full object-cover"
-                  fallbackIcon="perm_media"
-                />
+              <div className="media-frame media-auto-sheen aspect-video w-full bg-surface-container-high overflow-hidden">
+                <div
+                  className="w-full h-full animate-auto-ken-burns-card"
+                  style={{ animationDelay: `${idx * 1200}ms` }}
+                >
+                  <SafeImage
+                    src={item.media_url}
+                    alt={item.title}
+                    className="w-full h-full object-cover"
+                    fallbackIcon="perm_media"
+                  />
+                </div>
               </div>
               <div className="p-gutter-lg flex flex-col justify-between gap-gutter-md flex-1">
                 <div className="flex flex-col gap-gutter-xs">
@@ -275,11 +281,10 @@ export function AdminPortfolioPanel({
                         </span>
                       )}
                       <span
-                        className={`font-label text-label-sm px-2 py-0.5 rounded-full ${
-                          item.is_published
-                            ? 'bg-primary-container text-on-primary-container'
-                            : 'bg-surface-container text-outline'
-                        }`}
+                        className={`font-label text-label-sm px-2 py-0.5 rounded-full ${item.is_published
+                          ? 'bg-primary-container text-on-primary-container'
+                          : 'bg-surface-container text-outline'
+                          }`}
                       >
                         {item.is_published ? 'Tayang' : 'Draft'}
                       </span>
@@ -347,7 +352,7 @@ export function AdminPortfolioPanel({
           <button
             type="button"
             onClick={openCreateTestimonial}
-            className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-gutter-xs bg-surface text-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-surface-container-high transition-colors"
+            className="btn-motion w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-gutter-xs bg-surface text-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-surface-container-high"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               rate_review
@@ -357,10 +362,11 @@ export function AdminPortfolioPanel({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
-          {testimonials.map((t) => (
+          {testimonials.map((t, idx) => (
             <article
               key={t.id}
-              className="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant flex flex-col justify-between gap-gutter-md h-full"
+              style={{ animationDelay: `${Math.min(idx, 8) * 65}ms` }}
+              className="animate-hero-up group card-motion-sm studio-spotlight p-gutter-lg rounded-md bg-surface-container-low hover:bg-surface border border-outline-variant hover:border-primary/60 flex flex-col justify-between gap-gutter-md h-full"
             >
               <div className="flex flex-col gap-gutter-sm">
                 <div className="flex items-center justify-between">
@@ -368,11 +374,10 @@ export function AdminPortfolioPanel({
                     {'★'.repeat(t.rating)} ({t.rating}/5)
                   </span>
                   <span
-                    className={`font-label text-label-sm px-2 py-0.5 rounded-full ${
-                      t.is_published
-                        ? 'bg-primary-container text-on-primary-container'
-                        : 'bg-surface-container text-outline'
-                    }`}
+                    className={`font-label text-label-sm px-2 py-0.5 rounded-full ${t.is_published
+                      ? 'bg-primary-container text-on-primary-container'
+                      : 'bg-surface-container text-outline'
+                      }`}
                   >
                     {t.is_published ? 'Tayang' : 'Draft'}
                   </span>
@@ -430,13 +435,13 @@ export function AdminPortfolioPanel({
       {/* Add / Edit Portfolio Modal */}
       {showPortModal && (
         <div
-          className="fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-gutter-md"
+          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-gutter-md"
           role="dialog"
           aria-modal="true"
         >
           <form
             onSubmit={handleSavePortfolio}
-            className="bg-surface border border-outline-variant rounded-md max-w-lg w-full p-gutter-lg flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto"
+            className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-lg w-full p-gutter-lg flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto shadow-xl"
           >
             <div className="flex items-center justify-between border-b border-outline-variant pb-gutter-sm">
               <h3 className="font-headline text-title-lg text-on-surface">
@@ -620,13 +625,13 @@ export function AdminPortfolioPanel({
       {/* Add / Edit Testimonial Modal */}
       {showTestiModal && (
         <div
-          className="fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-gutter-md"
+          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-gutter-md"
           role="dialog"
           aria-modal="true"
         >
           <form
             onSubmit={handleSaveTestimonial}
-            className="bg-surface border border-outline-variant rounded-md max-w-md w-full p-gutter-lg flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto"
+            className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-md w-full p-gutter-lg flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto shadow-xl"
           >
             <div className="flex items-center justify-between border-b border-outline-variant pb-gutter-sm">
               <h3 className="font-headline text-title-lg text-on-surface">

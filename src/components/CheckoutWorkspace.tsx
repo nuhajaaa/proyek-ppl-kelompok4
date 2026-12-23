@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { Reveal } from '@/components/motion/MotionPrimitives';
 import {
   buildWhatsAppLink,
   buildWhatsAppOrderMessage,
@@ -281,14 +282,17 @@ export function CheckoutWorkspace({
   return (
     <>
       {/* Page Header (Blue-to-White Gradient) */}
-      <section className="bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface border-b border-outline-variant">
+      <section className="bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface bg-aurora-flow border-b border-outline-variant">
         <div className="max-w-7xl mx-auto px-4 sm:px-page-margin py-6 md:py-gutter-xl flex flex-col gap-4 md:gap-gutter-md">
-          <div className="flex flex-wrap items-center justify-between gap-2 md:gap-gutter-md">
+          <div className="animate-hero-down flex flex-wrap items-center justify-between gap-2 md:gap-gutter-md">
             <Link
               href="/paket-harga"
-              className="inline-flex items-center gap-gutter-xs py-1 font-body text-body-sm sm:text-label-lg text-primary hover:underline"
+              className="group inline-flex items-center gap-gutter-xs py-1 font-body text-body-sm sm:text-label-lg text-primary hover:underline"
             >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              <span
+                className="material-symbols-outlined text-title-md transition-transform duration-200 group-hover:-translate-x-1"
+                aria-hidden="true"
+              >
                 arrow_back
               </span>
               <span>Kembali ke Paket &amp; Harga</span>
@@ -299,10 +303,10 @@ export function CheckoutWorkspace({
           </div>
 
           <div className="flex flex-col gap-1.5 max-w-3xl">
-            <h1 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
+            <h1 className="headline-kinetic font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
               {title}
             </h1>
-            <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant text-pretty">
+            <p className="animate-hero-up delay-150 font-body text-body-sm sm:text-body-md text-on-surface-variant text-pretty">
               {subtitle}
             </p>
           </div>
@@ -311,15 +315,17 @@ export function CheckoutWorkspace({
 
       {/* Main Checkout Workspace */}
       <section
-        className={`py-8 md:py-section bg-surface ${
-          resolvedItems.length > 0 ? 'pb-28 lg:pb-section' : ''
-        }`}
+        className={`py-8 md:py-section bg-surface ${resolvedItems.length > 0 ? 'pb-28 lg:pb-section' : ''
+          }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-xl items-start">
           {/* Left Column */}
           <div className="lg:col-span-7 flex flex-col gap-6 md:gap-gutter-xl">
             {/* 1. Quick-Add Catalog */}
-            <div className="bg-surface-container-low border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md">
+            <Reveal
+              variant="fade-up"
+              className="bg-surface-container-low border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md"
+            >
               <div className="flex flex-wrap items-start sm:items-center justify-between gap-2">
                 <div className="flex flex-col gap-1">
                   <h2 className="font-headline text-title-lg text-on-surface">
@@ -329,7 +335,10 @@ export function CheckoutWorkspace({
                     Klik tombol tambah untuk memasukkan layanan kreatif ke pesanan Anda.
                   </p>
                 </div>
-                <span className="font-label text-label-sm sm:text-label-md bg-surface text-primary border border-primary px-3 py-1 rounded-full tabular-nums shrink-0">
+                <span
+                  key={totalQty}
+                  className="animate-badge-pop font-label text-label-sm sm:text-label-md bg-surface text-primary border border-primary px-3 py-1 rounded-full tabular-nums shrink-0"
+                >
                   {totalQty} Item di Keranjang
                 </span>
               </div>
@@ -341,7 +350,7 @@ export function CheckoutWorkspace({
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-3 p-3.5 sm:p-gutter-md bg-surface border border-outline-variant rounded"
+                      className="card-motion-sm studio-spotlight flex items-center justify-between gap-3 p-3.5 sm:p-gutter-md bg-surface border border-outline-variant hover:border-primary/60 rounded"
                     >
                       <div className="flex flex-col min-w-0 gap-0.5">
                         <span className="font-headline text-body-md sm:text-title-md text-on-surface line-clamp-2 leading-snug">
@@ -361,7 +370,7 @@ export function CheckoutWorkspace({
                       <button
                         type="button"
                         onClick={() => addItem(item.id)}
-                        className="shrink-0 min-h-[40px] inline-flex items-center gap-1 bg-surface-container text-primary border border-primary rounded px-3 py-1.5 font-body text-label-lg hover:bg-primary hover:text-on-primary transition-colors duration-state-change"
+                        className="btn-motion shrink-0 min-h-[40px] inline-flex items-center gap-1 bg-surface-container text-primary border border-primary rounded px-3 py-1.5 font-body text-label-lg hover:bg-primary hover:text-on-primary"
                       >
                         <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                           add
@@ -372,10 +381,14 @@ export function CheckoutWorkspace({
                   );
                 })}
               </div>
-            </div>
+            </Reveal>
 
             {/* 2. Active Cart Items */}
-            <div className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md">
+            <Reveal
+              variant="fade-up"
+              delay={90}
+              className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
                 <h2 className="font-headline text-title-lg text-on-surface">
                   Keranjang Pesanan Anda
@@ -394,7 +407,7 @@ export function CheckoutWorkspace({
               {resolvedItems.length === 0 ? (
                 <div className="py-8 sm:py-gutter-xl text-center flex flex-col items-center gap-2">
                   <span
-                    className="material-symbols-outlined text-display-md text-outline"
+                    className="material-symbols-outlined text-display-md text-outline animate-auto-float-subtle"
                     aria-hidden="true"
                   >
                     shopping_bag
@@ -411,7 +424,7 @@ export function CheckoutWorkspace({
                   {resolvedItems.map((entry) => (
                     <div
                       key={entry.id}
-                      className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3.5 sm:p-gutter-md bg-surface-container-low border border-outline-variant rounded"
+                      className="tab-panel-enter card-motion-sm studio-spotlight flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3.5 sm:p-gutter-md bg-surface-container-low border border-outline-variant hover:border-primary/50 rounded"
                     >
                       <div className="flex items-start justify-between gap-2 min-w-0">
                         <div className="flex flex-col min-w-0">
@@ -426,7 +439,7 @@ export function CheckoutWorkspace({
                           type="button"
                           onClick={() => removeItem(entry.id)}
                           aria-label={`Hapus ${entry.name}`}
-                          className="sm:hidden p-1.5 text-outline hover:text-error transition-colors shrink-0"
+                          className="sm:hidden p-1.5 text-outline hover:text-error transition-colors shrink-0 active:scale-90"
                         >
                           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                             delete
@@ -440,18 +453,21 @@ export function CheckoutWorkspace({
                             type="button"
                             onClick={() => updateQty(entry.id, -1)}
                             aria-label="Kurangi jumlah"
-                            className="w-9 h-9 inline-flex items-center justify-center text-on-surface hover:text-primary font-headline"
+                            className="w-9 h-9 inline-flex items-center justify-center text-on-surface hover:text-primary font-headline transition-colors active:scale-90"
                           >
                             −
                           </button>
-                          <span className="px-3 font-label text-label-md text-on-surface tabular-nums">
+                          <span
+                            key={entry.qty}
+                            className="animate-badge-pop px-3 font-label text-label-md text-on-surface tabular-nums"
+                          >
                             {entry.qty}
                           </span>
                           <button
                             type="button"
                             onClick={() => updateQty(entry.id, 1)}
                             aria-label="Tambah jumlah"
-                            className="w-9 h-9 inline-flex items-center justify-center text-on-surface hover:text-primary font-headline"
+                            className="w-9 h-9 inline-flex items-center justify-center text-on-surface hover:text-primary font-headline transition-colors active:scale-90"
                           >
                             +
                           </button>
@@ -465,7 +481,7 @@ export function CheckoutWorkspace({
                           type="button"
                           onClick={() => removeItem(entry.id)}
                           aria-label={`Hapus ${entry.name}`}
-                          className="hidden sm:inline-flex p-1.5 text-outline hover:text-error transition-colors"
+                          className="hidden sm:inline-flex p-1.5 text-outline hover:text-error transition-colors active:scale-90"
                         >
                           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                             delete
@@ -476,10 +492,14 @@ export function CheckoutWorkspace({
                   ))}
                 </div>
               )}
-            </div>
+            </Reveal>
 
             {/* 3. Customer & Brief Details */}
-            <div className="bg-surface-container-low border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-5 md:gap-gutter-lg">
+            <Reveal
+              variant="fade-up"
+              delay={140}
+              className="bg-surface-container-low border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-5 md:gap-gutter-lg"
+            >
               <div className="flex flex-col gap-1">
                 <h2 className="font-headline text-title-lg text-on-surface">
                   Detail Pemesan &amp; Brief
@@ -560,12 +580,19 @@ export function CheckoutWorkspace({
                   />
                 </label>
               </div>
-            </div>
+            </Reveal>
           </div>
 
           {/* Right Column: Sticky Summary + Live WA Preview */}
-          <div id="ringkasan-whatsapp" className="lg:col-span-5 flex flex-col gap-gutter-lg lg:sticky lg:top-24">
-            <div className="bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface border-2 border-primary rounded-md p-5 sm:p-gutter-xl flex flex-col gap-5 md:gap-gutter-lg">
+          <Reveal
+            variant="fade-left"
+            delay={100}
+            className="lg:col-span-5 flex flex-col gap-gutter-lg lg:sticky lg:top-24"
+          >
+            <div
+              id="ringkasan-whatsapp"
+              className="card-motion-sm studio-spotlight bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface border-2 border-primary rounded-md p-5 sm:p-gutter-xl flex flex-col gap-5 md:gap-gutter-lg"
+            >
               <header className="flex items-center justify-between gap-gutter-sm pb-4 border-b border-outline-variant">
                 <div className="flex flex-col gap-1">
                   <span className="font-label text-label-md text-primary uppercase">
@@ -573,7 +600,10 @@ export function CheckoutWorkspace({
                   </span>
                   <h2 className="font-headline text-headline-md text-on-surface">Total Estimasi</h2>
                 </div>
-                <span className="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true">
+                <span
+                  className="material-symbols-outlined text-headline-lg text-primary animate-auto-icon-bob"
+                  aria-hidden="true"
+                >
                   receipt_long
                 </span>
               </header>
@@ -594,7 +624,10 @@ export function CheckoutWorkspace({
                 </div>
                 <div className="pt-3 border-t border-outline-variant flex items-baseline justify-between gap-2">
                   <span className="font-headline text-title-md text-on-surface">Total Pesanan</span>
-                  <span className="font-display text-headline-lg-mobile md:text-headline-lg text-primary tabular-nums">
+                  <span
+                    key={totalAmount}
+                    className="animate-badge-pop font-display text-headline-lg-mobile md:text-headline-lg text-primary tabular-nums"
+                  >
                     {formatRupiah(totalAmount)}
                   </span>
                 </div>
@@ -604,7 +637,7 @@ export function CheckoutWorkspace({
               {errorMsg && (
                 <div
                   role="alert"
-                  className="p-3.5 rounded bg-error/10 border border-error/30 text-error font-body text-body-sm"
+                  className="animate-hero-up p-3.5 rounded bg-error/10 border border-error/30 text-error font-body text-body-sm"
                 >
                   {errorMsg}
                 </div>
@@ -613,7 +646,7 @@ export function CheckoutWorkspace({
               {submittedOrder && (
                 <div
                   role="status"
-                  className="p-3.5 rounded bg-primary-container border border-primary flex flex-col gap-1.5 text-on-primary-container"
+                  className="animate-hero-scale p-3.5 rounded bg-primary-container border border-primary flex flex-col gap-1.5 text-on-primary-container"
                 >
                   <div className="flex items-center gap-gutter-xs font-headline text-title-md">
                     <span className="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">
@@ -669,7 +702,7 @@ export function CheckoutWorkspace({
                   type="button"
                   disabled={submitting}
                   onClick={handleCheckoutWhatsApp}
-                  className="min-h-[48px] w-full inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3.5 rounded border border-primary transition-colors duration-state-change hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
+                  className="btn-motion btn-auto-sheen min-h-[48px] w-full inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
                 >
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     chat
@@ -682,7 +715,7 @@ export function CheckoutWorkspace({
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="min-h-[44px] w-full inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary transition-colors duration-state-change hover:bg-surface-container-high"
+                  className="btn-motion min-h-[44px] w-full inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary hover:bg-surface-container-high"
                 >
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     content_copy
@@ -691,13 +724,13 @@ export function CheckoutWorkspace({
                 </button>
               </div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* Mobile Sticky Bottom Checkout Bar */}
       {resolvedItems.length > 0 && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-outline-variant px-4 py-3 shadow-sm">
+        <div className="animate-hero-up lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-4 py-3 shadow-sm">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
             <div className="flex flex-col min-w-0">
               <span className="font-label text-label-sm text-outline uppercase">
@@ -709,7 +742,7 @@ export function CheckoutWorkspace({
             </div>
             <a
               href="#ringkasan-whatsapp"
-              className="shrink-0 min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-primary text-on-primary font-body text-label-lg px-4 py-2.5 rounded border border-primary"
+              className="btn-motion shrink-0 min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-primary text-on-primary font-body text-label-lg px-4 py-2.5 rounded border border-primary"
             >
               <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                 chat

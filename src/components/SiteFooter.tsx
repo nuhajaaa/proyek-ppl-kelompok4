@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Reveal } from '@/components/motion/MotionPrimitives';
 import { buildWhatsAppLink, normalizeWaNumber } from '@/lib/format';
 import type { SiteSettings } from '@/types/studio';
 
@@ -71,13 +72,13 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
   return (
     <footer
       id="kontak"
-      className="bg-gradient-to-b from-surface-container-low to-surface-container-high border-t border-outline-variant pt-12 md:pt-section-lg pb-8 md:pb-gutter-xl"
+      className="bg-gradient-to-b from-surface-container-low to-surface-container-high bg-aurora-flow border-t border-outline-variant pt-12 md:pt-section-lg pb-8 md:pb-gutter-xl"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-10 md:gap-section">
         {settings.sections.footer_contact && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-gutter-xl items-start">
             {/* Left Column: Big Heading */}
-            <div className="lg:col-span-5 flex flex-col gap-3 md:gap-gutter-md">
+            <Reveal variant="fade-right" className="lg:col-span-5 flex flex-col gap-3 md:gap-gutter-md">
               <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
                 {settings.home_sections.footer.title}
               </h2>
@@ -93,18 +94,21 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-primary hover:underline w-fit py-1"
+                  className="group inline-flex items-center gap-1.5 text-primary hover:underline w-fit py-1"
                 >
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  <span
+                    className="material-symbols-outlined text-title-md transition-transform duration-200 group-hover:scale-110"
+                    aria-hidden="true"
+                  >
                     chat
                   </span>
                   <span>WhatsApp: +{normalizeWaNumber(settings.wa_number)}</span>
                 </a>
               </div>
-            </div>
+            </Reveal>
 
             {/* Right Column: Minimalist Bottom-Bordered Contact Form */}
-            <div className="lg:col-span-7">
+            <Reveal variant="fade-left" delay={120} className="lg:col-span-7">
               <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-5 md:gap-gutter-lg">
                 <label className="flex flex-col gap-gutter-xs">
                   <span className="font-label text-label-md text-on-surface-variant">
@@ -207,9 +211,8 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                   {feedback && (
                     <p
                       role="status"
-                      className={`font-body text-body-sm ${
-                        feedback.type === 'success' ? 'text-primary' : 'text-error'
-                      }`}
+                      className={`animate-hero-up font-body text-body-sm ${feedback.type === 'success' ? 'text-primary' : 'text-error'
+                        }`}
                     >
                       {feedback.text}
                     </p>
@@ -217,23 +220,27 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full sm:w-auto sm:ml-auto min-h-[46px] inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-xl py-3 rounded border border-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
+                    className="btn-motion btn-auto-sheen w-full sm:w-auto sm:ml-auto min-h-[46px] inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-xl py-3 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
                   >
                     <span>{submitting ? 'Mengirim...' : settings.home_sections.footer.cta_label}</span>
                   </button>
                 </div>
               </form>
-            </div>
+            </Reveal>
           </div>
         )}
 
         {/* Bottom Legal & Social Row */}
-        <div className="pt-6 md:pt-gutter-xl border-t border-outline-variant flex flex-col md:flex-row items-start md:items-center justify-between gap-5 md:gap-gutter-lg">
+        <Reveal
+          variant="fade-up"
+          delay={100}
+          className="pt-6 md:pt-gutter-xl border-t border-outline-variant flex flex-col md:flex-row items-start md:items-center justify-between gap-5 md:gap-gutter-lg"
+        >
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-gutter-lg">
             <img
               src={settings.logo_url || '/images/anindita-logo-blue.png'}
               alt={settings.studio_name}
-              className="h-6 w-auto object-contain self-start sm:self-auto"
+              className="h-6 w-auto object-contain self-start sm:self-auto transition-transform duration-200 hover:scale-105"
             />
             <span className="font-body text-body-sm text-outline">{settings.copyright_text}</span>
           </div>
@@ -241,37 +248,34 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 md:gap-gutter-lg">
             <Link
               href="/#layanan"
-              className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+              className="nav-link-motion font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
             >
               Layanan
             </Link>
             <Link
               href="/paket-harga"
-              className={`font-body text-body-sm transition-colors duration-state-change ${
-                pathname === '/paket-harga'
-                  ? 'text-primary'
-                  : 'text-on-surface-variant hover:text-primary'
-              }`}
+              className={`nav-link-motion font-body text-body-sm transition-colors duration-state-change ${pathname === '/paket-harga'
+                ? 'text-primary'
+                : 'text-on-surface-variant hover:text-primary'
+                }`}
             >
               Paket &amp; Harga
             </Link>
             <Link
               href="/portofolio"
-              className={`font-body text-body-sm transition-colors duration-state-change ${
-                pathname === '/portofolio'
-                  ? 'text-primary'
-                  : 'text-on-surface-variant hover:text-primary'
-              }`}
+              className={`nav-link-motion font-body text-body-sm transition-colors duration-state-change ${pathname === '/portofolio'
+                ? 'text-primary'
+                : 'text-on-surface-variant hover:text-primary'
+                }`}
             >
               Portofolio
             </Link>
             <Link
               href="/checkout"
-              className={`font-body text-body-sm transition-colors duration-state-change ${
-                pathname === '/checkout'
-                  ? 'text-primary'
-                  : 'text-on-surface-variant hover:text-primary'
-              }`}
+              className={`nav-link-motion font-body text-body-sm transition-colors duration-state-change ${pathname === '/checkout'
+                ? 'text-primary'
+                : 'text-on-surface-variant hover:text-primary'
+                }`}
             >
               Checkout
             </Link>
@@ -280,7 +284,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                 href={settings.instagram_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+                className="nav-link-motion font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
               >
                 Instagram
               </a>
@@ -290,19 +294,19 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                 href={settings.youtube_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
+                className="nav-link-motion font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
               >
                 YouTube
               </a>
             )}
             <Link
               href="/admin"
-              className="font-body text-body-sm text-outline hover:text-primary transition-colors duration-state-change"
+              className="nav-link-motion font-body text-body-sm text-outline hover:text-primary transition-colors duration-state-change"
             >
               Admin
             </Link>
           </div>
-        </div>
+        </Reveal>
       </div>
     </footer>
   );

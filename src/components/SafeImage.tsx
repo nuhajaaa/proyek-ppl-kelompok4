@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface SafeImageProps {
   src: string;
@@ -18,6 +18,12 @@ export function SafeImage({
   fallbackLabel,
 }: SafeImageProps) {
   const [failed, setFailed] = useState(!src);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    setFailed(!src);
+    setLoaded(false);
+  }, [src]);
 
   if (failed || !src) {
     return (
@@ -26,12 +32,17 @@ export function SafeImage({
         aria-label={alt}
         className={`flex flex-col items-center justify-center gap-gutter-sm bg-gradient-to-br from-surface-container-high via-surface-container to-surface text-primary p-gutter-lg text-center ${className}`}
       >
-        <span className="material-symbols-outlined text-display-md" aria-hidden="true">
+        <span
+          className="material-symbols-outlined text-display-md animate-auto-float-subtle"
+          aria-hidden="true"
+        >
           {fallbackIcon}
         </span>
-        <span className="font-label text-label-md text-on-primary-container uppercase tracking-wide max-w-xs">
-          {fallbackLabel || alt}
-        </span>
+        {fallbackLabel !== '' && (
+          <span className="font-label text-label-md text-on-primary-container uppercase tracking-wide max-w-xs">
+            {fallbackLabel || alt}
+          </span>
+        )}
       </div>
     );
   }
@@ -40,8 +51,11 @@ export function SafeImage({
     <img
       src={src}
       alt={alt}
-      className={className}
+      onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
+      className={`${className} transition-opacity duration-500 ease-out ${
+        loaded ? 'opacity-100' : 'opacity-95'
+      }`}
     />
   );
 }
