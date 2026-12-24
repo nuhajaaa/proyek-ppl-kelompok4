@@ -34,7 +34,6 @@ export default async function PaketHargaPage() {
           bundlingPackages={bundlingPackages}
           satuanServices={satuanServices}
           faqs={faqs}
-          badge={settings.pages_copy.pricing_badge}
           title={settings.pages_copy.pricing_title}
           subtitle={settings.pages_copy.pricing_subtitle}
         />

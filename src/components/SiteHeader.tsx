@@ -125,9 +125,9 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
               {item.badge !== undefined && (
                 <span
                   key={item.badge}
-                  className="animate-badge-pop font-label text-label-sm bg-primary-container text-on-primary-container px-2 py-0.5 rounded-full tabular-nums"
+                  className="animate-badge-pop font-label text-label-sm text-primary tabular-nums"
                 >
-                  {item.badge}
+                  ({item.badge})
                 </span>
               )}
             </Link>
@@ -214,8 +214,8 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
               >
                 <span>{item.label}</span>
                 {item.badge !== undefined && (
-                  <span className="font-label text-label-sm bg-primary text-on-primary px-2 py-0.5 rounded-full tabular-nums">
-                    {item.badge}
+                  <span className="font-label text-label-sm text-primary tabular-nums">
+                    ({item.badge})
                   </span>
                 )}
               </Link>

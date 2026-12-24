@@ -91,13 +91,13 @@ const siteSettingsSchema = z.object({
     .optional(),
   pages_copy: z
     .object({
-      pricing_badge: z.string().trim().max(100),
+      pricing_badge: z.string().trim().max(100).optional(),
       pricing_title: z.string().trim().min(1).max(240),
       pricing_subtitle: z.string().trim().max(1000),
-      portfolio_badge: z.string().trim().max(100),
+      portfolio_badge: z.string().trim().max(100).optional(),
       portfolio_title: z.string().trim().min(1).max(240),
       portfolio_subtitle: z.string().trim().max(1000),
-      checkout_badge: z.string().trim().max(100),
+      checkout_badge: z.string().trim().max(100).optional(),
       checkout_title: z.string().trim().min(1).max(240),
       checkout_subtitle: z.string().trim().max(1000),
     })

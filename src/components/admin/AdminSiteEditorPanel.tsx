@@ -1047,19 +1047,16 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
               [
                 {
                   label: 'Halaman Paket & Harga (/paket-harga)',
-                  badgeKey: 'pricing_badge',
                   titleKey: 'pricing_title',
                   subKey: 'pricing_subtitle',
                 },
                 {
                   label: 'Halaman Portofolio & Testimoni (/portofolio)',
-                  badgeKey: 'portfolio_badge',
                   titleKey: 'portfolio_title',
                   subKey: 'portfolio_subtitle',
                 },
                 {
                   label: 'Halaman Checkout WhatsApp (/checkout)',
-                  badgeKey: 'checkout_badge',
                   titleKey: 'checkout_title',
                   subKey: 'checkout_subtitle',
                 },
@@ -1067,25 +1064,11 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
             ).map((pg) => (
               <div
                 key={pg.label}
-                className="p-gutter-md rounded bg-surface-container-low border border-outline-variant grid grid-cols-1 md:grid-cols-2 gap-gutter-md"
+                className="p-gutter-md rounded bg-surface-container-low border border-outline-variant grid grid-cols-1 gap-gutter-md"
               >
-                <div className="md:col-span-2 font-headline text-title-md text-on-surface">
+                <div className="font-headline text-title-md text-on-surface">
                   {pg.label}
                 </div>
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-outline uppercase">Badge</span>
-                  <input
-                    type="text"
-                    value={form.pages_copy[pg.badgeKey]}
-                    onChange={(e) =>
-                      setForm((p) => ({
-                        ...p,
-                        pages_copy: { ...p.pages_copy, [pg.badgeKey]: e.target.value },
-                      }))
-                    }
-                    className="px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm"
-                  />
-                </label>
                 <label className="flex flex-col gap-1">
                   <span className="font-label text-label-sm text-outline uppercase">Judul</span>
                   <input
@@ -1101,7 +1084,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
                     className="px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm"
                   />
                 </label>
-                <label className="md:col-span-2 flex flex-col gap-1">
+                <label className="flex flex-col gap-1">
                   <span className="font-label text-label-sm text-outline uppercase">Subjudul</span>
                   <textarea
                     rows={2}

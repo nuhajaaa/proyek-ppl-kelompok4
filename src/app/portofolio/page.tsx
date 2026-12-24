@@ -30,10 +30,6 @@ export default async function PortofolioPage() {
         <section className="bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface bg-aurora-flow border-b border-outline-variant">
           <div className="max-w-7xl mx-auto px-4 sm:px-page-margin py-10 md:py-section flex flex-col items-center text-center gap-6 md:gap-gutter-xl">
             <div className="flex flex-col items-center gap-3 md:gap-gutter-md max-w-3xl">
-              <span className="animate-hero-down font-label text-label-md text-primary uppercase bg-surface px-gutter-md py-gutter-xs rounded-full border border-outline-variant">
-                {settings.pages_copy.portfolio_badge}
-              </span>
-
               <h1 className="headline-kinetic font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
                 {settings.pages_copy.portfolio_title}
               </h1>

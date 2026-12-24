@@ -71,13 +71,10 @@ export interface HomeSectionsContent {
 }
 
 export interface PagesCopyConfig {
-  pricing_badge: string;
   pricing_title: string;
   pricing_subtitle: string;
-  portfolio_badge: string;
   portfolio_title: string;
   portfolio_subtitle: string;
-  checkout_badge: string;
   checkout_title: string;
   checkout_subtitle: string;
 }
@@ -220,15 +217,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     },
   },
   pages_copy: {
-    pricing_badge: 'Paket & Harga Layanan',
     pricing_title: 'Pilih Paket Kreatif yang Tepat untuk Brand Anda',
     pricing_subtitle:
       'Harga transparan tanpa biaya tersembunyi. Pilih paket bundling hemat atau layanan satuan mulai dari edit video, edit feed, fotografi, videografi, hingga animasi 3D.',
-    portfolio_badge: 'Testimoni & Studi Kasus',
     portfolio_title: 'Cerita Nyata dari Brand yang Bertumbuh Bersama ANINDITA',
     portfolio_subtitle:
       'Lihat bagaimana edit video, penataan feed, fotografi, videografi, dan animasi 3D kami membantu klien tampil lebih menonjol di setiap platform.',
-    checkout_badge: 'Checkout WhatsApp',
     checkout_title: 'Keranjang Layanan & Pesan via WhatsApp',
     checkout_subtitle:
       'Pilih paket atau layanan satuan ke dalam keranjang, isi detail singkat proyek Anda, lalu simpan pesanan otomatis ke sistem & kirim langsung ke WhatsApp admin ANINDITA.',

@@ -15,7 +15,6 @@ import type { OrderCartItem, ServiceItem } from '@/types/studio';
 interface CheckoutWorkspaceProps {
   catalog: ServiceItem[];
   adminWaNumber: string;
-  badge?: string;
   title?: string;
   subtitle?: string;
 }
@@ -31,7 +30,6 @@ const LEGACY_STORAGE_KEY = 'anindita_cart_v1';
 export function CheckoutWorkspace({
   catalog,
   adminWaNumber,
-  badge = 'Checkout WhatsApp',
   title = 'Keranjang Layanan & Pesan via WhatsApp',
   subtitle = 'Pilih paket atau layanan satuan ke dalam keranjang, isi detail singkat proyek Anda, lalu simpan pesanan otomatis ke sistem & kirim langsung ke WhatsApp admin ANINDITA.',
 }: CheckoutWorkspaceProps) {
@@ -297,9 +295,6 @@ export function CheckoutWorkspace({
               </span>
               <span>Kembali ke Paket &amp; Harga</span>
             </Link>
-            <span className="font-label text-label-sm sm:text-label-md text-primary bg-surface px-3 sm:px-gutter-md py-1 rounded-full border border-outline-variant uppercase">
-              {badge}
-            </span>
           </div>
 
           <div className="flex flex-col gap-1.5 max-w-3xl">
@@ -337,7 +332,7 @@ export function CheckoutWorkspace({
                 </div>
                 <span
                   key={totalQty}
-                  className="animate-badge-pop font-label text-label-sm sm:text-label-md bg-surface text-primary border border-primary px-3 py-1 rounded-full tabular-nums shrink-0"
+                  className="animate-badge-pop font-label text-label-sm sm:text-label-md text-primary tabular-nums shrink-0"
                 >
                   {totalQty} Item di Keranjang
                 </span>

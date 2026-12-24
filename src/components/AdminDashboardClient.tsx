@@ -462,21 +462,16 @@ export function AdminDashboardClient({
                 className="h-7 w-auto object-contain"
               />
             </Link>
-            <div className="flex items-center gap-2">
-              <span className="font-label text-label-sm bg-primary-container text-on-primary-container px-gutter-sm py-gutter-xs rounded-full uppercase">
-                Admin
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Tutup menu admin"
+              className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container text-on-surface border border-outline-variant active:scale-95 transition-transform"
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                close
               </span>
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(false)}
-                aria-label="Tutup menu admin"
-                className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container text-on-surface border border-outline-variant active:scale-95 transition-transform"
-              >
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                  close
-                </span>
-              </button>
-            </div>
+            </button>
           </div>
 
           {/* Primary Admin Navigation */}
@@ -509,10 +504,9 @@ export function AdminDashboardClient({
                   {item.badge !== undefined && item.badge > 0 && (
                     <span
                       key={item.badge}
-                      className={`animate-badge-pop font-label text-label-sm px-2 py-0.5 rounded-full tabular-nums ${isActive
-                        ? 'bg-surface/20 text-on-primary'
-                        : 'bg-surface-container-high text-on-primary-container'
-                        }`}
+                      className={`animate-badge-pop font-label text-label-sm tabular-nums ${
+                        isActive ? 'text-on-primary/90' : 'text-outline'
+                      }`}
                     >
                       {item.badge}
                     </span>
@@ -661,7 +655,7 @@ export function AdminDashboardClient({
                         value={kpis.activeOrders}
                         className="font-headline text-headline-md sm:text-headline-lg text-on-surface tabular-nums"
                       />
-                      <span className="font-label text-label-sm bg-primary-container text-on-primary-container px-2 py-0.5 rounded-full tabular-nums">
+                      <span className="font-body text-xs sm:text-body-sm text-on-surface-variant tabular-nums">
                         {orders.length} total
                       </span>
                     </div>
@@ -687,9 +681,6 @@ export function AdminDashboardClient({
                         currency
                         className="font-headline text-title-md sm:text-headline-md text-primary tabular-nums break-all"
                       />
-                      <span className="hidden sm:inline font-label text-label-sm bg-surface-container text-on-surface-variant px-2 py-0.5 rounded-full">
-                        Live DB
-                      </span>
                     </div>
                   </article>
 
@@ -1024,7 +1015,7 @@ export function AdminDashboardClient({
                                 {inq.first_name} {inq.last_name}
                                 {inq.brand_name ? ` · ${inq.brand_name}` : ''}
                               </span>
-                              <span className="font-label text-label-sm bg-primary-container text-on-primary-container px-2 py-0.5 rounded-full">
+                              <span className="font-label text-label-sm text-primary uppercase">
                                 {inq.service_label}
                               </span>
                             </div>
@@ -1123,23 +1114,15 @@ export function AdminDashboardClient({
               <div className="bg-gradient-to-b from-surface-container-high/50 via-surface to-surface border-2 border-primary/40 rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md">
                 <div className="flex flex-wrap items-start sm:items-center justify-between gap-2">
                   <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1 font-label text-label-sm bg-primary text-on-primary px-2.5 py-0.5 rounded-full uppercase">
-                        <span className="material-symbols-outlined text-body-sm" aria-hidden="true">
-                          local_offer
-                        </span>
-                        <span>Promo Aktif</span>
-                      </span>
-                      <span className="font-label text-label-sm text-primary tabular-nums">
-                        {services.filter((s) => s.is_discount_highlight).length} / 3 Slot Terisi
-                      </span>
-                    </div>
+                    <span className="font-label text-label-sm text-primary uppercase tabular-nums">
+                      {services.filter((s) => s.is_discount_highlight).length} / 3 Slot Terisi
+                    </span>
                     <h2 className="font-headline text-title-lg text-on-surface">
                       Highlight Harga Sedang Diskon (Halaman Paket &amp; Harga)
                     </h2>
                     <p className="font-body text-body-sm text-on-surface-variant">
                       Pilih hingga 3 layanan untuk disorot sebagai promo diskon di bagian atas
-                      halaman Paket &amp; Harga, lalu edit harga coret &amp; label badge-nya.
+                      halaman Paket &amp; Harga, lalu edit harga jual &amp; harga coretnya.
                     </p>
                   </div>
                 </div>
@@ -1172,12 +1155,12 @@ export function AdminDashboardClient({
                           >
                             <div className="flex flex-col gap-1.5">
                               <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                <span className="font-label text-label-sm bg-primary text-on-primary px-2 py-0.5 rounded-full uppercase">
-                                  {deal.promo_badge || (pct > 0 ? `DISKON ${pct}%` : 'PROMO')}
+                                <span className="font-label text-label-sm text-primary uppercase">
+                                  {deal.category_label}
                                 </span>
                                 <div className="flex items-center gap-1.5">
                                   {!deal.is_active && (
-                                    <span className="font-label text-label-sm bg-surface-container text-outline px-2 py-0.5 rounded-full">
+                                    <span className="font-label text-label-sm text-outline">
                                       Nonaktif
                                     </span>
                                   )}
@@ -1268,17 +1251,16 @@ export function AdminDashboardClient({
                               {pkg.category_label} ·{' '}
                               {pkg.service_type === 'bundling' ? 'Bundling' : 'Satuan'}
                             </span>
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-2">
                               {pkg.is_discount_highlight && (
-                                <span className="font-label text-label-sm bg-primary text-on-primary px-2 py-0.5 rounded-full">
+                                <span className="font-label text-label-sm text-primary uppercase">
                                   Diskon
                                 </span>
                               )}
                               <span
-                                className={`font-label text-label-sm px-2 py-0.5 rounded-full ${pkg.is_active
-                                  ? 'bg-primary-container text-on-primary-container'
-                                  : 'bg-surface-container text-outline'
-                                  }`}
+                                className={`font-label text-label-sm ${
+                                  pkg.is_active ? 'text-primary' : 'text-outline'
+                                }`}
                               >
                                 {pkg.is_active ? 'Aktif' : 'Nonaktif'}
                               </span>
@@ -1716,19 +1698,6 @@ export function AdminDashboardClient({
                     Tampilkan di <strong>3 Highlight Harga Diskon</strong> (bagian atas halaman
                     Paket &amp; Harga)
                   </span>
-                </label>
-
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-outline uppercase">
-                    Label Badge Promo (Opsional)
-                  </span>
-                  <input
-                    type="text"
-                    value={pkgPromoBadge}
-                    onChange={(e) => setPkgPromoBadge(e.target.value)}
-                    placeholder="Contoh: DISKON 25% / FLASH PROMO"
-                    className="px-3 py-1.5 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface"
-                  />
                 </label>
 
                 {Number(pkgOriginalPrice) > Number(pkgPrice) && Number(pkgPrice) >= 0 && (

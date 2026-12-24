@@ -11,7 +11,6 @@ interface PricingCatalogProps {
   bundlingPackages: ServiceItem[];
   satuanServices: ServiceItem[];
   faqs: FaqItem[];
-  badge?: string;
   title?: string;
   subtitle?: string;
 }
@@ -41,7 +40,6 @@ export function PricingCatalog({
   bundlingPackages,
   satuanServices,
   faqs,
-  badge = 'Paket & Harga Layanan',
   title = 'Pilih Paket Kreatif yang Tepat untuk Brand Anda',
   subtitle = 'Harga transparan tanpa biaya tersembunyi. Pilih paket bundling hemat atau layanan satuan mulai dari edit video, edit feed, fotografi, videografi, hingga animasi 3D.',
 }: PricingCatalogProps) {
@@ -56,10 +54,6 @@ export function PricingCatalog({
       {/* Page Hero with Blue-to-White Gradient */}
       <section className="bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface bg-aurora-flow border-b border-outline-variant">
         <div className="max-w-7xl mx-auto px-4 sm:px-page-margin py-10 md:py-section text-center flex flex-col items-center gap-4 md:gap-gutter-lg">
-          <span className="animate-hero-down font-label text-label-md text-primary uppercase bg-surface px-gutter-md py-gutter-xs rounded-full border border-outline-variant">
-            {badge}
-          </span>
-
           <h1 className="headline-kinetic font-display text-display-md-mobile md:text-display-md text-on-surface max-w-3xl text-balance">
             {title}
           </h1>
@@ -102,32 +96,19 @@ export function PricingCatalog({
           <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-6 md:gap-gutter-xl">
             <Reveal
               variant="fade-up"
-              className="flex flex-col md:flex-row md:items-end justify-between gap-3"
+              className="flex flex-col gap-1.5 max-w-2xl"
             >
-              <div className="flex flex-col gap-1.5 max-w-2xl">
-                <span className="inline-flex items-center gap-1.5 w-fit font-label text-label-md text-on-primary bg-primary px-3 py-1 rounded-full uppercase">
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                    local_offer
-                  </span>
-                  <span>Promo &amp; Diskon Spesial</span>
-                </span>
-                <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface pt-1">
-                  Highlight Harga Sedang Diskon
-                </h2>
-                <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant">
-                  Ambil penawaran hemat pilihan untuk mempercepat produksi konten visual brand Anda.
-                </p>
-              </div>
-              <span className="font-label text-label-sm sm:text-label-md text-primary bg-primary-container px-3 py-1.5 rounded-full w-fit uppercase">
-                {discountHighlights.length} Penawaran Aktif
-              </span>
+              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
+                Highlight Harga Sedang Diskon
+              </h2>
+              <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant">
+                Ambil penawaran hemat pilihan untuk mempercepat produksi konten visual brand Anda.
+              </p>
             </Reveal>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-gutter-lg items-stretch">
               {discountHighlights.map((item, idx) => {
                 const { hasDiscount, savings, percent } = getDiscountStats(item);
-                const badgeText =
-                  item.promo_badge || (percent > 0 ? `DISKON ${percent}%` : 'HARGA PROMO');
                 const isCenterHighlight = idx === 1 && discountHighlights.length === 3;
 
                 return (
@@ -140,18 +121,6 @@ export function PricingCatalog({
                         }`}
                     >
                       <div className="flex flex-col gap-4 md:gap-gutter-md">
-                        {/* Top Promo Badges */}
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-label text-label-sm bg-primary text-on-primary px-2.5 py-1 rounded-full uppercase">
-                            {badgeText}
-                          </span>
-                          {hasDiscount && (
-                            <span className="font-label text-label-sm bg-surface text-primary border border-primary/40 px-2.5 py-1 rounded-full tabular-nums">
-                              Hemat {formatRupiah(savings)}
-                            </span>
-                          )}
-                        </div>
-
                         {/* Title & Description */}
                         <div className="flex items-start gap-3">
                           <div
@@ -182,12 +151,12 @@ export function PricingCatalog({
                         {/* Price Display with Strikethrough Normal Price */}
                         <div className="pt-3 border-t border-outline-variant flex flex-col gap-1">
                           {hasDiscount && item.original_price && (
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <span className="font-body text-body-sm text-outline line-through tabular-nums">
                                 {formatRupiah(item.original_price)}
                               </span>
-                              <span className="font-label text-label-sm text-primary bg-primary-container px-2 py-0.5 rounded-full tabular-nums">
-                                -{percent}%
+                              <span className="font-label text-label-sm text-primary tabular-nums">
+                                Hemat {formatRupiah(savings)} (-{percent}%)
                               </span>
                             </div>
                           )}
@@ -252,23 +221,12 @@ export function PricingCatalog({
                     >
                       <div className="flex flex-col gap-5 md:gap-gutter-lg">
                         <header className="flex flex-col gap-1.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span
-                              className={`font-label text-label-md uppercase ${pkg.is_popular ? 'text-primary' : 'text-secondary'
-                                }`}
-                            >
-                              {pkg.subtitle || 'Paket Studio'}
-                            </span>
-                            {pkg.is_popular ? (
-                              <span className="font-label text-label-sm sm:text-label-md bg-surface text-primary border border-primary px-2.5 py-0.5 rounded-full uppercase">
-                                Paling Populer
-                              </span>
-                            ) : hasDiscount ? (
-                              <span className="font-label text-label-sm bg-primary text-on-primary px-2.5 py-0.5 rounded-full uppercase">
-                                {pkg.promo_badge || `Diskon ${percent}%`}
-                              </span>
-                            ) : null}
-                          </div>
+                          <span
+                            className={`font-label text-label-md uppercase ${pkg.is_popular ? 'text-primary' : 'text-secondary'
+                              }`}
+                          >
+                            {pkg.subtitle || 'Paket Studio'}
+                          </span>
                           <h3 className="font-headline text-headline-md text-on-surface group-hover:text-primary transition-colors">
                             {pkg.title}
                           </h3>
@@ -283,7 +241,7 @@ export function PricingCatalog({
                               <span className="font-body text-body-sm text-outline line-through tabular-nums">
                                 {formatRupiah(pkg.original_price)}
                               </span>
-                              <span className="font-label text-label-sm bg-primary-container text-primary px-2 py-0.5 rounded-full tabular-nums">
+                              <span className="font-label text-label-sm text-primary tabular-nums">
                                 -{percent}%
                               </span>
                             </div>
@@ -379,13 +337,13 @@ export function PricingCatalog({
                       >
                         {item.icon || 'movie_edit'}
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2">
                         {hasDiscount && (
-                          <span className="font-label text-label-sm bg-primary text-on-primary px-2 py-0.5 rounded-full tabular-nums">
+                          <span className="font-label text-label-sm text-primary tabular-nums">
                             -{percent}%
                           </span>
                         )}
-                        <span className="font-label text-label-sm sm:text-label-md text-primary bg-surface-container px-2.5 py-1 rounded-full">
+                        <span className="font-label text-label-sm text-outline">
                           {item.estimate}
                         </span>
                       </div>

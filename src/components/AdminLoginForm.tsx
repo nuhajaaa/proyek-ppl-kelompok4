@@ -59,9 +59,6 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
             alt={settings.studio_name}
             className="h-9 w-auto object-contain transition-transform duration-300 hover:scale-105"
           />
-          <span className="animate-hero-down font-label text-label-sm bg-primary-container text-on-primary-container px-3 py-1 rounded-full uppercase">
-            Admin Studio Portal
-          </span>
           <h1 className="headline-kinetic font-headline text-headline-md text-on-surface pt-gutter-xs">
             Masuk ke Dashboard Admin
           </h1>

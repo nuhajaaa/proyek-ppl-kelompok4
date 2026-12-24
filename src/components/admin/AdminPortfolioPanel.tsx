@@ -274,17 +274,16 @@ export function AdminPortfolioPanel({
                     <span className="font-label text-label-md text-primary uppercase">
                       {item.category}
                     </span>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-2">
                       {item.is_featured_home && (
-                        <span className="font-label text-label-sm bg-surface text-primary border border-primary px-2 py-0.5 rounded-full">
+                        <span className="font-label text-label-sm text-primary">
                           Beranda
                         </span>
                       )}
                       <span
-                        className={`font-label text-label-sm px-2 py-0.5 rounded-full ${item.is_published
-                          ? 'bg-primary-container text-on-primary-container'
-                          : 'bg-surface-container text-outline'
-                          }`}
+                        className={`font-label text-label-sm ${
+                          item.is_published ? 'text-on-surface-variant' : 'text-outline'
+                        }`}
                       >
                         {item.is_published ? 'Tayang' : 'Draft'}
                       </span>
@@ -374,10 +373,9 @@ export function AdminPortfolioPanel({
                     {'★'.repeat(t.rating)} ({t.rating}/5)
                   </span>
                   <span
-                    className={`font-label text-label-sm px-2 py-0.5 rounded-full ${t.is_published
-                      ? 'bg-primary-container text-on-primary-container'
-                      : 'bg-surface-container text-outline'
-                      }`}
+                    className={`font-label text-label-sm ${
+                      t.is_published ? 'text-primary' : 'text-outline'
+                    }`}
                   >
                     {t.is_published ? 'Tayang' : 'Draft'}
                   </span>

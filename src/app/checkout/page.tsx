@@ -30,7 +30,6 @@ export default async function CheckoutPage() {
           <CheckoutWorkspace
             catalog={services}
             adminWaNumber={settings.wa_number}
-            badge={settings.pages_copy.checkout_badge}
             title={settings.pages_copy.checkout_title}
             subtitle={settings.pages_copy.checkout_subtitle}
           />
