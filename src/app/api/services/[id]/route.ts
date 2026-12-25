@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/supabase/server';
+import { PUBLIC_CACHE_TAGS, revalidatePublicStudioCache } from '@/lib/cache';
 import { mapServiceRow } from '@/lib/data';
 
 const updateServiceSchema = z.object({
@@ -69,6 +70,7 @@ export async function PATCH(
     return NextResponse.json({ error: 'Layanan tidak ditemukan.' }, { status: 404 });
   }
 
+  revalidatePublicStudioCache([PUBLIC_CACHE_TAGS.services]);
   return NextResponse.json({ service: mapServiceRow(data) });
 }
 
@@ -88,5 +90,6 @@ export async function DELETE(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  revalidatePublicStudioCache([PUBLIC_CACHE_TAGS.services]);
   return NextResponse.json({ deleted: true, id });
 }

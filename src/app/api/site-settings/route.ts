@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSiteSettings } from '@/lib/data';
+import { PUBLIC_CACHE_TAGS, revalidatePublicStudioCache } from '@/lib/cache';
+import { getFreshSiteSettings, getSiteSettings } from '@/lib/data';
 import { requireAdmin } from '@/lib/supabase/server';
 import { DEFAULT_SITE_SETTINGS, mergeSiteSettings } from '@/types/studio';
 import type { Json } from '@/types/database';
@@ -181,6 +182,7 @@ export async function PUT(request: Request) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+    revalidatePublicStudioCache([PUBLIC_CACHE_TAGS.settings]);
     return NextResponse.json({ settings: DEFAULT_SITE_SETTINGS });
   }
 
@@ -192,7 +194,7 @@ export async function PUT(request: Request) {
     );
   }
 
-  const current = await getSiteSettings();
+  const current = await getFreshSiteSettings();
   const merged = mergeSiteSettings({
     ...current,
     ...parsed.data,
@@ -219,5 +221,6 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  revalidatePublicStudioCache([PUBLIC_CACHE_TAGS.settings]);
   return NextResponse.json({ settings: merged });
 }

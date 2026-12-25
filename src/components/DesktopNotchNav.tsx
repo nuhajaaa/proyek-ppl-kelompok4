@@ -9,7 +9,7 @@ import {
   type RefObject,
 } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { recordMobileTabNavigation } from '@/lib/mobile-tab-transition';
 
 export interface DesktopNavItem {
@@ -130,6 +130,7 @@ export function DesktopNotchNav({
   cartPulseKey = 0,
 }: DesktopNotchNavProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [pendingPath, setPendingPath] = useState<string | null>(null);
   const [layoutMetrics, setLayoutMetrics] = useState<{
     headerWidth: number;
@@ -559,7 +560,15 @@ export function DesktopNotchNav({
                 tabRefs.current[idx] = el;
               }}
               href={item.href}
-              prefetch={false}
+              prefetch
+              onMouseEnter={() => {
+                const targetPath = item.href.split('#')[0] || '/';
+                if (targetPath !== normalizedPathname) router.prefetch(targetPath);
+              }}
+              onPointerDown={() => {
+                const targetPath = item.href.split('#')[0] || '/';
+                if (targetPath !== normalizedPathname) router.prefetch(targetPath);
+              }}
               onClick={() => handleNavClick(item.href)}
               aria-current={item.active ? 'page' : undefined}
               className="group relative flex flex-col items-center justify-center min-w-[82px] lg:min-w-[98px] px-2 h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"

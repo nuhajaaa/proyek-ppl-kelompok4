@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient, requireAdmin } from '@/lib/supabase/server';
+import { PUBLIC_CACHE_TAGS, revalidatePublicStudioCache } from '@/lib/cache';
 import { mapServiceRow } from '@/lib/data';
 import { formatRupiah, slugifyId } from '@/lib/format';
 
@@ -125,5 +126,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error?.message || 'Gagal menambah layanan.' }, { status: 500 });
   }
 
+  revalidatePublicStudioCache([PUBLIC_CACHE_TAGS.services]);
   return NextResponse.json({ service: mapServiceRow(data) }, { status: 201 });
 }

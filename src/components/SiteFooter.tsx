@@ -126,7 +126,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                 <a
                   href={buildWhatsAppLink(
                     settings.wa_number,
-                    'Halo Admin ANINDITA Creative Studio, saya ingin berkonsultasi mengenai layanan kreatif.'
+                    'Halo Admin ANINDITA SPACE, saya ingin berkonsultasi mengenai layanan kreatif.'
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -168,11 +168,10 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                       }
                     }}
                     placeholder="Nama depan"
-                    className={`w-full bg-transparent border-0 border-b px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 ${
-                      errorField === 'first_name'
+                    className={`w-full bg-transparent border-0 border-b px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 ${errorField === 'first_name'
                         ? 'border-b-2 border-error focus:border-error'
                         : 'border-outline-variant focus:border-primary'
-                    }`}
+                      }`}
                   />
                 </label>
 
@@ -205,11 +204,10 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                       }
                     }}
                     placeholder="anda@brand.com"
-                    className={`w-full bg-transparent border-0 border-b px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 ${
-                      errorField === 'email'
+                    className={`w-full bg-transparent border-0 border-b px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 ${errorField === 'email'
                         ? 'border-b-2 border-error focus:border-error'
                         : 'border-outline-variant focus:border-primary'
-                    }`}
+                      }`}
                   />
                 </label>
 
@@ -315,7 +313,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
           <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 w-full md:w-auto md:flex md:flex-wrap md:items-center md:gap-x-5 md:gap-y-2.5 md:gap-gutter-lg">
             <Link
               href="/"
-              prefetch={false}
+              prefetch
               onClick={() => {
                 if (pathname === '/') {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -327,7 +325,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
             </Link>
             <Link
               href="/paket-harga"
-              prefetch={false}
+              prefetch
               className={`nav-link-motion font-body text-body-sm transition-colors duration-state-change ${pathname === '/paket-harga'
                 ? 'text-primary'
                 : 'text-on-surface-variant hover:text-primary'
@@ -337,7 +335,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
             </Link>
             <Link
               href="/portofolio"
-              prefetch={false}
+              prefetch
               className={`nav-link-motion font-body text-body-sm transition-colors duration-state-change ${pathname === '/portofolio'
                 ? 'text-primary'
                 : 'text-on-surface-variant hover:text-primary'
@@ -347,7 +345,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
             </Link>
             <Link
               href="/checkout"
-              prefetch={false}
+              prefetch
               className={`nav-link-motion font-body text-body-sm transition-colors duration-state-change ${pathname === '/checkout'
                 ? 'text-primary'
                 : 'text-on-surface-variant hover:text-primary'

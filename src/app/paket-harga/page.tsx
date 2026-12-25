@@ -3,7 +3,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { PricingCatalog } from '@/components/PricingCatalog';
 import { getPublicFaqs, getPublicServices, getSiteSettings } from '@/lib/data';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Paket & Harga Layanan — ANINDITA Creative Studio',

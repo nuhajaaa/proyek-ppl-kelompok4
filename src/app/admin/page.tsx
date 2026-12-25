@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { requireAdmin } from '@/lib/supabase/server';
 import {
-  getSiteSettings,
+  getFreshSiteSettings,
   mapFaqRow,
   mapInquiryRow,
   mapOrderRow,
@@ -50,7 +50,7 @@ export default async function AdminPage() {
         .select('*')
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: true }),
-      getSiteSettings(),
+      getFreshSiteSettings(),
     ]);
 
   return (

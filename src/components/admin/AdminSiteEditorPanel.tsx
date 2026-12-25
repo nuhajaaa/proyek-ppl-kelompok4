@@ -1723,19 +1723,7 @@ export function AdminSiteEditorPanel({
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Teks Tautan Kembali
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.checkout_back_label}
-                      onChange={(e) => updatePageCopy('checkout_back_label', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
+                  <label className="md:col-span-2 flex flex-col gap-1">
                     <span className="font-label text-label-sm text-outline uppercase">
                       Persentase Estimasi DP Awal (%)
                     </span>

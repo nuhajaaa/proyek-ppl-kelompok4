@@ -4,7 +4,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { CheckoutWorkspace } from '@/components/CheckoutWorkspace';
 import { getPublicServices, getSiteSettings } from '@/lib/data';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Keranjang & Checkout WhatsApp — ANINDITA Creative Studio',

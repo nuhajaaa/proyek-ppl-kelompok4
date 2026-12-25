@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/supabase/server';
+import { PUBLIC_CACHE_TAGS, revalidatePublicStudioCache } from '@/lib/cache';
 import { mapPortfolioRow } from '@/lib/data';
 
 const updatePortfolioSchema = z.object({
@@ -56,6 +57,7 @@ export async function PATCH(
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!data) return NextResponse.json({ error: 'Portofolio tidak ditemukan.' }, { status: 404 });
 
+  revalidatePublicStudioCache([PUBLIC_CACHE_TAGS.portfolio]);
   return NextResponse.json({ item: mapPortfolioRow(data) });
 }
 
@@ -72,5 +74,6 @@ export async function DELETE(
   const { error } = await guard.supabase.from('portfolio').delete().eq('id', id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
+  revalidatePublicStudioCache([PUBLIC_CACHE_TAGS.portfolio]);
   return NextResponse.json({ deleted: true, id });
 }

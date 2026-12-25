@@ -35,8 +35,8 @@ export function buildWhatsAppOrderMessage(params: {
       : 50;
 
   const header = params.orderCode
-    ? `Halo Admin ANINDITA Creative Studio,\nKode Pesanan: ${params.orderCode}\n\n`
-    : 'Halo Admin ANINDITA Creative Studio,\n\n';
+    ? `Halo Admin ANINDITA SPACE,\nKode Pesanan: ${params.orderCode}\n\n`
+    : 'Halo Admin ANINDITA SPACE,\n\n';
 
   return (
     header +

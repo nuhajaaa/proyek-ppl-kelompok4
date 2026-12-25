@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { SafeImage } from '@/components/SafeImage';
 import { StudioSelect } from '@/components/StudioSelect';
@@ -537,28 +536,12 @@ export function CheckoutWorkspace({
           <div className="absolute inset-0 bg-gradient-to-b from-surface-container-high/78 via-surface/82 to-surface" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin py-6 md:py-12 flex flex-col gap-3 md:gap-gutter-md">
-          <div className="animate-hero-down flex flex-wrap items-center justify-between gap-2 md:gap-gutter-md">
-            <Link
-              href="/paket-harga"
-              prefetch={false}
-              className="group inline-flex items-center gap-gutter-xs py-1 font-body text-body-sm sm:text-label-lg text-primary hover:underline"
-            >
-              <span
-                className="material-symbols-outlined text-title-md transition-transform duration-200 group-hover:-translate-x-1"
-                aria-hidden="true"
-              >
-                arrow_back
-              </span>
-              <span>{copy.checkout_back_label}</span>
-            </Link>
-          </div>
-
-          <div className="flex flex-col gap-1.5 max-w-3xl">
-            <h1 className="headline-kinetic font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin py-8 md:pt-14 md:pb-12 flex flex-col items-center text-center">
+          <div className="flex flex-col items-center gap-2.5 md:gap-gutter-md max-w-3xl">
+            <h1 className="headline-kinetic font-display text-display-md-mobile md:text-display-md text-on-surface text-balance px-1 sm:px-0">
               {copy.checkout_title}
             </h1>
-            <p className="animate-hero-up delay-150 font-body text-body-sm sm:text-body-md text-on-surface text-pretty leading-relaxed">
+            <p className="animate-hero-up delay-150 font-body text-body-sm sm:text-body-lg text-on-surface max-w-2xl text-pretty leading-relaxed px-1 sm:px-0">
               {copy.checkout_subtitle}
             </p>
           </div>

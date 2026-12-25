@@ -1,3 +1,7 @@
+import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
+import { createClient as createSupabaseJsClient } from '@supabase/supabase-js';
+import { PUBLIC_CACHE_TAGS } from '@/lib/cache';
 import { createClient } from '@/lib/supabase/server';
 import {
   DEFAULT_SITE_SETTINGS,
@@ -203,7 +207,34 @@ export function mapInquiryRow(row: InquiryRow): InquiryRecord {
   };
 }
 
-export async function getSiteSettings(): Promise<SiteSettings> {
+let publicSupabaseClient: ReturnType<typeof createSupabaseJsClient<Database>> | null = null;
+
+/**
+ * Lightweight cookie-free Supabase client for public read-only data.
+ * Avoids touching `cookies()` so Next.js can cache & prefetch public pages cleanly.
+ */
+function getPublicSupabaseClient() {
+  if (!publicSupabaseClient) {
+    publicSupabaseClient = createSupabaseJsClient<Database>(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      }
+    );
+  }
+  return publicSupabaseClient;
+}
+
+const PUBLIC_REVALIDATE_SECONDS = 60;
+
+/**
+ * Uncached fresh site settings read for Admin dashboard & settings mutations.
+ */
+export async function getFreshSiteSettings(): Promise<SiteSettings> {
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -219,70 +250,134 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   }
 }
 
-export async function getPublicServices(): Promise<ServiceItem[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('services')
-    .select('*')
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true })
-    .order('id', { ascending: true });
+const fetchCachedSiteSettings = unstable_cache(
+  async (): Promise<SiteSettings> => {
+    try {
+      const supabase = getPublicSupabaseClient();
+      const { data, error } = await supabase
+        .from('site_content')
+        .select('data')
+        .eq('id', 'settings')
+        .maybeSingle();
 
-  if (error || !data) return [];
-  return data.map(mapServiceRow);
-}
+      if (error || !data) return DEFAULT_SITE_SETTINGS;
+      return mergeSiteSettings(data.data);
+    } catch {
+      return DEFAULT_SITE_SETTINGS;
+    }
+  },
+  ['anindita-site-settings'],
+  { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [PUBLIC_CACHE_TAGS.settings] }
+);
 
-export async function getPublicPortfolio(): Promise<PortfolioItem[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('portfolio')
-    .select('*')
-    .eq('is_published', true)
-    .order('sort_order', { ascending: true })
-    .order('id', { ascending: true });
+export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
+  return fetchCachedSiteSettings();
+});
 
-  if (error || !data) return [];
-  return data.map(mapPortfolioRow);
-}
-
-export async function getPublicTestimonials(): Promise<TestimonialItem[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('testimonials')
-    .select('*')
-    .eq('is_published', true)
-    .order('created_at', { ascending: false })
-    .order('sort_order', { ascending: true })
-    .order('id', { ascending: true });
-
-  if (error || !data) return [];
-  return data.map(mapTestimonialRow);
-}
-
-export async function getPublicFaqs(): Promise<FaqItem[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('faqs')
-    .select('*')
-    .eq('is_published', true)
-    .order('sort_order', { ascending: true });
-
-  if (error || !data) return [];
-  return data.map(mapFaqRow);
-}
-
-export async function getCompletedOrdersCount(): Promise<number> {
-  try {
-    const supabase = await createClient();
+const fetchCachedPublicServices = unstable_cache(
+  async (): Promise<ServiceItem[]> => {
+    const supabase = getPublicSupabaseClient();
     const { data, error } = await supabase
-      .from('public_studio_stats')
-      .select('completed_orders_count')
-      .eq('id', 'summary')
-      .maybeSingle();
+      .from('services')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .order('id', { ascending: true });
 
-    if (error || !data) return 0;
-    return Math.max(0, Number(data.completed_orders_count ?? 0));
-  } catch {
-    return 0;
-  }
-}
+    if (error || !data) return [];
+    return data.map(mapServiceRow);
+  },
+  ['anindita-public-services'],
+  { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [PUBLIC_CACHE_TAGS.services] }
+);
+
+export const getPublicServices = cache(async (): Promise<ServiceItem[]> => {
+  return fetchCachedPublicServices();
+});
+
+const fetchCachedPublicPortfolio = unstable_cache(
+  async (): Promise<PortfolioItem[]> => {
+    const supabase = getPublicSupabaseClient();
+    const { data, error } = await supabase
+      .from('portfolio')
+      .select('*')
+      .eq('is_published', true)
+      .order('sort_order', { ascending: true })
+      .order('id', { ascending: true });
+
+    if (error || !data) return [];
+    return data.map(mapPortfolioRow);
+  },
+  ['anindita-public-portfolio'],
+  { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [PUBLIC_CACHE_TAGS.portfolio] }
+);
+
+export const getPublicPortfolio = cache(async (): Promise<PortfolioItem[]> => {
+  return fetchCachedPublicPortfolio();
+});
+
+const fetchCachedPublicTestimonials = unstable_cache(
+  async (): Promise<TestimonialItem[]> => {
+    const supabase = getPublicSupabaseClient();
+    const { data, error } = await supabase
+      .from('testimonials')
+      .select('*')
+      .eq('is_published', true)
+      .order('created_at', { ascending: false })
+      .order('sort_order', { ascending: true })
+      .order('id', { ascending: true });
+
+    if (error || !data) return [];
+    return data.map(mapTestimonialRow);
+  },
+  ['anindita-public-testimonials'],
+  { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [PUBLIC_CACHE_TAGS.testimonials] }
+);
+
+export const getPublicTestimonials = cache(async (): Promise<TestimonialItem[]> => {
+  return fetchCachedPublicTestimonials();
+});
+
+const fetchCachedPublicFaqs = unstable_cache(
+  async (): Promise<FaqItem[]> => {
+    const supabase = getPublicSupabaseClient();
+    const { data, error } = await supabase
+      .from('faqs')
+      .select('*')
+      .eq('is_published', true)
+      .order('sort_order', { ascending: true });
+
+    if (error || !data) return [];
+    return data.map(mapFaqRow);
+  },
+  ['anindita-public-faqs'],
+  { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [PUBLIC_CACHE_TAGS.faqs] }
+);
+
+export const getPublicFaqs = cache(async (): Promise<FaqItem[]> => {
+  return fetchCachedPublicFaqs();
+});
+
+const fetchCachedCompletedOrdersCount = unstable_cache(
+  async (): Promise<number> => {
+    try {
+      const supabase = getPublicSupabaseClient();
+      const { data, error } = await supabase
+        .from('public_studio_stats')
+        .select('completed_orders_count')
+        .eq('id', 'summary')
+        .maybeSingle();
+
+      if (error || !data) return 0;
+      return Math.max(0, Number(data.completed_orders_count ?? 0));
+    } catch {
+      return 0;
+    }
+  },
+  ['anindita-completed-orders-count'],
+  { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [PUBLIC_CACHE_TAGS.stats] }
+);
+
+export const getCompletedOrdersCount = cache(async (): Promise<number> => {
+  return fetchCachedCompletedOrdersCount();
+});

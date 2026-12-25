@@ -12,7 +12,7 @@ import {
 } from '@/lib/data';
 import { computePortfolioMetrics } from '@/types/studio';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Testimoni & Studi Kasus — ANINDITA Creative Studio',

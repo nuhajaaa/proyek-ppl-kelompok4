@@ -10,7 +10,7 @@ import {
 } from '@/components/motion/MotionPrimitives';
 import { getPublicPortfolio, getPublicServices, getSiteSettings } from '@/lib/data';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 function renderMultiline(text: string) {
   const lines = text.split('\n');

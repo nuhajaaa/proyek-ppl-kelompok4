@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/supabase/server';
+import { PUBLIC_CACHE_TAGS, revalidatePublicStudioCache } from '@/lib/cache';
 import { mapTestimonialRow } from '@/lib/data';
 
 const updateTestimonialSchema = z.object({
@@ -49,6 +50,7 @@ export async function PATCH(
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!data) return NextResponse.json({ error: 'Testimoni tidak ditemukan.' }, { status: 404 });
 
+  revalidatePublicStudioCache([PUBLIC_CACHE_TAGS.testimonials]);
   return NextResponse.json({ item: mapTestimonialRow(data) });
 }
 
@@ -65,5 +67,6 @@ export async function DELETE(
   const { error } = await guard.supabase.from('testimonials').delete().eq('id', id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
+  revalidatePublicStudioCache([PUBLIC_CACHE_TAGS.testimonials]);
   return NextResponse.json({ deleted: true, id });
 }

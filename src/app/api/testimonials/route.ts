@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient, requireAdmin } from '@/lib/supabase/server';
+import { PUBLIC_CACHE_TAGS, revalidatePublicStudioCache } from '@/lib/cache';
 import { mapTestimonialRow } from '@/lib/data';
 import { slugifyId } from '@/lib/format';
 
@@ -87,5 +88,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error?.message || 'Gagal menambah testimoni.' }, { status: 500 });
   }
 
+  revalidatePublicStudioCache([PUBLIC_CACHE_TAGS.testimonials]);
   return NextResponse.json({ item: mapTestimonialRow(data) }, { status: 201 });
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { AnimatedLogoWordmark } from '@/components/AnimatedLogoWordmark';
 import { DesktopNotchNav } from '@/components/DesktopNotchNav';
 import {
@@ -19,6 +19,7 @@ interface SiteHeaderProps {
 
 export function SiteHeader({ settings }: SiteHeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
   const [scrolled, setScrolled] = useState(false);
@@ -50,6 +51,32 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  // Proactively warm Next.js Router Cache for all public tabs right after initial mount
+  // so clicking Beranda / Paket & Harga / Portofolio / Checkout switches tabs instantaneously
+  useEffect(() => {
+    if (pathname.startsWith('/admin')) return;
+    const routesToWarm = [
+      '/',
+      settings.sections.pricing_page ? '/paket-harga' : null,
+      settings.sections.case_studies ? '/portofolio' : null,
+      settings.sections.checkout_wa ? '/checkout' : null,
+    ].filter((r): r is string => Boolean(r) && r !== pathname);
+
+    const timer = window.setTimeout(() => {
+      for (const route of routesToWarm) {
+        router.prefetch(route);
+      }
+    }, 120);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    pathname,
+    router,
+    settings.sections.pricing_page,
+    settings.sections.case_studies,
+    settings.sections.checkout_wa,
+  ]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -99,8 +126,20 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
       : []),
   ];
   const logoHeight = Math.max(20, Math.min(64, Number(settings.logo_height) || 32));
-  const ctaHref = pathname === '/checkout' ? '#ringkasan-whatsapp' : '#kontak';
+  const ctaHref = '#kontak';
   const ctaLabel = settings.home_sections.header_cta_label || 'Hubungi Kami';
+
+  function handleContactCtaClick(e: React.MouseEvent<HTMLAnchorElement>) {
+    setMobileOpen(false);
+    const target = document.getElementById('kontak');
+    if (target) {
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (window.location.hash !== '#kontak') {
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#kontak`);
+      }
+    }
+  }
 
   if (isAdminRoute) return null;
 
@@ -117,7 +156,7 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
         {/* Brand Mark — Continuous Sequential Looping Letter Wordmark */}
         <Link
           href="/"
-          prefetch={false}
+          prefetch
           onClick={() => {
             if (pathname === '/') {
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -154,6 +193,7 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
         >
           <a
             href={ctaHref}
+            onClick={handleContactCtaClick}
             className="btn-motion btn-auto-sheen hidden sm:inline-flex shrink-0 items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-md md:px-5 py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span>{ctaLabel}</span>
@@ -186,7 +226,7 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                prefetch={false}
+                prefetch
                 onClick={() => {
                   const targetPath = item.href.split('#')[0] || '/';
                   if (targetPath === pathname) {
@@ -218,7 +258,7 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
             {settings.sections.checkout_wa && (
               <Link
                 href="/checkout"
-                prefetch={false}
+                prefetch
                 onClick={() => {
                   recordMobileTabNavigation(pathname, '/checkout');
                   setMobileOpen(false);
@@ -251,7 +291,7 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
             <div className="grid grid-cols-1 gap-2 pt-3 mt-2 border-t border-outline-variant">
               <a
                 href={ctaHref}
-                onClick={() => setMobileOpen(false)}
+                onClick={handleContactCtaClick}
                 className="btn-motion min-h-[46px] w-full inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-body text-label-lg px-4 py-2.5 rounded border border-primary"
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">

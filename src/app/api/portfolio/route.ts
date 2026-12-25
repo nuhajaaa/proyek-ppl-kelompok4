@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient, requireAdmin } from '@/lib/supabase/server';
+import { PUBLIC_CACHE_TAGS, revalidatePublicStudioCache } from '@/lib/cache';
 import { mapPortfolioRow } from '@/lib/data';
 import { slugifyId } from '@/lib/format';
 
@@ -103,5 +104,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error?.message || 'Gagal menambah portofolio.' }, { status: 500 });
   }
 
+  revalidatePublicStudioCache([PUBLIC_CACHE_TAGS.portfolio]);
   return NextResponse.json({ item: mapPortfolioRow(data) }, { status: 201 });
 }

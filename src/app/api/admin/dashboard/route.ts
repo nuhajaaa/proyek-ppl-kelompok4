@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/supabase/server';
 import {
-  getSiteSettings,
+  getFreshSiteSettings,
   mapFaqRow,
   mapInquiryRow,
   mapOrderRow,
@@ -36,7 +36,7 @@ export async function GET() {
         .select('*')
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: true }),
-      getSiteSettings(),
+      getFreshSiteSettings(),
     ]);
 
   const orders = (ordersRes.data ?? []).map(mapOrderRow);

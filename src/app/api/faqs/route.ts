@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient, requireAdmin } from '@/lib/supabase/server';
+import { PUBLIC_CACHE_TAGS, revalidatePublicStudioCache } from '@/lib/cache';
 import { mapFaqRow } from '@/lib/data';
 
 const createFaqSchema = z.object({
@@ -76,5 +77,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error?.message || 'Gagal menambah FAQ.' }, { status: 500 });
   }
 
+  revalidatePublicStudioCache([PUBLIC_CACHE_TAGS.faqs]);
   return NextResponse.json({ item: mapFaqRow(data) }, { status: 201 });
 }

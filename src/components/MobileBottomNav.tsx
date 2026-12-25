@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   CART_LANDED_EVENT,
   CART_UPDATED_EVENT,
@@ -73,6 +73,7 @@ function buildCurvedBarPath(width: number, height: number, cx: number): string {
  */
 export function MobileBottomNav({ settings }: MobileBottomNavProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [cartCount, setCartCount] = useState(0);
   const [cartPulseKey, setCartPulseKey] = useState(0);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
@@ -424,7 +425,13 @@ export function MobileBottomNav({ settings }: MobileBottomNavProps) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  prefetch={false}
+                  prefetch
+                  onTouchStart={() => {
+                    if (item.href !== normalizedPathname) router.prefetch(item.href);
+                  }}
+                  onPointerDown={() => {
+                    if (item.href !== normalizedPathname) router.prefetch(item.href);
+                  }}
                   onClick={() => handleTabClick(item.href)}
                   aria-label={item.label}
                   title={item.label}
