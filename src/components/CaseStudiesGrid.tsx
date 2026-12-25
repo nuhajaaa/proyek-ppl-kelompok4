@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { SafeImage } from '@/components/SafeImage';
+import { ImageLightbox } from '@/components/ImageLightbox';
 import { AnimatedCounter, Reveal } from '@/components/motion/MotionPrimitives';
 import type { PortfolioItem } from '@/types/studio';
 
@@ -28,6 +29,7 @@ export function CaseStudiesGrid({
   ctaLabel = 'Buat Proyek Serupa',
 }: CaseStudiesGridProps) {
   const [filter, setFilter] = useState<CaseFilter>('all');
+  const [previewImage, setPreviewImage] = useState<{ src: string; alt: string } | null>(null);
 
   const filtered = items.filter((item) => filter === 'all' || item.category_slug === filter);
 
@@ -84,19 +86,40 @@ export function CaseStudiesGrid({
               className="animate-hero-up group card-motion studio-spotlight h-full flex flex-col justify-between bg-surface-container border border-outline-variant hover:border-primary hover:bg-surface rounded-md overflow-hidden"
             >
               <div>
-                <div className="media-frame media-auto-sheen aspect-video w-full bg-surface-container-high overflow-hidden">
-                  <div
-                    className="w-full h-full animate-auto-ken-burns-card"
-                    style={{ animationDelay: `${idx * 1400}ms` }}
+                {item.media_url ? (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewImage({ src: item.media_url, alt: item.title })}
+                    aria-label={`Lihat pratinjau gambar asli ${item.title}`}
+                    className="block w-full text-left media-frame media-auto-sheen aspect-video bg-surface-container-high overflow-hidden cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
-                    <SafeImage
-                      src={item.media_url}
-                      alt={item.title}
-                      className="w-full h-full object-cover"
-                      fallbackIcon="perm_media"
-                    />
+                    <div
+                      className="w-full h-full animate-auto-ken-burns-card"
+                      style={{ animationDelay: `${idx * 1400}ms` }}
+                    >
+                      <SafeImage
+                        src={item.media_url}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                        fallbackIcon="perm_media"
+                      />
+                    </div>
+                  </button>
+                ) : (
+                  <div className="media-frame media-auto-sheen aspect-video w-full bg-surface-container-high overflow-hidden">
+                    <div
+                      className="w-full h-full animate-auto-ken-burns-card"
+                      style={{ animationDelay: `${idx * 1400}ms` }}
+                    >
+                      <SafeImage
+                        src={item.media_url}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                        fallbackIcon="perm_media"
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
                 <div className="p-5 md:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md">
                   <header className="flex flex-col gap-1">
                     <span className="font-label text-label-md text-primary uppercase">
@@ -151,6 +174,12 @@ export function CaseStudiesGrid({
           ))}
         </div>
       </div>
+
+      <ImageLightbox
+        src={previewImage?.src ?? null}
+        alt={previewImage?.alt ?? ''}
+        onClose={() => setPreviewImage(null)}
+      />
     </section>
   );
 }

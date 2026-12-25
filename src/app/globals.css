@@ -71,8 +71,8 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-    filter: blur(0);
+    transform: none;
+    filter: none;
   }
 }
 
@@ -84,8 +84,8 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
-    filter: blur(0);
+    transform: none;
+    filter: none;
   }
 }
 
@@ -97,8 +97,8 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
-    filter: blur(0);
+    transform: none;
+    filter: none;
   }
 }
 
@@ -119,8 +119,8 @@
   }
   to {
     opacity: 1;
-    transform: scale(1) translate3d(0, 0, 0);
-    filter: blur(0);
+    transform: none;
+    filter: none;
   }
 }
 
@@ -132,8 +132,8 @@
   }
   to {
     opacity: 1;
-    transform: scale(1) translate3d(0, 0, 0);
-    filter: blur(0);
+    transform: none;
+    filter: none;
   }
 }
 
@@ -478,7 +478,7 @@
   }
 
   .tab-panel-enter {
-    animation: anindita-fade-up 420ms var(--ease-expo) both;
+    animation: anindita-fade-up 420ms var(--ease-expo) backwards;
   }
 
   .modal-backdrop-enter {

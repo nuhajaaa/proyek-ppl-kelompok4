@@ -398,8 +398,8 @@ export function AdminSiteEditorPanel({
 
   return (
     <form onSubmit={handleSave} className="flex flex-col gap-5 sm:gap-gutter-lg min-w-0">
-      {/* Sub-tab Navigation Bar (Horizontally scrollable on mobile) */}
-      <div className="bg-surface border border-outline-variant rounded-md p-2 flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar">
+      {/* Sticky Sub-tab Navigation Bar (Horizontally scrollable on mobile, stays pinned on scroll) */}
+      <div className="sticky top-[108px] sm:top-[84px] z-20 bg-surface/95 backdrop-blur-md border border-outline-variant rounded-md p-2 flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar shadow-[0_10px_24px_-18px_rgba(0,83,219,0.22)]">
         {subTabs.map((t) => {
           const active = subTab === t.id;
           return (

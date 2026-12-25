@@ -81,7 +81,7 @@ function TestimonialCard({
                   }
                   className={`material-symbols-outlined text-title-md transition-transform duration-200 group-hover:scale-110 ${
                     filled
-                      ? 'material-symbols-filled text-primary animate-star-twinkle'
+                      ? 'material-symbols-filled text-[#F59E0B] drop-shadow-[0_1px_2px_rgba(245,158,11,0.35)] animate-star-twinkle'
                       : 'text-outline-variant'
                   }`}
                   aria-hidden="true"
@@ -91,7 +91,7 @@ function TestimonialCard({
               );
             })}
           </div>
-          <span className="font-label text-label-md text-primary tabular-nums">
+          <span className="font-label text-label-md text-[#B45309] tabular-nums">
             {safeRating.toFixed(1)}
           </span>
         </div>

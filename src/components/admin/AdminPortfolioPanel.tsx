@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { SafeImage } from '@/components/SafeImage';
+import { ImageLightbox } from '@/components/ImageLightbox';
 import type { PortfolioItem, TestimonialItem } from '@/types/studio';
 
 interface AdminPortfolioPanelProps {
@@ -48,7 +50,30 @@ export function AdminPortfolioPanel({
   const [testiForm, setTestiForm] = useState(EMPTY_TESTI_FORM);
 
   const [uploadingImg, setUploadingImg] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [previewImage, setPreviewImage] = useState<{ src: string; alt: string } | null>(null);
+
+  // Lock background scroll & close modals with Escape
+  useEffect(() => {
+    if (!showPortModal && !showTestiModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (previewImage) return;
+        if (showPortModal) setShowPortModal(false);
+        if (showTestiModal) setShowTestiModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showPortModal, showTestiModal, previewImage]);
 
   async function handleImageUpload(
     e: ChangeEvent<HTMLInputElement>,
@@ -58,6 +83,7 @@ export function AdminPortfolioPanel({
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingImg(true);
+    setUploadError(null);
     try {
       const fd = new FormData();
       fd.append('file', file);
@@ -66,7 +92,11 @@ export function AdminPortfolioPanel({
       const json = await res.json();
       if (res.ok && json.url) {
         onDone(json.url);
+      } else {
+        setUploadError(json.error || 'Gagal mengunggah gambar.');
       }
+    } catch {
+      setUploadError('Terjadi gangguan jaringan saat mengunggah gambar.');
     } finally {
       setUploadingImg(false);
       e.target.value = '';
@@ -155,6 +185,7 @@ export function AdminPortfolioPanel({
   function openCreateTestimonial() {
     setEditingTesti(null);
     setTestiForm(EMPTY_TESTI_FORM);
+    setUploadError(null);
     setShowTestiModal(true);
   }
 
@@ -167,6 +198,7 @@ export function AdminPortfolioPanel({
       quote: item.quote,
       avatar_url: item.avatar_url,
     });
+    setUploadError(null);
     setShowTestiModal(true);
   }
 
@@ -255,19 +287,40 @@ export function AdminPortfolioPanel({
               style={{ animationDelay: `${Math.min(idx, 8) * 65}ms` }}
               className="animate-hero-up group card-motion studio-spotlight flex flex-col bg-surface-container-low hover:bg-surface border border-outline-variant hover:border-primary rounded-md overflow-hidden h-full"
             >
-              <div className="media-frame media-auto-sheen aspect-video w-full bg-surface-container-high overflow-hidden">
-                <div
-                  className="w-full h-full animate-auto-ken-burns-card"
-                  style={{ animationDelay: `${idx * 1200}ms` }}
+              {item.media_url ? (
+                <button
+                  type="button"
+                  onClick={() => setPreviewImage({ src: item.media_url, alt: item.title })}
+                  aria-label={`Lihat pratinjau gambar asli ${item.title}`}
+                  className="block w-full text-left media-frame media-auto-sheen aspect-video bg-surface-container-high overflow-hidden cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <SafeImage
-                    src={item.media_url}
-                    alt={item.title}
-                    className="w-full h-full object-cover"
-                    fallbackIcon="perm_media"
-                  />
+                  <div
+                    className="w-full h-full animate-auto-ken-burns-card"
+                    style={{ animationDelay: `${idx * 1200}ms` }}
+                  >
+                    <SafeImage
+                      src={item.media_url}
+                      alt={item.title}
+                      className="w-full h-full object-cover"
+                      fallbackIcon="perm_media"
+                    />
+                  </div>
+                </button>
+              ) : (
+                <div className="media-frame media-auto-sheen aspect-video w-full bg-surface-container-high overflow-hidden">
+                  <div
+                    className="w-full h-full animate-auto-ken-burns-card"
+                    style={{ animationDelay: `${idx * 1200}ms` }}
+                  >
+                    <SafeImage
+                      src={item.media_url}
+                      alt={item.title}
+                      className="w-full h-full object-cover"
+                      fallbackIcon="perm_media"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
               <div className="p-gutter-lg flex flex-col justify-between gap-gutter-md flex-1">
                 <div className="flex flex-col gap-gutter-xs">
                   <div className="flex items-center justify-between gap-gutter-sm">
@@ -281,9 +334,8 @@ export function AdminPortfolioPanel({
                         </span>
                       )}
                       <span
-                        className={`font-label text-label-sm ${
-                          item.is_published ? 'text-on-surface-variant' : 'text-outline'
-                        }`}
+                        className={`font-label text-label-sm ${item.is_published ? 'text-on-surface-variant' : 'text-outline'
+                          }`}
                       >
                         {item.is_published ? 'Tayang' : 'Draft'}
                       </span>
@@ -360,29 +412,42 @@ export function AdminPortfolioPanel({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-gutter-md items-stretch">
           {testimonials.map((t, idx) => (
             <article
               key={t.id}
               style={{ animationDelay: `${Math.min(idx, 8) * 65}ms` }}
-              className="animate-hero-up group card-motion-sm studio-spotlight p-gutter-lg rounded-md bg-surface-container-low hover:bg-surface border border-outline-variant hover:border-primary/60 flex flex-col justify-between gap-gutter-md h-full"
+              className="animate-hero-up group card-motion-sm studio-spotlight p-4 sm:p-5 rounded-md bg-surface-container-low hover:bg-surface border border-outline-variant hover:border-primary/60 flex flex-col justify-between gap-4 h-full min-w-0"
             >
-              <div className="flex flex-col gap-gutter-sm">
-                <div className="flex items-center justify-between">
-                  <span className="font-label text-label-sm text-primary">
-                    {'★'.repeat(t.rating)} ({t.rating}/5)
-                  </span>
+              <div className="flex flex-col gap-gutter-sm min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1" aria-label={`Rating ${t.rating} dari 5`}>
+                    {Array.from({ length: 5 }).map((_, sIdx) => (
+                      <span
+                        key={sIdx}
+                        className={`material-symbols-outlined text-title-sm ${sIdx < t.rating
+                          ? 'material-symbols-filled text-[#F59E0B]'
+                          : 'text-outline-variant'
+                          }`}
+                        aria-hidden="true"
+                      >
+                        star
+                      </span>
+                    ))}
+                    <span className="ml-1 font-label text-label-sm text-[#B45309] tabular-nums">
+                      ({t.rating}/5)
+                    </span>
+                  </div>
                   <span
-                    className={`font-label text-label-sm ${
-                      t.is_published ? 'text-primary' : 'text-outline'
-                    }`}
+                    className={`font-label text-label-sm shrink-0 ${t.is_published ? 'text-primary' : 'text-outline'
+                      }`}
                   >
                     {t.is_published ? 'Tayang' : 'Draft'}
                   </span>
                 </div>
-                <p className="font-body text-body-sm text-on-surface-variant">“{t.quote}”</p>
+                <p className="font-body text-body-sm text-on-surface-variant break-words">“{t.quote}”</p>
               </div>
-              <div className="pt-gutter-sm border-t border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="pt-3 border-t border-outline-variant flex flex-col gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <SafeImage
                     src={t.avatar_url}
@@ -391,28 +456,30 @@ export function AdminPortfolioPanel({
                     fallbackIcon="person"
                     fallbackLabel=""
                   />
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="font-title text-title-md text-on-surface truncate">
                       {t.name}
                     </div>
                     <div className="font-body text-body-sm text-outline truncate">{t.role}</div>
                   </div>
                 </div>
-                <div className="flex items-center justify-end gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => openEditTestimonial(t)}
-                    className="min-h-[34px] px-2.5 py-1 rounded border border-primary bg-primary text-on-primary text-body-sm"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleTestimonialPublish(t)}
-                    className="min-h-[34px] px-2.5 py-1 rounded border border-outline-variant bg-surface text-body-sm text-primary hover:border-primary"
-                  >
-                    {t.is_published ? 'Draft' : 'Tayang'}
-                  </button>
+                <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-outline-variant/60">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditTestimonial(t)}
+                      className="min-h-[34px] px-2.5 py-1 rounded border border-primary bg-primary text-on-primary text-body-sm"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleTestimonialPublish(t)}
+                      className="min-h-[34px] px-2.5 py-1 rounded border border-outline-variant bg-surface text-body-sm text-primary hover:border-primary"
+                    >
+                      {t.is_published ? 'Draft' : 'Tayang'}
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() => deleteTestimonial(t.id)}
@@ -430,16 +497,18 @@ export function AdminPortfolioPanel({
         </div>
       </div>
 
-      {/* Add / Edit Portfolio Modal */}
-      {showPortModal && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowPortModal(false);
-          }}
-          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-gutter-md"
-          role="dialog"
-          aria-modal="true"
-        >
+      {/* Add / Edit Portfolio Modal (Portal to body so fixed always covers full viewport above header/sidebar) */}
+      {showPortModal &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowPortModal(false);
+            }}
+            className="modal-backdrop-enter fixed inset-0 z-[60] bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-gutter-md"
+            role="dialog"
+            aria-modal="true"
+          >
           <form
             onSubmit={handleSavePortfolio}
             className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-lg w-full p-4 sm:p-gutter-lg flex flex-col gap-4 sm:gap-gutter-md max-h-[90dvh] overflow-y-auto shadow-xl"
@@ -458,14 +527,24 @@ export function AdminPortfolioPanel({
             </div>
 
             {portForm.media_url && (
-              <div className="aspect-video w-full rounded overflow-hidden border border-outline-variant bg-surface-container-low">
+              <button
+                type="button"
+                onClick={() =>
+                  setPreviewImage({
+                    src: portForm.media_url,
+                    alt: portForm.title || 'Pratinjau Portofolio',
+                  })
+                }
+                aria-label="Lihat pratinjau gambar asli"
+                className="block aspect-video w-full rounded overflow-hidden border border-outline-variant bg-surface-container-low cursor-zoom-in"
+              >
                 <SafeImage
                   src={portForm.media_url}
                   alt={portForm.title || 'Preview'}
                   className="w-full h-full object-cover"
                   fallbackIcon="perm_media"
                 />
-              </div>
+              </button>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
@@ -620,19 +699,22 @@ export function AdminPortfolioPanel({
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {/* Add / Edit Testimonial Modal */}
-      {showTestiModal && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowTestiModal(false);
-          }}
-          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-gutter-md"
-          role="dialog"
-          aria-modal="true"
-        >
+      {/* Add / Edit Testimonial Modal (Portal to body so fixed always covers full viewport above header/sidebar) */}
+      {showTestiModal &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowTestiModal(false);
+            }}
+            className="modal-backdrop-enter fixed inset-0 z-[60] bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-gutter-md"
+            role="dialog"
+            aria-modal="true"
+          >
           <form
             onSubmit={handleSaveTestimonial}
             className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-md w-full p-4 sm:p-gutter-lg flex flex-col gap-4 sm:gap-gutter-md max-h-[90dvh] overflow-y-auto shadow-xl"
@@ -651,6 +733,66 @@ export function AdminPortfolioPanel({
             </div>
 
             <div className="flex flex-col gap-gutter-sm">
+              {/* Foto Profil Klien Upload Block */}
+              <div className="p-3.5 rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-3">
+                <span className="font-label text-label-sm text-primary uppercase">
+                  Foto Profil Klien (Testimoni)
+                </span>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <SafeImage
+                    src={testiForm.avatar_url}
+                    alt={testiForm.name || 'Foto Profil Klien'}
+                    className="w-16 h-16 rounded-full object-cover border-2 border-primary/30 shrink-0"
+                    fallbackIcon="person"
+                    fallbackLabel=""
+                  />
+                  <div className="flex-1 min-w-0 flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded border border-primary bg-primary text-on-primary font-body text-body-sm cursor-pointer hover:bg-primary-container hover:text-on-primary-container">
+                        <span
+                          className={`material-symbols-outlined text-title-sm ${uploadingImg ? 'animate-spin' : ''
+                            }`}
+                          aria-hidden="true"
+                        >
+                          {uploadingImg ? 'progress_activity' : 'photo_camera'}
+                        </span>
+                        <span>{uploadingImg ? 'Mengunggah...' : 'Unggah Foto Profil'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={uploadingImg}
+                          className="hidden"
+                          onChange={(e) =>
+                            handleImageUpload(e, 'avatars', (url) =>
+                              setTestiForm((p) => ({ ...p, avatar_url: url }))
+                            )
+                          }
+                        />
+                      </label>
+                      {testiForm.avatar_url && (
+                        <button
+                          type="button"
+                          onClick={() => setTestiForm((p) => ({ ...p, avatar_url: '' }))}
+                          className="min-h-[38px] px-3 py-1.5 rounded border border-outline-variant bg-surface text-body-sm text-error hover:border-error"
+                        >
+                          Hapus Foto
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={testiForm.avatar_url}
+                      onChange={(e) => setTestiForm((p) => ({ ...p, avatar_url: e.target.value }))}
+                      placeholder="Atau tempel URL foto profil (https://...)"
+                      className="w-full min-w-0 px-3 py-1.5 bg-surface border border-outline-variant rounded font-body text-xs text-on-surface"
+                    />
+                  </div>
+                </div>
+                {uploadError && (
+                  <p className="font-body text-xs text-error">{uploadError}</p>
+                )}
+              </div>
+
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-md text-outline uppercase">Nama Klien</span>
                 <input
@@ -658,7 +800,7 @@ export function AdminPortfolioPanel({
                   required
                   value={testiForm.name}
                   onChange={(e) => setTestiForm((p) => ({ ...p, name: e.target.value }))}
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
+                  className="w-full min-w-0 px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
                 />
               </label>
 
@@ -672,57 +814,22 @@ export function AdminPortfolioPanel({
                   placeholder="Founder, Kopi Senja"
                   value={testiForm.role}
                   onChange={(e) => setTestiForm((p) => ({ ...p, role: e.target.value }))}
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
+                  className="w-full min-w-0 px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
                 />
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-outline uppercase">
-                  Foto Avatar Klien (URL atau Unggah)
-                </span>
-                <div className="flex items-center gap-2 min-w-0">
-                  {testiForm.avatar_url && (
-                    <SafeImage
-                      src={testiForm.avatar_url}
-                      alt={testiForm.name || 'Avatar'}
-                      className="w-10 h-10 rounded-full object-cover border border-outline-variant shrink-0"
-                      fallbackIcon="person"
-                      fallbackLabel=""
-                    />
-                  )}
-                  <input
-                    type="text"
-                    value={testiForm.avatar_url}
-                    onChange={(e) => setTestiForm((p) => ({ ...p, avatar_url: e.target.value }))}
-                    placeholder="https://..."
-                    className="flex-1 min-w-0 w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                  />
-                  <label className="shrink-0 min-h-[40px] inline-flex items-center px-3 py-2 rounded border border-primary text-primary bg-surface font-body text-label-lg cursor-pointer hover:bg-surface-container-high">
-                    {uploadingImg ? '...' : 'Unggah'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) =>
-                        handleImageUpload(e, 'avatars', (url) =>
-                          setTestiForm((p) => ({ ...p, avatar_url: url }))
-                        )
-                      }
-                    />
-                  </label>
-                </div>
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-outline uppercase">Rating (1-5)</span>
+                <span className="font-label text-label-md text-outline uppercase">Rating (1–5 Bintang)</span>
                 <select
                   value={testiForm.rating}
                   onChange={(e) => setTestiForm((p) => ({ ...p, rating: Number(e.target.value) }))}
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
+                  className="w-full min-w-0 px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
                 >
                   <option value={5}>5 Bintang</option>
                   <option value={4}>4 Bintang</option>
                   <option value={3}>3 Bintang</option>
+                  <option value={2}>2 Bintang</option>
+                  <option value={1}>1 Bintang</option>
                 </select>
               </label>
 
@@ -733,7 +840,7 @@ export function AdminPortfolioPanel({
                   required
                   value={testiForm.quote}
                   onChange={(e) => setTestiForm((p) => ({ ...p, quote: e.target.value }))}
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
+                  className="w-full min-w-0 px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
                 />
               </label>
             </div>
@@ -748,8 +855,16 @@ export function AdminPortfolioPanel({
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
+
+      {/* Simple Single-Image Original Preview */}
+      <ImageLightbox
+        src={previewImage?.src ?? null}
+        alt={previewImage?.alt ?? ''}
+        onClose={() => setPreviewImage(null)}
+      />
     </div>
   );
 }

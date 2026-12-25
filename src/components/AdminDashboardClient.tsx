@@ -78,6 +78,7 @@ export function AdminDashboardClient({
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  const [adminProfile, setAdminProfile] = useState<AdminUserProfile>(admin);
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
   const [inquiries, setInquiries] = useState<InquiryRecord[]>(initialInquiries);
   const [services, setServices] = useState<ServiceItem[]>(initialServices);
@@ -85,6 +86,15 @@ export function AdminDashboardClient({
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>(initialTestimonials);
   const [faqs, setFaqs] = useState<FaqItem[]>(initialFaqs);
   const [settings, setSettings] = useState<SiteSettings>(initialSettings);
+
+  // Admin profile & avatar editor modal
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profileName, setProfileName] = useState(admin.display_name);
+  const [profileRole, setProfileRole] = useState(admin.role_title);
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState(admin.avatar_url);
+  const [profileUploading, setProfileUploading] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   // Orders filter & detail modal
   const [orderSearch, setOrderSearch] = useState('');
@@ -189,6 +199,7 @@ export function AdminDashboardClient({
       const res = await fetch('/api/admin/dashboard');
       if (res.ok) {
         const json = await res.json();
+        if (json.admin) setAdminProfile(json.admin);
         setOrders(json.orders);
         setInquiries(json.inquiries);
         setServices(json.services);
@@ -456,9 +467,71 @@ export function AdminDashboardClient({
     router.refresh();
   }
 
+  function openProfileModal() {
+    setProfileName(adminProfile.display_name);
+    setProfileRole(adminProfile.role_title);
+    setProfileAvatarUrl(adminProfile.avatar_url);
+    setProfileError(null);
+    setSidebarOpen(false);
+    setShowProfileModal(true);
+  }
+
+  async function handleProfileAvatarUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setProfileUploading(true);
+    setProfileError(null);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'avatars');
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      const json = await res.json();
+      if (res.ok && json.url) {
+        setProfileAvatarUrl(json.url);
+      } else {
+        setProfileError(json.error || 'Gagal mengunggah foto profil admin.');
+      }
+    } catch {
+      setProfileError('Terjadi gangguan jaringan saat mengunggah foto profil.');
+    } finally {
+      setProfileUploading(false);
+      e.target.value = '';
+    }
+  }
+
+  async function handleSaveProfile(e: FormEvent) {
+    e.preventDefault();
+    setProfileSaving(true);
+    setProfileError(null);
+    try {
+      const res = await fetch('/api/admin/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          display_name: profileName.trim(),
+          role_title: profileRole.trim(),
+          avatar_url: profileAvatarUrl.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.admin) {
+        setProfileError(json.error || 'Gagal menyimpan profil admin.');
+        return;
+      }
+      setAdminProfile(json.admin);
+      setShowProfileModal(false);
+      router.refresh();
+    } catch {
+      setProfileError('Terjadi gangguan jaringan saat menyimpan profil.');
+    } finally {
+      setProfileSaving(false);
+    }
+  }
+
   // Lock background body scroll on mobile when drawer or any modal is open + close on Escape
   useEffect(() => {
-    const hasOverlay = sidebarOpen || Boolean(selectedOrder) || showPkgModal;
+    const hasOverlay = sidebarOpen || Boolean(selectedOrder) || showPkgModal || showProfileModal;
     if (!hasOverlay) return;
 
     const prevOverflow = document.body.style.overflow;
@@ -467,6 +540,7 @@ export function AdminDashboardClient({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (selectedOrder) setSelectedOrder(null);
+        else if (showProfileModal) setShowProfileModal(false);
         else if (showPkgModal) setShowPkgModal(false);
         else if (sidebarOpen) setSidebarOpen(false);
       }
@@ -477,7 +551,7 @@ export function AdminDashboardClient({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [sidebarOpen, selectedOrder, showPkgModal]);
+  }, [sidebarOpen, selectedOrder, showPkgModal, showProfileModal]);
 
   function selectAdminTab(nextTab: AdminTab) {
     setActiveTab(nextTab);
@@ -592,43 +666,69 @@ export function AdminDashboardClient({
             </span>
           </Link>
 
-          <div className="flex items-center justify-between gap-gutter-sm">
-            <div className="flex items-center gap-gutter-sm min-w-0">
-              <SafeImage
-                src={admin.avatar_url}
-                alt={admin.display_name}
-                className="w-10 h-10 rounded-full object-cover border border-outline-variant shrink-0 transition-transform duration-200 hover:scale-105"
-                fallbackIcon="person"
-                fallbackLabel=""
-              />
-              <div className="flex flex-col min-w-0">
-                <span className="font-title text-title-md text-on-surface truncate">
-                  {admin.display_name}
-                </span>
-                <span className="font-label text-label-sm text-outline truncate">
-                  {admin.role_title}
-                </span>
-              </div>
-            </div>
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={handleLogout}
-              title="Keluar Admin"
-              aria-label="Keluar Admin"
-              className="w-9 h-9 rounded border border-outline-variant bg-surface text-outline hover:text-error hover:border-error inline-flex items-center justify-center shrink-0 transition-all duration-200 active:scale-95"
+              onClick={openProfileModal}
+              title="Ubah foto & profil akun admin"
+              className="group flex items-center gap-gutter-sm min-w-0 text-left rounded p-1 -m-1 hover:bg-surface-container-high/60 transition-colors"
             >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                logout
-              </span>
+              <div className="relative shrink-0">
+                <SafeImage
+                  src={adminProfile.avatar_url}
+                  alt={adminProfile.display_name}
+                  className="w-10 h-10 rounded-full object-cover border border-outline-variant group-hover:border-primary transition-transform duration-200 group-hover:scale-105"
+                  fallbackIcon="person"
+                  fallbackLabel=""
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-primary text-on-primary inline-flex items-center justify-center border border-surface"
+                >
+                  <span className="material-symbols-outlined text-[11px]">photo_camera</span>
+                </span>
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="font-title text-title-md text-on-surface group-hover:text-primary truncate transition-colors">
+                  {adminProfile.display_name}
+                </span>
+                <span className="font-label text-label-sm text-outline truncate">
+                  {adminProfile.role_title}
+                </span>
+              </div>
             </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={openProfileModal}
+                title="Edit Profil & Foto Admin"
+                aria-label="Edit Profil & Foto Admin"
+                className="w-9 h-9 rounded border border-outline-variant bg-surface text-outline hover:text-primary hover:border-primary inline-flex items-center justify-center shrink-0 transition-all duration-200 active:scale-95"
+              >
+                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  edit
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Keluar Admin"
+                aria-label="Keluar Admin"
+                className="w-9 h-9 rounded border border-outline-variant bg-surface text-outline hover:text-error hover:border-error inline-flex items-center justify-center shrink-0 transition-all duration-200 active:scale-95"
+              >
+                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  logout
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </aside>
 
       {/* Main Workspace Area */}
       <div className="flex-1 flex flex-col min-w-0 w-full lg:pl-72">
-        {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-outline-variant px-3.5 sm:px-gutter-lg py-2.5 sm:py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-gutter-md shadow-[0_8px_24px_-20px_rgba(0,83,219,0.22)]">
+        {/* Top Header Bar — Fixed to viewport so it never scrolls on any tab */}
+        <header className="fixed top-0 left-0 lg:left-72 right-0 z-30 min-h-[98px] sm:min-h-0 sm:h-[76px] bg-surface/95 backdrop-blur-md border-b border-outline-variant px-3.5 sm:px-gutter-lg py-2.5 sm:py-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-gutter-md shadow-[0_8px_24px_-20px_rgba(0,83,219,0.22)]">
           <div className="flex items-center justify-between sm:justify-start gap-2.5 sm:gap-gutter-md min-w-0">
             <div className="flex items-center gap-2.5 sm:gap-gutter-md min-w-0">
               <button
@@ -713,8 +813,8 @@ export function AdminDashboardClient({
           </div>
         </header>
 
-        {/* Main Content */}
-        <main className="flex-1 p-3.5 sm:p-gutter-lg xl:p-gutter-xl flex flex-col gap-5 sm:gap-gutter-xl bg-gradient-to-b from-surface-container-low via-surface to-surface-container bg-aurora-flow min-w-0">
+        {/* Main Content (offset below fixed top header) */}
+        <main className="flex-1 px-3.5 pb-6 pt-[118px] sm:px-gutter-lg sm:pb-gutter-lg sm:pt-[96px] xl:px-gutter-xl xl:pb-gutter-xl xl:pt-[100px] flex flex-col gap-5 sm:gap-gutter-xl bg-gradient-to-b from-surface-container-low via-surface to-surface-container bg-aurora-flow min-w-0">
           {/* OVERVIEW & ORDERS */}
           {(activeTab === 'overview' || activeTab === 'orders') && (
             <section key={activeTab} className="tab-panel-enter flex flex-col gap-6 sm:gap-gutter-xl">
@@ -1568,7 +1668,7 @@ export function AdminDashboardClient({
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelectedOrder(null);
           }}
-          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
+          className="modal-backdrop-enter fixed inset-0 z-[60] bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
@@ -1681,7 +1781,7 @@ export function AdminDashboardClient({
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowPkgModal(false);
           }}
-          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-gutter-md"
+          className="modal-backdrop-enter fixed inset-0 z-[60] bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-gutter-md"
           role="dialog"
           aria-modal="true"
         >
@@ -1918,6 +2018,156 @@ export function AdminDashboardClient({
                 className="inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-2.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors disabled:opacity-60"
               >
                 <span>{pkgSaving ? 'Menyimpan...' : 'Simpan Paket'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Edit Admin Profile & Avatar Modal */}
+      {showProfileModal && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowProfileModal(false);
+          }}
+          className="modal-backdrop-enter fixed inset-0 z-[60] bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-gutter-md"
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={handleSaveProfile}
+            className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-md w-full p-4 sm:p-gutter-lg flex flex-col gap-4 sm:gap-gutter-md max-h-[90dvh] overflow-y-auto shadow-xl"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-outline-variant pb-3">
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="font-label text-label-sm text-primary uppercase">Akun Admin</span>
+                <h3 className="font-headline text-title-lg text-on-surface">
+                  Edit Foto &amp; Profil Admin
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowProfileModal(false)}
+                aria-label="Tutup form profil admin"
+                className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:text-primary"
+              >
+                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-gutter-sm">
+              {/* Foto Profil Admin Upload Block */}
+              <div className="p-3.5 rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-3">
+                <span className="font-label text-label-sm text-primary uppercase">
+                  Foto Profil Akun Admin
+                </span>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <SafeImage
+                    src={profileAvatarUrl}
+                    alt={profileName || 'Foto Profil Admin'}
+                    className="w-20 h-20 rounded-full object-cover border-2 border-primary/30 shrink-0"
+                    fallbackIcon="person"
+                    fallbackLabel=""
+                  />
+                  <div className="flex-1 min-w-0 flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded border border-primary bg-primary text-on-primary font-body text-body-sm cursor-pointer hover:bg-primary-container hover:text-on-primary-container">
+                        <span
+                          className={`material-symbols-outlined text-title-sm ${
+                            profileUploading ? 'animate-spin' : ''
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {profileUploading ? 'progress_activity' : 'photo_camera'}
+                        </span>
+                        <span>{profileUploading ? 'Mengunggah...' : 'Unggah Foto Profil'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={profileUploading}
+                          onChange={handleProfileAvatarUpload}
+                          className="hidden"
+                        />
+                      </label>
+                      {profileAvatarUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setProfileAvatarUrl('')}
+                          className="min-h-[38px] px-3 py-1.5 rounded border border-outline-variant bg-surface text-body-sm text-error hover:border-error"
+                        >
+                          Hapus Foto
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={profileAvatarUrl}
+                      onChange={(e) => setProfileAvatarUrl(e.target.value)}
+                      placeholder="Atau tempel URL foto profil (https://...)"
+                      className="w-full min-w-0 px-3 py-1.5 bg-surface border border-outline-variant rounded font-body text-xs text-on-surface"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-md text-outline uppercase">
+                  Nama Tampilan
+                </span>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  value={profileName}
+                  onChange={(e) => setProfileName(e.target.value)}
+                  placeholder="Nama Admin"
+                  className="w-full min-w-0 px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-md text-outline uppercase">Jabatan</span>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  value={profileRole}
+                  onChange={(e) => setProfileRole(e.target.value)}
+                  placeholder="Studio Manager"
+                  className="w-full min-w-0 px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
+                />
+              </label>
+
+              <div className="text-xs text-outline font-body">
+                Email akun: <span className="text-on-surface-variant">{adminProfile.email}</span>
+              </div>
+
+              {profileError && (
+                <div
+                  role="alert"
+                  className="p-3 rounded bg-error/10 border border-error/30 text-error font-body text-body-sm"
+                >
+                  {profileError}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-outline-variant">
+              <button
+                type="button"
+                onClick={() => setShowProfileModal(false)}
+                className="min-h-[42px] px-4 py-2 rounded border border-outline-variant bg-surface text-on-surface-variant font-body text-body-sm hover:border-primary"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={profileSaving || profileUploading}
+                className="min-h-[42px] inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors disabled:opacity-60"
+              >
+                <span>{profileSaving ? 'Menyimpan...' : 'Simpan Profil'}</span>
               </button>
             </div>
           </form>
