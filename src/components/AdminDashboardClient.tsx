@@ -7,6 +7,7 @@ import { SafeImage } from '@/components/SafeImage';
 import { AnimatedCounter } from '@/components/motion/MotionPrimitives';
 import { AdminSiteEditorPanel } from '@/components/admin/AdminSiteEditorPanel';
 import { AdminPortfolioPanel } from '@/components/admin/AdminPortfolioPanel';
+import { AdminMobileBottomNav } from '@/components/admin/AdminMobileBottomNav';
 import {
   buildWhatsAppLink,
   formatRelativeTimeId,
@@ -78,6 +79,7 @@ export function AdminDashboardClient({
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [tabDirection, setTabDirection] = useState<'forward' | 'backward' | 'none'>('none');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [adminProfile, setAdminProfile] = useState<AdminUserProfile>(admin);
@@ -590,22 +592,59 @@ export function AdminDashboardClient({
     };
   }, [sidebarOpen, selectedOrder, showPkgModal, showProfileModal]);
 
+  const navItems: {
+    tab: AdminTab;
+    label: string;
+    shortLabel: string;
+    icon: string;
+    badge?: number;
+  }[] = [
+    { tab: 'overview', label: 'Ringkasan', shortLabel: 'Ringkas', icon: 'dashboard' },
+    {
+      tab: 'orders',
+      label: 'Pesanan Masuk',
+      shortLabel: 'Pesanan',
+      icon: 'shopping_bag',
+      badge: orders.length,
+    },
+    { tab: 'packages', label: 'Paket & Harga', shortLabel: 'Paket', icon: 'sell' },
+    { tab: 'portfolio', label: 'Portofolio', shortLabel: 'Porto', icon: 'perm_media' },
+    {
+      tab: 'inquiries',
+      label: 'Pesan Kolaborasi',
+      shortLabel: 'Pesan',
+      icon: 'chat',
+      badge: kpis.newInquiries,
+    },
+    { tab: 'site-editor', label: 'Konten & Tampilan Web', shortLabel: 'Konten', icon: 'tune' },
+  ];
+
   function selectAdminTab(nextTab: AdminTab) {
-    setActiveTab(nextTab);
+    if (nextTab !== activeTab) {
+      const prevIdx = navItems.findIndex((item) => item.tab === activeTab);
+      const nextIdx = navItems.findIndex((item) => item.tab === nextTab);
+      if (prevIdx >= 0 && nextIdx >= 0) {
+        setTabDirection(nextIdx > prevIdx ? 'forward' : 'backward');
+      } else {
+        setTabDirection('none');
+      }
+      setActiveTab(nextTab);
+    }
     setSidebarOpen(false);
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 
-  const navItems: { tab: AdminTab; label: string; icon: string; badge?: number }[] = [
-    { tab: 'overview', label: 'Ringkasan', icon: 'dashboard' },
-    { tab: 'orders', label: 'Pesanan Masuk', icon: 'shopping_bag', badge: orders.length },
-    { tab: 'packages', label: 'Paket & Harga', icon: 'sell' },
-    { tab: 'portfolio', label: 'Portofolio', icon: 'perm_media' },
-    { tab: 'inquiries', label: 'Pesan Kolaborasi', icon: 'chat', badge: kpis.newInquiries },
-    { tab: 'site-editor', label: 'Konten & Tampilan Web', icon: 'tune' },
-  ];
+  const tabTransitionClass =
+    tabDirection === 'forward'
+      ? 'animate-mobile-tab-forward lg:tab-panel-enter'
+      : tabDirection === 'backward'
+        ? 'animate-mobile-tab-backward lg:tab-panel-enter'
+        : 'tab-panel-enter';
+
+  const hasActiveOverlay =
+    sidebarOpen || Boolean(selectedOrder) || showPkgModal || showProfileModal;
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-surface-container-low text-on-surface">
@@ -690,18 +729,33 @@ export function AdminDashboardClient({
 
         {/* Bottom Studio Shortcut & Profile */}
         <div className="p-gutter-lg border-t border-outline-variant flex flex-col gap-gutter-md bg-gradient-to-b from-surface to-surface-container">
-          <Link
-            href="/"
-            className="group btn-motion flex items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded border border-outline-variant bg-surface text-primary font-body text-label-lg hover:border-primary hover:bg-surface-container-low"
-          >
-            <span>Lihat Website Publik</span>
-            <span
-              className="material-symbols-outlined text-title-md arrow-nudge"
-              aria-hidden="true"
+          <div className="flex flex-col gap-2">
+            <Link
+              href="/"
+              className="group btn-motion flex items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded border border-outline-variant bg-surface text-primary font-body text-label-lg hover:border-primary hover:bg-surface-container-low"
             >
-              open_in_new
-            </span>
-          </Link>
+              <span>Lihat Website Publik</span>
+              <span
+                className="material-symbols-outlined text-title-md arrow-nudge"
+                aria-hidden="true"
+              >
+                open_in_new
+              </span>
+            </Link>
+            <Link
+              href="/checkout"
+              prefetch={false}
+              className="sm:hidden group btn-motion flex items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded border border-primary bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container hover:text-on-primary-container"
+            >
+              <span>Buka Checkout WA</span>
+              <span
+                className="material-symbols-outlined text-title-md arrow-nudge"
+                aria-hidden="true"
+              >
+                receipt_long
+              </span>
+            </Link>
+          </div>
 
           <div className="flex items-center justify-between gap-2">
             <button
@@ -764,62 +818,44 @@ export function AdminDashboardClient({
 
       {/* Main Workspace Area */}
       <div className="flex-1 flex flex-col min-w-0 w-full lg:pl-72">
-        {/* Top Header Bar — Fixed to viewport so it never scrolls on any tab */}
-        <header className="fixed top-0 left-0 lg:left-72 right-0 z-30 min-h-[98px] sm:min-h-0 sm:h-[76px] bg-surface/95 backdrop-blur-md border-b border-outline-variant px-3.5 sm:px-gutter-lg py-2.5 sm:py-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-gutter-md shadow-[0_8px_24px_-20px_rgba(0,83,219,0.22)]">
-          <div className="flex items-center justify-between sm:justify-start gap-2.5 sm:gap-gutter-md min-w-0">
-            <div className="flex items-center gap-2.5 sm:gap-gutter-md min-w-0">
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(true)}
-                aria-label="Buka menu navigasi"
-                className="lg:hidden shrink-0 inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-all"
-              >
-                <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
-                  menu
-                </span>
-              </button>
-              <div key={activeTab} className="animate-hero-down flex flex-col min-w-0">
-                <h1 className="font-headline text-title-md sm:text-headline-md text-on-surface truncate">
-                  {TAB_TITLES[activeTab]}
-                </h1>
-                <p className="hidden sm:block font-body text-body-sm text-on-surface-variant">
-                  Pantau pesanan masuk, brief Google Drive, dan performa layanan ANINDITA secara
-                  langsung dari Supabase.
-                </p>
-              </div>
-            </div>
-
-            {/* Compact mobile refresh icon stays on top row */}
+        {/* Top Header Bar — Sleek single-row 56px mobile bar, full 76px desktop header */}
+        <header className="fixed top-0 left-0 lg:left-72 right-0 z-30 h-14 sm:h-[76px] bg-surface/95 backdrop-blur-md border-b border-outline-variant px-3 sm:px-gutter-lg flex items-center justify-between gap-2 sm:gap-gutter-md shadow-[0_8px_24px_-20px_rgba(0,83,219,0.22)]">
+          <div className="flex items-center gap-2 sm:gap-gutter-md min-w-0">
             <button
               type="button"
-              onClick={refreshAll}
-              disabled={refreshing}
-              title="Sinkronkan ulang data Supabase"
-              aria-label="Sinkronkan ulang data Supabase"
-              className="sm:hidden shrink-0 inline-flex items-center justify-center w-9 h-9 rounded bg-surface text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary transition-all duration-200 active:scale-95"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Buka menu navigasi"
+              className="lg:hidden shrink-0 inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-all"
             >
-              <span
-                className={`material-symbols-outlined text-title-md transition-transform duration-300 ${refreshing ? 'animate-spin' : ''
-                  }`}
-                aria-hidden="true"
-              >
-                refresh
+              <span className="material-symbols-outlined text-[20px] sm:text-title-lg" aria-hidden="true">
+                menu
               </span>
             </button>
+            <div key={activeTab} className="animate-hero-down flex flex-col min-w-0">
+              <h1 className="font-headline text-[15px] leading-snug sm:text-headline-md text-on-surface truncate">
+                {TAB_TITLES[activeTab]}
+              </h1>
+              <p className="hidden sm:block font-body text-body-sm text-on-surface-variant">
+                Pantau pesanan masuk, brief Google Drive, dan performa layanan ANINDITA secara
+                langsung dari Supabase.
+              </p>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-gutter-sm w-full sm:w-auto">
+          {/* Mobile Quick Actions (< sm): compact single-row tools */}
+          <div className="sm:hidden flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={refreshAll}
               disabled={refreshing}
               title="Sinkronkan ulang data Supabase"
               aria-label="Sinkronkan ulang data Supabase"
-              className="hidden sm:inline-flex group shrink-0 items-center justify-center w-10 h-10 rounded bg-surface text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary transition-all duration-200 active:scale-95"
+              className="inline-flex items-center justify-center w-9 h-9 rounded bg-surface text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary transition-all duration-200 active:scale-95"
             >
               <span
-                className={`material-symbols-outlined text-title-md transition-transform duration-300 ${refreshing ? 'animate-spin' : 'group-hover:rotate-180'
-                  }`}
+                className={`material-symbols-outlined text-[20px] transition-transform duration-300 ${
+                  refreshing ? 'animate-spin' : ''
+                }`}
                 aria-hidden="true"
               >
                 refresh
@@ -829,9 +865,58 @@ export function AdminDashboardClient({
             <button
               type="button"
               onClick={openNewPackageModal}
-              className="btn-motion min-h-[38px] sm:min-h-[40px] inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-surface text-primary font-body text-xs sm:text-label-lg px-2.5 sm:px-gutter-md py-2 rounded border border-primary hover:bg-surface-container-high truncate"
+              title="Tambah Layanan / Paket Baru"
+              aria-label="Tambah Layanan atau Paket Baru"
+              className="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary border border-primary hover:bg-primary-container hover:text-on-primary-container active:scale-95 transition-all"
             >
-              <span className="material-symbols-outlined text-title-sm sm:text-title-md shrink-0" aria-hidden="true">
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                add
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openProfileModal}
+              title={`Profil ${adminProfile.display_name}`}
+              aria-label="Edit Profil & Foto Admin"
+              className="relative inline-flex items-center justify-center w-9 h-9 rounded-full overflow-hidden border border-outline-variant hover:border-primary active:scale-95 transition-all"
+            >
+              <SafeImage
+                src={adminProfile.avatar_url}
+                alt={adminProfile.display_name}
+                className="w-full h-full object-cover"
+                fallbackIcon="person"
+                fallbackLabel=""
+              />
+            </button>
+          </div>
+
+          {/* Tablet & Desktop Actions (sm+) — untouched */}
+          <div className="hidden sm:flex items-center gap-gutter-sm shrink-0">
+            <button
+              type="button"
+              onClick={refreshAll}
+              disabled={refreshing}
+              title="Sinkronkan ulang data Supabase"
+              aria-label="Sinkronkan ulang data Supabase"
+              className="group shrink-0 inline-flex items-center justify-center w-10 h-10 rounded bg-surface text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary transition-all duration-200 active:scale-95"
+            >
+              <span
+                className={`material-symbols-outlined text-title-md transition-transform duration-300 ${
+                  refreshing ? 'animate-spin' : 'group-hover:rotate-180'
+                }`}
+                aria-hidden="true"
+              >
+                refresh
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openNewPackageModal}
+              className="btn-motion min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-surface text-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-surface-container-high truncate"
+            >
+              <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
                 add
               </span>
               <span className="truncate">Tambah Paket</span>
@@ -840,9 +925,9 @@ export function AdminDashboardClient({
             <Link
               href="/checkout"
               prefetch={false}
-              className="btn-motion btn-auto-sheen min-h-[38px] sm:min-h-[40px] inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-primary text-on-primary font-body text-xs sm:text-label-lg px-2.5 sm:px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container truncate"
+              className="btn-motion btn-auto-sheen min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-primary text-on-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container truncate"
             >
-              <span className="material-symbols-outlined text-title-sm sm:text-title-md shrink-0" aria-hidden="true">
+              <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
                 receipt_long
               </span>
               <span className="truncate">Checkout WA</span>
@@ -850,11 +935,14 @@ export function AdminDashboardClient({
           </div>
         </header>
 
-        {/* Main Content (offset below fixed top header) */}
-        <main className="flex-1 px-3.5 pb-6 pt-[118px] sm:px-gutter-lg sm:pb-gutter-lg sm:pt-[96px] xl:px-gutter-xl xl:pb-gutter-xl xl:pt-[100px] flex flex-col gap-5 sm:gap-gutter-xl bg-gradient-to-b from-surface-container-low via-surface to-surface-container bg-aurora-flow min-w-0">
+        {/* Main Content (offset below fixed top header & cleared above AdminMobileBottomNav on < lg) */}
+        <main className="flex-1 px-3.5 pb-28 pt-[70px] sm:px-gutter-lg sm:pb-28 sm:pt-[92px] lg:pb-gutter-lg xl:px-gutter-xl xl:pb-gutter-xl xl:pt-[100px] flex flex-col gap-5 sm:gap-gutter-xl bg-gradient-to-b from-surface-container-low via-surface to-surface-container bg-aurora-flow min-w-0">
           {/* OVERVIEW & ORDERS */}
           {(activeTab === 'overview' || activeTab === 'orders') && (
-            <section key={activeTab} className="tab-panel-enter flex flex-col gap-6 sm:gap-gutter-xl">
+            <section
+              key={activeTab}
+              className={`${tabTransitionClass} flex flex-col gap-5 sm:gap-gutter-xl`}
+            >
               {/* 4 Glanceable KPI Metric Cards (2x2 on mobile, 4-col on xl) */}
               {activeTab === 'overview' && (
                 <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-gutter-md items-stretch">
@@ -1068,7 +1156,7 @@ export function AdminDashboardClient({
                                 e.target.value as OrderWorkflowStage
                               )
                             }
-                            className={`flex-1 min-h-[38px] rounded-full px-3 py-1 font-label text-label-sm border border-outline-variant focus:border-primary focus:outline-none ${stageBadgeClass(
+                            className={`flex-1 min-w-0 min-h-[40px] rounded-full px-3 py-1 font-label text-label-sm border border-outline-variant focus:border-primary focus:outline-none ${stageBadgeClass(
                               o.workflow_stage
                             )}`}
                           >
@@ -1081,8 +1169,26 @@ export function AdminDashboardClient({
 
                           <button
                             type="button"
+                            onClick={() => handleDownloadInvoice(o)}
+                            disabled={downloadingInvoiceId === o.id}
+                            title={`Unduh Invoice PDF ${o.order_code}`}
+                            aria-label={`Unduh Invoice PDF ${o.order_code}`}
+                            className="shrink-0 min-h-[40px] w-10 inline-flex items-center justify-center rounded border border-outline-variant bg-surface text-primary hover:border-primary hover:bg-surface-container-low active:scale-95 transition-all disabled:opacity-60"
+                          >
+                            <span
+                              className={`material-symbols-outlined text-[20px] ${
+                                downloadingInvoiceId === o.id ? 'animate-spin' : ''
+                              }`}
+                              aria-hidden="true"
+                            >
+                              {downloadingInvoiceId === o.id ? 'progress_activity' : 'picture_as_pdf'}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
                             onClick={() => setSelectedOrder(o)}
-                            className="shrink-0 min-h-[38px] inline-flex items-center gap-1 px-3.5 py-1.5 rounded border border-outline-variant bg-surface text-primary font-body text-label-lg hover:border-primary"
+                            className="shrink-0 min-h-[40px] inline-flex items-center gap-1 px-3.5 py-1.5 rounded border border-primary/40 bg-surface text-primary font-body text-label-lg hover:border-primary active:scale-95 transition-all"
                           >
                             <span>Detail</span>
                           </button>
@@ -1355,7 +1461,7 @@ export function AdminDashboardClient({
 
           {/* PACKAGES TAB */}
           {activeTab === 'packages' && (
-            <section key="packages" className="tab-panel-enter flex flex-col gap-gutter-lg">
+            <section key="packages" className={`${tabTransitionClass} flex flex-col gap-gutter-lg`}>
               {/* Highlighted Discount Deals Manager (up to 10 items) */}
               <div className="bg-gradient-to-b from-surface-container-high/50 via-surface to-surface border-2 border-primary/40 rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md">
                 <div className="flex flex-wrap items-start sm:items-center justify-between gap-2">
@@ -1537,7 +1643,7 @@ export function AdminDashboardClient({
                             <button
                               type="button"
                               onClick={() => handleTogglePackage(pkg)}
-                              className={`px-2.5 py-1.5 rounded border border-primary font-body text-body-sm ${pkg.is_active
+                              className={`min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 rounded border border-primary font-body text-body-sm ${pkg.is_active
                                 ? 'bg-surface text-primary hover:bg-surface-container-high'
                                 : 'bg-primary text-on-primary'
                                 }`}
@@ -1547,14 +1653,14 @@ export function AdminDashboardClient({
                             <button
                               type="button"
                               onClick={() => openEditPackageModal(pkg)}
-                              className="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface-variant font-body text-body-sm hover:border-primary hover:text-primary"
+                              className="min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface-variant font-body text-body-sm hover:border-primary hover:text-primary"
                             >
                               Edit
                             </button>
                             <button
                               type="button"
                               onClick={() => handleToggleDiscountHighlight(pkg)}
-                              className={`px-2.5 py-1.5 rounded border font-body text-body-sm ${pkg.is_discount_highlight
+                              className={`min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 rounded border font-body text-body-sm ${pkg.is_discount_highlight
                                 ? 'border-primary bg-primary-container text-on-primary-container'
                                 : 'border-outline-variant bg-surface text-on-surface-variant hover:border-primary hover:text-primary'
                                 }`}
@@ -1566,7 +1672,7 @@ export function AdminDashboardClient({
                             type="button"
                             onClick={() => handleDeletePackage(pkg.id)}
                             aria-label={`Hapus ${pkg.title}`}
-                            className="text-outline hover:text-error p-1"
+                            className="min-h-[38px] min-w-[38px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center text-outline hover:text-error p-1"
                           >
                             <span
                               className="material-symbols-outlined text-title-md"
@@ -1586,7 +1692,7 @@ export function AdminDashboardClient({
 
           {/* PORTFOLIO & TESTIMONIALS TAB */}
           {activeTab === 'portfolio' && (
-            <div key="portfolio" className="tab-panel-enter">
+            <div key="portfolio" className={tabTransitionClass}>
               <AdminPortfolioPanel
                 portfolio={portfolio}
                 testimonials={testimonials}
@@ -1598,7 +1704,7 @@ export function AdminDashboardClient({
 
           {/* INQUIRIES TAB */}
           {activeTab === 'inquiries' && (
-            <section key="inquiries" className="tab-panel-enter flex flex-col gap-gutter-lg">
+            <section key="inquiries" className={`${tabTransitionClass} flex flex-col gap-gutter-lg`}>
               <div className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
                 <div className="flex flex-col gap-gutter-xs">
                   <h2 className="font-headline text-title-lg text-on-surface">
@@ -1687,7 +1793,7 @@ export function AdminDashboardClient({
 
           {/* SITE EDITOR TAB */}
           {activeTab === 'site-editor' && (
-            <div key="site-editor" className="tab-panel-enter">
+            <div key="site-editor" className={tabTransitionClass}>
               <AdminSiteEditorPanel
                 settings={settings}
                 orders={orders}
@@ -2236,6 +2342,14 @@ export function AdminDashboardClient({
           </form>
         </div>
       )}
+
+      {/* Mobile & Tablet (< lg) Curved-Notch White Bottom Navigation Bar */}
+      <AdminMobileBottomNav
+        items={navItems}
+        activeTab={activeTab}
+        onSelectTab={selectAdminTab}
+        hiddenByOverlay={hasActiveOverlay}
+      />
     </div>
   );
 }

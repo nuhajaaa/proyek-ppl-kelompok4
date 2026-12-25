@@ -415,8 +415,8 @@ export function AdminSiteEditorPanel({
 
   return (
     <form onSubmit={handleSave} className="flex flex-col gap-5 sm:gap-gutter-lg min-w-0">
-      {/* Sticky Sub-tab Navigation Bar (Horizontally scrollable on mobile, stays pinned on scroll) */}
-      <div className="sticky top-[108px] sm:top-[84px] z-20 bg-surface/95 backdrop-blur-md border border-outline-variant rounded-md p-2 flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar shadow-[0_10px_24px_-18px_rgba(0,83,219,0.22)]">
+      {/* Sticky Sub-tab Navigation Bar (Horizontally scrollable on mobile, hugs sleek 56px mobile header) */}
+      <div className="sticky top-[62px] sm:top-[84px] z-20 bg-surface/95 backdrop-blur-md border border-outline-variant rounded-md p-1.5 sm:p-2 flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar shadow-[0_10px_24px_-18px_rgba(0,83,219,0.22)]">
         {subTabs.map((t) => {
           const active = subTab === t.id;
           return (
@@ -2196,8 +2196,8 @@ export function AdminSiteEditorPanel({
         </div>
       )}
 
-      {/* Persistent Sticky Bottom Save Bar (no transform animation so sticky stays rock-solid on mobile) */}
-      <div className="sticky bottom-3 z-20 bg-surface/95 backdrop-blur-md border-2 border-primary/30 rounded-md p-3 sm:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md shadow-[0_14px_30px_-18px_rgba(0,83,219,0.28)]">
+      {/* Persistent Sticky Bottom Save Bar (floats cleanly above AdminMobileBottomNav on < lg) */}
+      <div className="sticky bottom-[calc(6.2rem+env(safe-area-inset-bottom))] lg:bottom-3 z-20 bg-surface/95 backdrop-blur-md border-2 border-primary/30 rounded-md p-3 sm:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md shadow-[0_14px_30px_-18px_rgba(0,83,219,0.28)]">
         <p className="hidden sm:block font-body text-body-sm text-on-surface-variant">
           Semua perubahan teks &amp; foto disimpan langsung ke Supabase dan aktif di seluruh
           halaman publik ANINDITA.
