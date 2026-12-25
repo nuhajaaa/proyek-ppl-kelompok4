@@ -9,8 +9,8 @@ import {
   type FaqItem,
   type FontPair,
   type HomeSectionTextBlock,
+  type OrderRecord,
   type PagesCopyConfig,
-  type PortfolioItem,
   type RadiusStyle,
   type SiteMediaConfig,
   type SiteSettings,
@@ -20,7 +20,7 @@ import {
 
 interface AdminSiteEditorPanelProps {
   settings: SiteSettings;
-  portfolio: PortfolioItem[];
+  orders: OrderRecord[];
   testimonials: TestimonialItem[];
   faqs: FaqItem[];
   onFaqsChange: (next: FaqItem[]) => void;
@@ -94,7 +94,7 @@ const MEDIA_SLOTS: {
 
 export function AdminSiteEditorPanel({
   settings,
-  portfolio,
+  orders,
   testimonials,
   faqs,
   onFaqsChange,
@@ -120,7 +120,8 @@ export function AdminSiteEditorPanel({
   const [faqAnswer, setFaqAnswer] = useState('');
   const [faqBusy, setFaqBusy] = useState(false);
 
-  const realPortfolioMetrics = computePortfolioMetrics(portfolio, testimonials, [
+  const completedOrdersCount = orders.filter((o) => o.workflow_stage === 'Selesai').length;
+  const realPortfolioMetrics = computePortfolioMetrics(completedOrdersCount, testimonials, [
     form.pages_copy.portfolio_metric_1_label,
     form.pages_copy.portfolio_metric_2_label,
     form.pages_copy.portfolio_metric_3_label,
@@ -1522,8 +1523,9 @@ export function AdminSiteEditorPanel({
                     3 Angka Riil Supabase &amp; Label Tampilan
                   </h2>
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    Angka dihitung otomatis dari data proyek &amp; testimoni yang berstatus Tayang.
-                    Anda tetap dapat mengubah teks label keterangannya di bawah.
+                    Angka dihitung otomatis dari pesanan berstatus <strong>Selesai</strong> di
+                    Daftar Pesanan Masuk serta testimoni yang berstatus Tayang. Anda tetap dapat
+                    mengubah teks label keterangannya di bawah.
                   </p>
                 </div>
 

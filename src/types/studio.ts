@@ -26,11 +26,14 @@ export interface ImpactMetric {
 }
 
 export function computePortfolioMetrics(
-  portfolio: Pick<PortfolioItem, 'is_published'>[],
+  completedOrdersCount: number,
   testimonials: Pick<TestimonialItem, 'is_published' | 'rating'>[],
   labels?: [string, string, string]
 ): ImpactMetric[] {
-  const publishedPortfolioCount = portfolio.filter((item) => item.is_published).length;
+  const safeCompletedCount =
+    Number.isFinite(completedOrdersCount) && completedOrdersCount >= 0
+      ? Math.round(completedOrdersCount)
+      : 0;
   const publishedTestimonials = testimonials.filter((item) => item.is_published);
   const ratedTestimonials = publishedTestimonials.filter(
     (item) => Number.isFinite(item.rating) && item.rating > 0 && item.rating <= 5
@@ -43,7 +46,7 @@ export function computePortfolioMetrics(
 
   return [
     {
-      value: String(publishedPortfolioCount),
+      value: String(safeCompletedCount),
       label: labels?.[0]?.trim() || 'Proyek Visual Selesai',
     },
     {

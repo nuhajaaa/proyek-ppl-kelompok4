@@ -265,6 +265,25 @@ export type Database = {
         }
         Relationships: []
       }
+      public_studio_stats: {
+        Row: {
+          completed_orders_count: number
+          id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_orders_count?: number
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          completed_orders_count?: number
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       services: {
         Row: {
           category: string

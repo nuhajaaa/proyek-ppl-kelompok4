@@ -5,7 +5,12 @@ import { CaseStudiesGrid } from '@/components/CaseStudiesGrid';
 import { TestimonialsSlider } from '@/components/TestimonialsSlider';
 import { SafeImage } from '@/components/SafeImage';
 import { AnimatedCounter, ScrollParallax } from '@/components/motion/MotionPrimitives';
-import { getPublicPortfolio, getPublicTestimonials, getSiteSettings } from '@/lib/data';
+import {
+  getCompletedOrdersCount,
+  getPublicPortfolio,
+  getPublicTestimonials,
+  getSiteSettings,
+} from '@/lib/data';
 import { computePortfolioMetrics } from '@/types/studio';
 
 export const dynamic = 'force-dynamic';
@@ -17,14 +22,15 @@ export const metadata: Metadata = {
 };
 
 export default async function PortofolioPage() {
-  const [settings, portfolio, testimonials] = await Promise.all([
+  const [settings, portfolio, testimonials, completedOrdersCount] = await Promise.all([
     getSiteSettings(),
     getPublicPortfolio(),
     getPublicTestimonials(),
+    getCompletedOrdersCount(),
   ]);
 
   const pc = settings.pages_copy;
-  const realMetrics = computePortfolioMetrics(portfolio, testimonials, [
+  const realMetrics = computePortfolioMetrics(completedOrdersCount, testimonials, [
     pc.portfolio_metric_1_label,
     pc.portfolio_metric_2_label,
     pc.portfolio_metric_3_label,

@@ -266,3 +266,19 @@ export async function getPublicFaqs(): Promise<FaqItem[]> {
   if (error || !data) return [];
   return data.map(mapFaqRow);
 }
+
+export async function getCompletedOrdersCount(): Promise<number> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from('public_studio_stats')
+      .select('completed_orders_count')
+      .eq('id', 'summary')
+      .maybeSingle();
+
+    if (error || !data) return 0;
+    return Math.max(0, Number(data.completed_orders_count ?? 0));
+  } catch {
+    return 0;
+  }
+}

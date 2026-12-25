@@ -1655,7 +1655,7 @@ export function AdminDashboardClient({
             <div key="site-editor" className="tab-panel-enter">
               <AdminSiteEditorPanel
                 settings={settings}
-                portfolio={portfolio}
+                orders={orders}
                 testimonials={testimonials}
                 faqs={faqs}
                 onFaqsChange={setFaqs}
