@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { SafeImage } from '@/components/SafeImage';
@@ -68,6 +68,43 @@ export function CheckoutWorkspace({
     whatsappUrl: string;
     total: number;
   } | null>(null);
+
+  // Anti-bot verification state (server-signed SVG challenge + honeypot + cooldown)
+  const [challengeToken, setChallengeToken] = useState('');
+  const [challengeImage, setChallengeImage] = useState('');
+  const [challengeLoading, setChallengeLoading] = useState(true);
+  const [verificationAnswer, setVerificationAnswer] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [cooldownSec, setCooldownSec] = useState(0);
+
+  const loadChallenge = useCallback(async () => {
+    setChallengeLoading(true);
+    try {
+      const res = await fetch('/api/checkout/challenge', { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        setChallengeToken(String(json.token || ''));
+        setChallengeImage(String(json.image_data_url || ''));
+        setVerificationAnswer('');
+      }
+    } catch {
+      // ignore network error; user can click reload icon
+    } finally {
+      setChallengeLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadChallenge();
+  }, [loadChallenge]);
+
+  useEffect(() => {
+    if (cooldownSec <= 0) return;
+    const timer = setInterval(() => {
+      setCooldownSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldownSec]);
 
   const catalogMap = useMemo(() => new Map(catalog.map((c) => [c.id, c])), [catalog]);
   const processedAddRef = useRef<string | null>(null);
@@ -224,12 +261,20 @@ export function CheckoutWorkspace({
 
   async function handleCheckoutWhatsApp() {
     setErrorMsg(null);
+    if (cooldownSec > 0) {
+      setErrorMsg(`Mohon tunggu ${cooldownSec} detik sebelum mengirim pesanan berikutnya.`);
+      return;
+    }
     if (resolvedItems.length === 0) {
       setErrorMsg('Tambahkan minimal 1 layanan ke keranjang terlebih dahulu.');
       return;
     }
     if (!customerName.trim() || !customerPhone.trim()) {
       setErrorMsg('Nama pemesan dan Nomor WhatsApp Anda wajib diisi sebelum checkout.');
+      return;
+    }
+    if (!challengeToken || !verificationAnswer.trim()) {
+      setErrorMsg('Mohon selesaikan verifikasi keamanan anti-bot terlebih dahulu.');
       return;
     }
 
@@ -247,6 +292,9 @@ export function CheckoutWorkspace({
           drive_link: driveLink.trim(),
           deadline,
           brief_notes: notes.trim(),
+          verification_token: challengeToken,
+          verification_answer: verificationAnswer.trim(),
+          company_website: honeypot,
           items: resolvedItems.map((item) => ({ id: item.id, qty: item.qty })),
         }),
       });
@@ -254,6 +302,12 @@ export function CheckoutWorkspace({
       if (!res.ok) {
         if (waPopup && !waPopup.closed) waPopup.close();
         setErrorMsg(json.error || 'Gagal menyimpan pesanan.');
+        if (typeof json.retry_after === 'number' && json.retry_after > 0) {
+          setCooldownSec(json.retry_after);
+        }
+        if (json.code === 'CHALLENGE_FAILED' || res.status === 400) {
+          loadChallenge();
+        }
         return;
       }
 
@@ -280,6 +334,8 @@ export function CheckoutWorkspace({
         whatsappUrl,
         total: json.order.total,
       });
+      setCooldownSec(20);
+      loadChallenge();
 
       if (waPopup && !waPopup.closed) {
         waPopup.opener = null;
@@ -717,6 +773,86 @@ export function CheckoutWorkspace({
                 </pre>
               </div>
 
+              {/* Anti-Bot Security Verification */}
+              <div className="bg-surface border border-outline-variant rounded-md p-3.5 sm:p-gutter-md flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="material-symbols-outlined text-title-md text-primary"
+                      aria-hidden="true"
+                    >
+                      verified_user
+                    </span>
+                    <span className="font-label text-label-sm sm:text-label-md text-on-surface uppercase">
+                      Verifikasi Keamanan *
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={loadChallenge}
+                    disabled={challengeLoading}
+                    aria-label="Muat ulang soal verifikasi"
+                    className="inline-flex items-center gap-1 font-body text-xs sm:text-body-sm text-primary hover:underline disabled:opacity-50"
+                  >
+                    <span
+                      className={`material-symbols-outlined text-title-sm ${
+                        challengeLoading ? 'animate-spin' : ''
+                      }`}
+                      aria-hidden="true"
+                    >
+                      refresh
+                    </span>
+                    <span>Ganti Soal</span>
+                  </button>
+                </div>
+
+                {/* Invisible Honeypot Trap for Bots */}
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="checkout-company-website">Website</label>
+                  <input
+                    id="checkout-company-website"
+                    type="text"
+                    name="company_website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <div className="h-[56px] sm:w-[190px] shrink-0 rounded border border-outline-variant bg-surface-container-low flex items-center justify-center overflow-hidden">
+                    {challengeImage ? (
+                      <img
+                        src={challengeImage}
+                        alt="Soal verifikasi keamanan anti-bot"
+                        draggable={false}
+                        className="h-full w-auto max-w-full object-contain select-none pointer-events-none"
+                      />
+                    ) : (
+                      <span className="font-body text-xs text-outline">Memuat kode...</span>
+                    )}
+                  </div>
+
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="off"
+                    value={verificationAnswer}
+                    onChange={(e) => setVerificationAnswer(e.target.value.replace(/[^\d-]/g, ''))}
+                    placeholder="Ketik hasil angka"
+                    aria-label="Jawaban verifikasi keamanan"
+                    className="flex-1 min-w-0 min-h-[46px] bg-surface-container-low border border-outline-variant rounded px-3.5 py-2 font-headline text-title-md text-on-surface placeholder:font-body placeholder:text-body-sm placeholder:text-outline focus:border-primary focus:bg-surface focus:outline-none tabular-nums"
+                  />
+                </div>
+
+                <p className="font-body text-xs text-outline">
+                  Masukkan hasil penjumlahan/pengurangan di atas untuk memastikan pesanan dikirim
+                  oleh manusia, bukan bot.
+                </p>
+              </div>
+
               {/* Actions */}
               <div className="flex flex-col gap-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-1 text-body-sm text-on-surface-variant bg-surface/80 border border-outline-variant rounded px-3.5 py-2">
@@ -730,7 +866,7 @@ export function CheckoutWorkspace({
 
                 <button
                   type="button"
-                  disabled={submitting}
+                  disabled={submitting || cooldownSec > 0}
                   onClick={handleCheckoutWhatsApp}
                   className="btn-motion btn-auto-sheen min-h-[48px] w-full inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
                 >
@@ -738,7 +874,11 @@ export function CheckoutWorkspace({
                     chat
                   </span>
                   <span>
-                    {submitting ? 'Menyimpan & Membuka WhatsApp...' : copy.checkout_submit_label}
+                    {submitting
+                      ? 'Menyimpan & Membuka WhatsApp...'
+                      : cooldownSec > 0
+                        ? `Tunggu ${cooldownSec} detik...`
+                        : copy.checkout_submit_label}
                   </span>
                 </button>
 

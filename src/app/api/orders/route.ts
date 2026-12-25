@@ -3,6 +3,12 @@ import { z } from 'zod';
 import { createClient, requireAdmin } from '@/lib/supabase/server';
 import { getSiteSettings, mapOrderRow } from '@/lib/data';
 import { buildWhatsAppLink, buildWhatsAppOrderMessage } from '@/lib/format';
+import {
+  checkCheckoutRateLimit,
+  extractClientIp,
+  recordCheckoutRateHit,
+  verifyCheckoutChallenge,
+} from '@/lib/checkout-guard';
 import type { OrderCartItem } from '@/types/studio';
 import type { Json } from '@/types/database';
 
@@ -13,6 +19,9 @@ const createOrderSchema = z.object({
   drive_link: z.string().trim().max(500).optional().default(''),
   deadline: z.string().trim().max(100).optional().default('Normal (5–7 Hari Kerja)'),
   brief_notes: z.string().trim().max(2000).optional().default(''),
+  verification_token: z.string().trim().min(10, 'Verifikasi keamanan diperlukan.').max(2000),
+  verification_answer: z.string().trim().min(1, 'Jawaban verifikasi wajib diisi.').max(32),
+  company_website: z.string().optional().default(''),
   items: z
     .array(
       z.object({
@@ -86,6 +95,37 @@ export async function POST(request: Request) {
   }
 
   const d = parsed.data;
+
+  // 1. Reject bot submissions that filled invisible honeypot field
+  if (d.company_website && d.company_website.trim().length > 0) {
+    return NextResponse.json(
+      { error: 'Permintaan tidak valid.' },
+      { status: 400 }
+    );
+  }
+
+  // 2. Enforce burst cooldown & rolling rate limit per IP / phone number
+  const clientIp = extractClientIp(request);
+  const rateCheck = checkCheckoutRateLimit(clientIp, d.customer_phone);
+  if (!rateCheck.ok) {
+    return NextResponse.json(
+      { error: rateCheck.error, retry_after: rateCheck.retryAfterSec },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(rateCheck.retryAfterSec) },
+      }
+    );
+  }
+
+  // 3. Verify server-signed single-use human challenge token (HMAC-SHA256 + timing + replay protection)
+  const challengeCheck = verifyCheckoutChallenge(d.verification_token, d.verification_answer);
+  if (!challengeCheck.ok) {
+    return NextResponse.json(
+      { error: challengeCheck.error, code: 'CHALLENGE_FAILED' },
+      { status: challengeCheck.status }
+    );
+  }
+
   const supabase = await createClient();
 
   // Fetch authoritative service catalog from Supabase so pricing cannot be spoofed client-side
@@ -173,6 +213,7 @@ export async function POST(request: Request) {
     );
   }
 
+  recordCheckoutRateHit(clientIp, d.customer_phone);
   const whatsappUrl = buildWhatsAppLink(settings.wa_number, whatsappMessage);
 
   return NextResponse.json(
