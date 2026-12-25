@@ -132,7 +132,7 @@ export async function POST(request: Request) {
   const requestedIds = Array.from(new Set(d.items.map((item) => item.id)));
   const { data: catalogRows, error: catalogError } = await supabase
     .from('services')
-    .select('id, title, package, price, is_active')
+    .select('id, title, package, price, original_price, is_active')
     .in('id', requestedIds)
     .eq('is_active', true);
 
@@ -151,17 +151,29 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+    const sellingPrice = Number(svc.price);
+    const origPrice =
+      svc.original_price !== null &&
+      svc.original_price !== undefined &&
+      Number(svc.original_price) > sellingPrice
+        ? Number(svc.original_price)
+        : null;
     verifiedItems.push({
       id: svc.id,
       name: svc.package || svc.title,
-      price: Number(svc.price),
+      price: sellingPrice,
+      original_price: origPrice,
       qty: item.qty,
     });
   }
 
-  const subtotal = verifiedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const discount = 0;
-  const total = Math.max(0, subtotal - discount);
+  const total = verifiedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const normalSubtotal = verifiedItems.reduce(
+    (sum, item) => sum + (item.original_price && item.original_price > item.price ? item.original_price : item.price) * item.qty,
+    0
+  );
+  const discount = Math.max(0, normalSubtotal - total);
+  const subtotal = normalSubtotal;
   const settings = await getSiteSettings();
   const dpPercent = settings.pages_copy.checkout_dp_percent ?? 50;
   const dpAmount = Math.round(total * (dpPercent / 100));

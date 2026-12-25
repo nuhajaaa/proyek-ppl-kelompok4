@@ -124,6 +124,10 @@ export function mapOrderRow(row: OrderRow): OrderRecord {
           id: String(i.id ?? ''),
           name: String(i.name ?? i.title ?? 'Layanan'),
           price: Number(i.price ?? 0),
+          original_price:
+            i.original_price !== null && i.original_price !== undefined
+              ? Number(i.original_price)
+              : null,
           qty: Number(i.qty ?? i.quantity ?? 1),
         }))
     : [];

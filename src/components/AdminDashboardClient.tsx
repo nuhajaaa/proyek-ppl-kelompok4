@@ -102,6 +102,7 @@ export function AdminDashboardClient({
   const [orderSearch, setOrderSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   // Add / Edit package modal
@@ -237,6 +238,40 @@ export function AdminDashboardClient({
     if (res.ok) {
       setOrders((prev) => prev.filter((o) => o.id !== orderId));
       setSelectedOrder(null);
+    }
+  }
+
+  async function handleDownloadInvoice(order: OrderRecord) {
+    setDownloadingInvoiceId(order.id);
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(order.id)}/invoice`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        window.alert(err?.error || 'Gagal membuat PDF invoice.');
+        return;
+      }
+
+      const blob = await res.blob();
+      const safeCode = (order.order_code || order.id).replace(/[^a-zA-Z0-9-_]/g, '');
+      const safeCustomer = (order.customer_name || 'Klien')
+        .trim()
+        .replace(/[^a-zA-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 32);
+      const filename = `INVOICE-${safeCode}${safeCustomer ? `-${safeCustomer}` : ''}.pdf`;
+
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+    } catch {
+      window.alert('Terjadi gangguan jaringan saat mengunduh invoice PDF.');
+    } finally {
+      setDownloadingInvoiceId(null);
     }
   }
 
@@ -1760,20 +1795,44 @@ export function AdminDashboardClient({
               >
                 Hapus Pesanan
               </button>
-              <a
-                href={buildWhatsAppLink(
-                  selectedOrder.customer_phone || settings.wa_number,
-                  `Halo ${selectedOrder.customer_name}, kami dari tim admin ANINDITA ingin menindaklanjuti pesanan ${selectedOrder.order_code} (${selectedOrder.service_summary}).`
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-md py-2.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors"
-              >
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                  chat
-                </span>
-                <span>Follow-up via WhatsApp</span>
-              </a>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                <button
+                  type="button"
+                  disabled={downloadingInvoiceId === selectedOrder.id}
+                  onClick={() => handleDownloadInvoice(selectedOrder)}
+                  className="btn-motion min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-surface text-primary font-body text-label-lg px-4 py-2.5 rounded border border-primary hover:bg-surface-container-high transition-colors disabled:opacity-60"
+                >
+                  <span
+                    className={`material-symbols-outlined text-title-md ${
+                      downloadingInvoiceId === selectedOrder.id ? 'animate-spin' : ''
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {downloadingInvoiceId === selectedOrder.id
+                      ? 'progress_activity'
+                      : 'picture_as_pdf'}
+                  </span>
+                  <span>
+                    {downloadingInvoiceId === selectedOrder.id
+                      ? 'Membuat PDF...'
+                      : 'Cetak Invoice (PDF)'}
+                  </span>
+                </button>
+                <a
+                  href={buildWhatsAppLink(
+                    selectedOrder.customer_phone || settings.wa_number,
+                    `Halo ${selectedOrder.customer_name}, kami dari tim admin ANINDITA ingin menindaklanjuti pesanan ${selectedOrder.order_code} (${selectedOrder.service_summary}).`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-4 py-2.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors"
+                >
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                    chat
+                  </span>
+                  <span>Follow-up via WhatsApp</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>
