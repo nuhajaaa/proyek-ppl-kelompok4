@@ -134,7 +134,7 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
           ))}
         </nav>
 
-        {/* Right Controls: Mobile Cart + Desktop Admin + Primary CTA + Mobile Toggle */}
+        {/* Right Controls: Mobile Cart + Primary CTA + Mobile Toggle */}
         <div className="flex items-center gap-2 sm:gap-gutter-sm shrink-0">
           {settings.sections.checkout_wa && (
             <Link
@@ -155,20 +155,6 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
               )}
             </Link>
           )}
-
-          <Link
-            href="/admin"
-            title="Admin Dashboard"
-            aria-label="Buka Admin Dashboard"
-            className="group hidden sm:inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary hover:-translate-y-0.5 transition-all duration-200 active:scale-95"
-          >
-            <span
-              className="material-symbols-outlined text-title-md transition-transform duration-200 group-hover:rotate-12"
-              aria-hidden="true"
-            >
-              admin_panel_settings
-            </span>
-          </Link>
 
           <a
             href={ctaHref}
@@ -229,17 +215,6 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
               >
                 <span>{ctaLabel}</span>
               </a>
-
-              <Link
-                href="/admin"
-                onClick={() => setMobileOpen(false)}
-                className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 bg-surface-container-low text-on-surface-variant font-body text-body-sm px-4 py-2 rounded border border-outline-variant"
-              >
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                  admin_panel_settings
-                </span>
-                <span>Admin Dashboard</span>
-              </Link>
             </div>
           </nav>
         </div>

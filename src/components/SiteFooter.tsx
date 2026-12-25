@@ -299,12 +299,6 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                 YouTube
               </a>
             )}
-            <Link
-              href="/admin"
-              className="nav-link-motion font-body text-body-sm text-outline hover:text-primary transition-colors duration-state-change"
-            >
-              Admin
-            </Link>
           </div>
         </Reveal>
       </div>
