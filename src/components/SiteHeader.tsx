@@ -1,51 +1,53 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { AnimatedLogoWordmark } from '@/components/AnimatedLogoWordmark';
+import {
+  CART_LANDED_EVENT,
+  CART_UPDATED_EVENT,
+  getCartTotalCount,
+} from '@/lib/cart';
 import type { SiteSettings } from '@/types/studio';
 
 interface SiteHeaderProps {
   settings: SiteSettings;
 }
 
-const CART_STORAGE_KEY = 'anindita_cart_v2';
-const LEGACY_CART_STORAGE_KEY = 'anindita_cart_v1';
-
 export function SiteHeader({ settings }: SiteHeaderProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
   const [scrolled, setScrolled] = useState(false);
+  const [cartPulseKey, setCartPulseKey] = useState(0);
+  const [cartGlowing, setCartGlowing] = useState(false);
+  const glowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const syncCartCount = () => {
-      try {
-        localStorage.removeItem(LEGACY_CART_STORAGE_KEY);
-        const raw = localStorage.getItem(CART_STORAGE_KEY);
-        if (!raw) {
-          setCartCount(0);
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          const total = parsed.reduce(
-            (sum: number, item: { qty?: number }) => sum + (Number(item?.qty) || 0),
-            0
-          );
-          setCartCount(total);
-        }
-      } catch {
-        setCartCount(0);
-      }
+      setCartCount(getCartTotalCount());
+    };
+
+    const onCartLanded = () => {
+      syncCartCount();
+      setCartPulseKey((prev) => prev + 1);
+      setCartGlowing(true);
+      if (glowTimerRef.current) clearTimeout(glowTimerRef.current);
+      glowTimerRef.current = setTimeout(() => {
+        setCartGlowing(false);
+      }, 650);
     };
 
     syncCartCount();
     window.addEventListener('storage', syncCartCount);
-    window.addEventListener('anindita-cart-updated', syncCartCount);
+    window.addEventListener(CART_UPDATED_EVENT, syncCartCount);
+    window.addEventListener(CART_LANDED_EVENT, onCartLanded);
     return () => {
       window.removeEventListener('storage', syncCartCount);
-      window.removeEventListener('anindita-cart-updated', syncCartCount);
+      window.removeEventListener(CART_UPDATED_EVENT, syncCartCount);
+      window.removeEventListener(CART_LANDED_EVENT, onCartLanded);
+      if (glowTimerRef.current) clearTimeout(glowTimerRef.current);
     };
   }, []);
 
@@ -75,15 +77,9 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
       active: pathname === '/portofolio',
       visible: settings.sections.case_studies,
     },
-    {
-      href: '/checkout',
-      label: 'Checkout',
-      active: pathname === '/checkout',
-      visible: settings.sections.checkout_wa,
-      badge: cartCount > 0 ? cartCount : undefined,
-    },
   ].filter((item) => item.visible);
 
+  const isCheckoutActive = pathname === '/checkout';
   const logoHeight = Math.max(20, Math.min(64, Number(settings.logo_height) || 32));
   const ctaHref = pathname === '/checkout' ? '#ringkasan-whatsapp' : '#kontak';
   const ctaLabel = settings.home_sections.header_cta_label || 'Hubungi Kami';
@@ -97,17 +93,17 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-page-margin h-16 md:h-20 flex items-center justify-between gap-3 md:gap-gutter-lg">
-        {/* Brand Mark */}
+        {/* Brand Mark — Continuous Sequential Looping Letter Wordmark */}
         <Link
           href="/"
           prefetch={false}
-          className="inline-flex items-center min-w-0 shrink rounded transition-transform duration-200 hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          aria-label={settings.studio_name}
+          className="inline-flex items-center min-w-0 shrink py-1.5 -my-1.5 rounded transition-transform duration-200 hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          <img
+          <AnimatedLogoWordmark
             src={settings.logo_url || '/images/anindita-logo-blue.png'}
             alt={settings.studio_name}
-            style={{ height: `${logoHeight}px` }}
-            className="max-h-7 sm:max-h-12 w-auto object-contain"
+            height={logoHeight}
           />
         </Link>
 
@@ -124,34 +120,41 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
               }`}
             >
               <span>{item.label}</span>
-              {item.badge !== undefined && (
-                <span
-                  key={item.badge}
-                  className="animate-badge-pop font-label text-label-sm text-primary tabular-nums"
-                >
-                  ({item.badge})
-                </span>
-              )}
             </Link>
           ))}
         </nav>
 
-        {/* Right Controls: Mobile Cart + Primary CTA + Mobile Toggle */}
-        <div className="flex items-center gap-2 sm:gap-gutter-sm shrink-0">
+        {/* Right Controls: Icon-Only Cart Bag + Primary CTA + Mobile Toggle */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {settings.sections.checkout_wa && (
             <Link
               href="/checkout"
               prefetch={false}
+              data-cart-target="header-desktop"
               aria-label="Keranjang Checkout"
-              className="md:hidden relative inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary hover:text-primary transition-all duration-200 active:scale-95"
+              title="Keranjang Checkout"
+              aria-current={isCheckoutActive ? 'page' : undefined}
+              className={`relative inline-flex items-center justify-center w-10 h-10 sm:w-[42px] sm:h-[42px] rounded border transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                cartGlowing
+                  ? 'bg-primary-container text-primary border-primary shadow-[0_0_0_4px_rgba(0,83,219,0.18)]'
+                  : isCheckoutActive
+                    ? 'bg-primary-container text-primary border-primary'
+                    : 'bg-surface-container-low text-on-surface border-outline-variant hover:border-primary hover:text-primary hover:bg-primary-container/40'
+              }`}
             >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              <span
+                key={cartPulseKey}
+                className={`material-symbols-outlined text-[22px] ${
+                  cartPulseKey > 0 ? 'cart-receive-bounce text-primary' : ''
+                }`}
+                aria-hidden="true"
+              >
                 shopping_bag
               </span>
               {cartCount > 0 && (
                 <span
-                  key={cartCount}
-                  className="animate-badge-pop absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-primary text-on-primary font-label text-label-sm flex items-center justify-center tabular-nums"
+                  key={`${cartCount}-${cartPulseKey}`}
+                  className="animate-badge-pop absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-primary text-on-primary font-label text-label-sm flex items-center justify-center tabular-nums shadow-sm"
                 >
                   {cartCount}
                 </span>
@@ -203,11 +206,6 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
                 }`}
               >
                 <span>{item.label}</span>
-                {item.badge !== undefined && (
-                  <span className="font-label text-label-sm text-primary tabular-nums">
-                    ({item.badge})
-                  </span>
-                )}
               </Link>
             ))}
 

@@ -6,6 +6,12 @@ import { useSearchParams } from 'next/navigation';
 import { SafeImage } from '@/components/SafeImage';
 import { Reveal, ScrollParallax } from '@/components/motion/MotionPrimitives';
 import {
+  CART_STORAGE_KEY,
+  CART_UPDATED_EVENT,
+  LEGACY_CART_STORAGE_KEY,
+  dispatchFlyToCart,
+} from '@/lib/cart';
+import {
   buildWhatsAppLink,
   buildWhatsAppOrderMessage,
   formatRupiah,
@@ -30,8 +36,8 @@ interface CartEntry {
   qty: number;
 }
 
-const STORAGE_KEY = 'anindita_cart_v2';
-const LEGACY_STORAGE_KEY = 'anindita_cart_v1';
+const STORAGE_KEY = CART_STORAGE_KEY;
+const LEGACY_STORAGE_KEY = LEGACY_CART_STORAGE_KEY;
 
 export function CheckoutWorkspace({
   catalog,
@@ -63,6 +69,11 @@ export function CheckoutWorkspace({
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [recentlyAddedIds, setRecentlyAddedIds] = useState<Record<string, boolean>>({});
+  const [cartBoxBounceKey, setCartBoxBounceKey] = useState(0);
+  const [landedFlash, setLandedFlash] = useState<{ id: string; key: number } | null>(null);
+  const addedTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [submittedOrder, setSubmittedOrder] = useState<{
     orderCode: string;
     whatsappUrl: string;
@@ -155,12 +166,20 @@ export function CheckoutWorkspace({
     setHydrated(true);
   }, [addParam, catalogMap]);
 
+  useEffect(() => {
+    const timers = addedTimersRef.current;
+    return () => {
+      Object.values(timers).forEach((t) => clearTimeout(t));
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    };
+  }, []);
+
   // Persist cart and notify SiteHeader badge
   useEffect(() => {
     if (!hydrated) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
-      window.dispatchEvent(new Event('anindita-cart-updated'));
+      window.dispatchEvent(new Event(CART_UPDATED_EVENT));
     } catch {
       // ignore storage errors
     }
@@ -223,10 +242,49 @@ export function CheckoutWorkspace({
     setSubmittedOrder(null);
     setCart((prev) => {
       const found = prev.find((c) => c.id === id);
-      if (found) {
-        return prev.map((c) => (c.id === id ? { ...c, qty: c.qty + 1 } : c));
+      const next = found
+        ? prev.map((c) => (c.id === id ? { ...c, qty: c.qty + 1 } : c))
+        : [...prev, { id, qty: 1 }];
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
       }
-      return [...prev, { id, qty: 1 }];
+      return next;
+    });
+  }
+
+  function handleAddWithAnimation(item: ServiceItem, sourceEl: HTMLElement | null) {
+    setRecentlyAddedIds((prev) => ({ ...prev, [item.id]: true }));
+    if (addedTimersRef.current[item.id]) {
+      clearTimeout(addedTimersRef.current[item.id]);
+    }
+    addedTimersRef.current[item.id] = setTimeout(() => {
+      setRecentlyAddedIds((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+    }, 950);
+
+    dispatchFlyToCart({
+      serviceId: item.id,
+      title: item.package || item.title,
+      price: item.price,
+      imageUrl: item.media_url,
+      icon: item.icon || 'add_shopping_cart',
+      sourceEl,
+      preferTarget: 'checkout-cart',
+      onLand: () => {
+        addItem(item.id);
+        setCartBoxBounceKey((k) => k + 1);
+        const flashKey = Date.now();
+        setLandedFlash({ id: item.id, key: flashKey });
+        if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+        flashTimerRef.current = setTimeout(() => {
+          setLandedFlash((cur) => (cur?.key === flashKey ? null : cur));
+        }, 1050);
+      },
     });
   }
 
@@ -452,13 +510,20 @@ export function CheckoutWorkspace({
                       </div>
                       <button
                         type="button"
-                        onClick={() => addItem(item.id)}
-                        className="btn-motion shrink-0 min-h-[40px] inline-flex items-center gap-1 bg-surface-container text-primary border border-primary rounded px-3 py-1.5 font-body text-label-lg hover:bg-primary hover:text-on-primary"
+                        onClick={(e) => handleAddWithAnimation(item, e.currentTarget)}
+                        className={`btn-motion shrink-0 min-h-[40px] inline-flex items-center gap-1 rounded px-3 py-1.5 font-body text-label-lg border transition-colors ${recentlyAddedIds[item.id]
+                          ? 'cart-btn-confirmed bg-primary text-on-primary border-primary'
+                          : 'bg-surface-container text-primary border-primary hover:bg-primary hover:text-on-primary'
+                          }`}
                       >
-                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                          add
+                        <span
+                          className={`material-symbols-outlined text-title-md ${recentlyAddedIds[item.id] ? 'animate-badge-pop' : ''
+                            }`}
+                          aria-hidden="true"
+                        >
+                          {recentlyAddedIds[item.id] ? 'check' : 'add'}
                         </span>
-                        <span>Tambah</span>
+                        <span>{recentlyAddedIds[item.id] ? 'Masuk' : 'Tambah'}</span>
                       </button>
                     </div>
                   );
@@ -473,9 +538,24 @@ export function CheckoutWorkspace({
               className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
-                <h2 className="font-headline text-title-lg text-on-surface">
-                  {copy.checkout_cart_title}
-                </h2>
+                <div className="flex items-center gap-2.5">
+                  <span
+                    data-cart-target="checkout-cart"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-primary-container/80 text-primary border border-primary/25 shrink-0"
+                  >
+                    <span
+                      key={cartBoxBounceKey}
+                      className={`material-symbols-outlined text-title-md ${cartBoxBounceKey > 0 ? 'cart-receive-bounce' : ''
+                        }`}
+                      aria-hidden="true"
+                    >
+                      shopping_bag
+                    </span>
+                  </span>
+                  <h2 className="font-headline text-title-lg text-on-surface">
+                    {copy.checkout_cart_title}
+                  </h2>
+                </div>
                 {resolvedItems.length > 0 && (
                   <button
                     type="button"
@@ -504,75 +584,85 @@ export function CheckoutWorkspace({
                 </div>
               ) : (
                 <div className="flex flex-col gap-3">
-                  {resolvedItems.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="tab-panel-enter card-motion-sm studio-spotlight flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3.5 sm:p-gutter-md bg-surface-container-low border border-outline-variant hover:border-primary/50 rounded"
-                    >
-                      <div className="flex items-start justify-between gap-2 min-w-0">
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-headline text-title-md text-on-surface">
-                            {entry.name}
-                          </span>
-                          <span className="font-body text-body-sm text-outline tabular-nums">
-                            {formatRupiah(entry.price)} / item
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => removeItem(entry.id)}
-                          aria-label={`Hapus ${entry.name}`}
-                          className="sm:hidden p-1.5 text-outline hover:text-error transition-colors shrink-0 active:scale-90"
-                        >
-                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                            delete
-                          </span>
-                        </button>
-                      </div>
-
-                      <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-gutter-md pt-2 sm:pt-0 border-t sm:border-t-0 border-outline-variant/60">
-                        <div className="inline-flex items-center border border-outline-variant rounded bg-surface">
-                          <button
-                            type="button"
-                            onClick={() => updateQty(entry.id, -1)}
-                            aria-label="Kurangi jumlah"
-                            className="w-9 h-9 inline-flex items-center justify-center text-on-surface hover:text-primary font-headline transition-colors active:scale-90"
-                          >
-                            −
-                          </button>
+                  {resolvedItems.map((entry) => {
+                    const isLanded = landedFlash?.id === entry.id;
+                    return (
+                      <div
+                        key={entry.id}
+                        className="relative tab-panel-enter card-motion-sm studio-spotlight flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3.5 sm:p-gutter-md bg-surface-container-low border border-outline-variant hover:border-primary/50 rounded"
+                      >
+                        {isLanded && landedFlash && (
                           <span
-                            key={entry.qty}
-                            className="animate-badge-pop px-3 font-label text-label-md text-on-surface tabular-nums"
-                          >
-                            {entry.qty}
-                          </span>
+                            key={landedFlash.key}
+                            aria-hidden="true"
+                            className="cart-row-landed pointer-events-none absolute inset-0 rounded border-2 border-primary"
+                          />
+                        )}
+                        <div className="flex items-start justify-between gap-2 min-w-0">
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-headline text-title-md text-on-surface">
+                              {entry.name}
+                            </span>
+                            <span className="font-body text-body-sm text-outline tabular-nums">
+                              {formatRupiah(entry.price)} / item
+                            </span>
+                          </div>
                           <button
                             type="button"
-                            onClick={() => updateQty(entry.id, 1)}
-                            aria-label="Tambah jumlah"
-                            className="w-9 h-9 inline-flex items-center justify-center text-on-surface hover:text-primary font-headline transition-colors active:scale-90"
+                            onClick={() => removeItem(entry.id)}
+                            aria-label={`Hapus ${entry.name}`}
+                            className="sm:hidden p-1.5 text-outline hover:text-error transition-colors shrink-0 active:scale-90"
                           >
-                            +
+                            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                              delete
+                            </span>
                           </button>
                         </div>
 
-                        <span className="font-headline text-title-md text-primary sm:text-on-surface tabular-nums sm:min-w-[115px] text-right">
-                          {formatRupiah(entry.price * entry.qty)}
-                        </span>
+                        <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-gutter-md pt-2 sm:pt-0 border-t sm:border-t-0 border-outline-variant/60">
+                          <div className="inline-flex items-center border border-outline-variant rounded bg-surface">
+                            <button
+                              type="button"
+                              onClick={() => updateQty(entry.id, -1)}
+                              aria-label="Kurangi jumlah"
+                              className="w-9 h-9 inline-flex items-center justify-center text-on-surface hover:text-primary font-headline transition-colors active:scale-90"
+                            >
+                              −
+                            </button>
+                            <span
+                              key={entry.qty}
+                              className="animate-badge-pop px-3 font-label text-label-md text-on-surface tabular-nums"
+                            >
+                              {entry.qty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => updateQty(entry.id, 1)}
+                              aria-label="Tambah jumlah"
+                              className="w-9 h-9 inline-flex items-center justify-center text-on-surface hover:text-primary font-headline transition-colors active:scale-90"
+                            >
+                              +
+                            </button>
+                          </div>
 
-                        <button
-                          type="button"
-                          onClick={() => removeItem(entry.id)}
-                          aria-label={`Hapus ${entry.name}`}
-                          className="hidden sm:inline-flex p-1.5 text-outline hover:text-error transition-colors active:scale-90"
-                        >
-                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                            delete
+                          <span className="font-headline text-title-md text-primary sm:text-on-surface tabular-nums sm:min-w-[115px] text-right">
+                            {formatRupiah(entry.price * entry.qty)}
                           </span>
-                        </button>
+
+                          <button
+                            type="button"
+                            onClick={() => removeItem(entry.id)}
+                            aria-label={`Hapus ${entry.name}`}
+                            className="hidden sm:inline-flex p-1.5 text-outline hover:text-error transition-colors active:scale-90"
+                          >
+                            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                              delete
+                            </span>
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </Reveal>
@@ -795,9 +885,8 @@ export function CheckoutWorkspace({
                     className="inline-flex items-center gap-1 font-body text-xs sm:text-body-sm text-primary hover:underline disabled:opacity-50"
                   >
                     <span
-                      className={`material-symbols-outlined text-title-sm ${
-                        challengeLoading ? 'animate-spin' : ''
-                      }`}
+                      className={`material-symbols-outlined text-title-sm ${challengeLoading ? 'animate-spin' : ''
+                        }`}
                       aria-hidden="true"
                     >
                       refresh

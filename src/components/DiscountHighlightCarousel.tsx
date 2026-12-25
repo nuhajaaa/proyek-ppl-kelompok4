@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from 'react';
-import Link from 'next/link';
+import { AddToCartButton } from '@/components/AddToCartButton';
 import { SafeImage } from '@/components/SafeImage';
 import { Reveal } from '@/components/motion/MotionPrimitives';
 import { formatRupiah } from '@/lib/format';
@@ -269,8 +269,13 @@ export function DiscountHighlightCarousel({
                           </div>
 
                           {/* Pill-rounded Primary CTA Button (matching reference shape, ANINDITA blue) */}
-                          <Link
-                            href={`/checkout?add=${encodeURIComponent(item.id)}`}
+                          <AddToCartButton
+                            serviceId={item.id}
+                            title={item.package || item.title}
+                            price={item.price}
+                            imageUrl={imageUrl}
+                            icon={item.icon || 'add_shopping_cart'}
+                            addedLabel="Masuk Keranjang"
                             className="btn-motion btn-auto-sheen mt-1 min-h-[46px] w-full inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-body text-label-lg px-6 py-3 rounded-full border border-primary hover:bg-primary-container hover:text-on-primary-container"
                           >
                             <span
@@ -280,7 +285,7 @@ export function DiscountHighlightCarousel({
                               add_shopping_cart
                             </span>
                             <span>{ctaLabel}</span>
-                          </Link>
+                          </AddToCartButton>
                         </div>
                       )}
                     </div>

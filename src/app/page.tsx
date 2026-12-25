@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AddToCartButton } from '@/components/AddToCartButton';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SafeImage } from '@/components/SafeImage';
@@ -30,6 +31,8 @@ export default async function HomePage() {
   ]);
 
   const satuanServices = services.filter((s) => s.service_type === 'satuan').slice(0, 6);
+  const service3dLogo = services.find((s) => s.id === '3d-logo');
+  const serviceVideographer = services.find((s) => s.id === 'videographer');
   const featuredPortfolio = portfolio.filter((p) => p.is_featured_home);
   const homePortfolio = (featuredPortfolio.length > 0 ? featuredPortfolio : portfolio).slice(0, 2);
   const hs = settings.home_sections;
@@ -64,11 +67,46 @@ export default async function HomePage() {
           </div>
 
           <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin pt-4 md:pt-gutter-lg pb-12 md:pb-section-lg flex flex-col items-center text-center">
-            {/* Sub-navigation Pill Bar (Horizontally scrollable on mobile, centered on desktop) */}
-            <div className="animate-hero-down w-full flex lg:justify-center mb-8 md:mb-section">
+            {/* Sub-navigation Pill Bar (Seamless running text on mobile/tablet, centered on desktop) */}
+            <div className="animate-hero-down w-full flex justify-center mb-8 md:mb-section">
+              {/* Mobile & Tablet Seamless Running Text Pill */}
               <nav
                 aria-label="Navigasi Cepat Layanan"
-                className="flex items-center gap-4 md:gap-gutter-lg px-4 md:px-gutter-lg py-2 rounded-full bg-surface-container/90 backdrop-blur border border-outline-variant overflow-x-auto no-scrollbar max-w-full whitespace-nowrap"
+                className="lg:hidden w-full max-w-full py-2 rounded-full bg-surface-container/90 backdrop-blur border border-outline-variant overflow-hidden whitespace-nowrap"
+              >
+                <div className="quick-nav-marquee-viewport w-full">
+                  <div className="quick-nav-marquee-track">
+                    <div className="flex items-center shrink-0 gap-5 pr-5">
+                      {quickNavLinks.map((link) => (
+                        <a
+                          key={link.label}
+                          href={link.href}
+                          className="shrink-0 font-body text-body-sm text-on-surface-variant hover:text-primary active:text-primary transition-colors duration-state-change py-0.5"
+                        >
+                          {link.label}
+                        </a>
+                      ))}
+                    </div>
+                    <div aria-hidden="true" className="flex items-center shrink-0 gap-5 pr-5">
+                      {quickNavLinks.map((link) => (
+                        <a
+                          key={`${link.label}-dup`}
+                          href={link.href}
+                          tabIndex={-1}
+                          className="shrink-0 font-body text-body-sm text-on-surface-variant hover:text-primary active:text-primary transition-colors duration-state-change py-0.5"
+                        >
+                          {link.label}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </nav>
+
+              {/* Desktop Centered Static Pill */}
+              <nav
+                aria-label="Navigasi Cepat Layanan"
+                className="hidden lg:flex items-center gap-gutter-lg px-gutter-lg py-2 rounded-full bg-surface-container/90 backdrop-blur border border-outline-variant max-w-full whitespace-nowrap"
               >
                 {quickNavLinks.map((link) => (
                   <a
@@ -217,8 +255,13 @@ export default async function HomePage() {
                         <span className="font-label text-label-md text-primary">
                           {service.estimate}
                         </span>
-                        <Link
-                          href={`/checkout?add=${encodeURIComponent(service.id)}`}
+                        <AddToCartButton
+                          serviceId={service.id}
+                          title={service.package || service.title}
+                          price={service.price}
+                          imageUrl={service.media_url}
+                          icon={service.icon || 'movie_edit'}
+                          addedLabel="Masuk"
                           className="inline-flex items-center gap-1 py-1 font-body text-label-lg text-primary hover:underline"
                         >
                           <span>Pesan</span>
@@ -228,7 +271,7 @@ export default async function HomePage() {
                           >
                             arrow_forward
                           </span>
-                        </Link>
+                        </AddToCartButton>
                       </footer>
                     </article>
                   </Reveal>
@@ -266,12 +309,17 @@ export default async function HomePage() {
                 <p className="font-body text-body-md text-on-surface-variant text-pretty max-w-prose">
                   {hs.animasi_3d.description}
                 </p>
-                <Link
-                  href="/checkout?add=3d-logo"
+                <AddToCartButton
+                  serviceId="3d-logo"
+                  title={service3dLogo?.package || service3dLogo?.title || 'Edit 3D Animasi Logo'}
+                  price={service3dLogo?.price}
+                  imageUrl={settings.media.animasi_3d_img}
+                  icon="view_in_ar"
+                  addedLabel="Masuk Keranjang"
                   className="btn-motion min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container"
                 >
                   <span>{hs.animasi_3d.cta_label}</span>
-                </Link>
+                </AddToCartButton>
               </Reveal>
             </div>
           </section>
@@ -296,12 +344,21 @@ export default async function HomePage() {
               <p className="font-body text-body-md text-on-surface-variant text-pretty max-w-prose">
                 {hs.produksi.description}
               </p>
-              <Link
-                href="/checkout?add=videographer"
+              <AddToCartButton
+                serviceId="videographer"
+                title={
+                  serviceVideographer?.package ||
+                  serviceVideographer?.title ||
+                  'Jasa Videographer (Sesi)'
+                }
+                price={serviceVideographer?.price}
+                imageUrl={settings.media.produksi_img}
+                icon="videocam"
+                addedLabel="Masuk Keranjang"
                 className="btn-motion min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container"
               >
                 <span>{hs.produksi.cta_label}</span>
-              </Link>
+              </AddToCartButton>
             </Reveal>
 
             <Reveal variant="curtain" delay={120} className="lg:col-span-7">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import { AddToCartButton } from '@/components/AddToCartButton';
 import { DiscountHighlightCarousel } from '@/components/DiscountHighlightCarousel';
 import { SafeImage } from '@/components/SafeImage';
 import { Reveal, ScrollParallax } from '@/components/motion/MotionPrimitives';
@@ -205,8 +205,13 @@ export function PricingCatalog({
                       </div>
 
                       <footer className="pt-6 md:pt-gutter-xl">
-                        <Link
-                          href={`/checkout?add=${encodeURIComponent(pkg.id)}`}
+                        <AddToCartButton
+                          serviceId={pkg.id}
+                          title={pkg.package || pkg.title}
+                          price={pkg.price}
+                          imageUrl={pkg.media_url}
+                          icon={pkg.icon || 'add_shopping_cart'}
+                          addedLabel="Masuk Keranjang"
                           className={`btn-motion min-h-[46px] w-full inline-flex items-center justify-center gap-gutter-sm font-body text-label-lg px-gutter-lg py-3 rounded border border-primary ${pkg.is_popular
                             ? 'btn-auto-sheen bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container'
                             : 'bg-surface text-primary hover:bg-surface-container-high'
@@ -219,7 +224,7 @@ export function PricingCatalog({
                             {pkg.is_popular ? 'add_shopping_cart' : 'shopping_cart_checkout'}
                           </span>
                           <span>{pkg.cta_label || `Pilih ${pkg.title}`}</span>
-                        </Link>
+                        </AddToCartButton>
                       </footer>
                     </article>
                   </Reveal>
@@ -301,15 +306,20 @@ export function PricingCatalog({
                         </span>
                       </div>
                     </div>
-                    <Link
-                      href={`/checkout?add=${encodeURIComponent(item.id)}`}
+                    <AddToCartButton
+                      serviceId={item.id}
+                      title={item.package || item.title}
+                      price={item.price}
+                      imageUrl={item.media_url}
+                      icon={item.icon || 'movie_edit'}
+                      addedLabel="Masuk"
                       className="btn-motion min-h-[38px] inline-flex items-center gap-1 px-3.5 py-1.5 rounded bg-surface-container text-primary border border-primary/40 font-body text-label-lg hover:bg-primary hover:text-on-primary"
                     >
                       <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                         add
                       </span>
                       <span>{copy.pricing_satuan_cta || 'Pesan'}</span>
-                    </Link>
+                    </AddToCartButton>
                   </div>
                 </article>
               );

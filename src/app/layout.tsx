@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
 import { SplashScreen } from '@/components/SplashScreen';
+import { CartFlyOverlay } from '@/components/CartFlyOverlay';
 import { getSiteSettings } from '@/lib/data';
 import { buildThemeCssVars } from '@/types/studio';
 import './globals.css';
@@ -48,6 +49,7 @@ export default async function RootLayout({
       </head>
       <body className="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
         <SplashScreen />
+        <CartFlyOverlay />
         {children}
       </body>
     </html>
