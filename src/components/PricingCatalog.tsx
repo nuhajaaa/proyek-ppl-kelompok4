@@ -78,20 +78,20 @@ export function PricingCatalog({
           <div className="absolute inset-0 bg-gradient-to-b from-surface-container-high/78 via-surface/80 to-surface" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin py-10 md:py-section text-center flex flex-col items-center gap-4 md:gap-gutter-lg">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin py-8 md:py-section text-center flex flex-col items-center gap-3.5 md:gap-gutter-lg">
           <h1 className="headline-kinetic font-display text-display-md-mobile md:text-display-md text-on-surface max-w-3xl text-balance">
             {copy.pricing_title}
           </h1>
 
-          <p className="animate-hero-up delay-150 font-body text-body-md sm:text-body-lg text-on-surface max-w-2xl text-pretty">
+          <p className="animate-hero-up delay-150 font-body text-body-sm sm:text-body-lg text-on-surface max-w-2xl text-pretty leading-relaxed">
             {copy.pricing_subtitle}
           </p>
 
-          {/* Category Filter Tabs */}
+          {/* Category Filter Tabs — Visible 2x2 grid on mobile (no cut-off scroll), centered row on sm+ */}
           <div
             role="tablist"
             aria-label="Filter kategori layanan"
-            className="animate-hero-up delay-225 w-full flex sm:flex-wrap sm:justify-center items-center gap-2 pt-2 overflow-x-auto no-scrollbar pb-1"
+            className="animate-hero-up delay-225 w-full grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-center items-center gap-2 pt-1 sm:pt-2"
           >
             {FILTER_TABS.map((tab) => {
               const selected = activeFilter === tab.key;
@@ -102,7 +102,7 @@ export function PricingCatalog({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setActiveFilter(tab.key)}
-                  className={`shrink-0 min-h-[40px] px-4 sm:px-gutter-lg py-2 rounded-full font-body text-label-lg border transition-all duration-200 active:scale-95 ${selected
+                  className={`min-h-[42px] px-3 sm:px-gutter-lg py-2 rounded-full font-body text-xs sm:text-label-lg border transition-all duration-200 active:scale-95 text-center ${selected
                     ? 'bg-primary text-on-primary border-primary shadow-sm'
                     : 'bg-surface/95 backdrop-blur-sm text-on-surface-variant border-outline-variant hover:border-primary hover:text-primary hover:-translate-y-0.5'
                     }`}
@@ -115,19 +115,21 @@ export function PricingCatalog({
         </div>
       </section>
 
-      {/* 3 Highlighted Discount Deals — Animated 3D Center-Focus Carousel */}
-      <DiscountHighlightCarousel
-        items={discountHighlights}
-        fallbackMedia={fallbackMedia}
-        title={copy.pricing_discount_title}
-        subtitle={copy.pricing_discount_subtitle}
-        ctaLabel={copy.pricing_discount_cta}
-      />
+      {/* Highlighted Discount Deals — Animated 3D Center-Focus Carousel */}
+      <div id="promo-diskon">
+        <DiscountHighlightCarousel
+          items={discountHighlights}
+          fallbackMedia={fallbackMedia}
+          title={copy.pricing_discount_title}
+          subtitle={copy.pricing_discount_subtitle}
+          ctaLabel={copy.pricing_discount_cta}
+        />
+      </div>
 
       {/* Bundling Pricing Tiers (shown when bundling packages exist) */}
       {bundlingPackages.length > 0 && (
-        <section className="py-12 md:py-section-lg bg-surface">
-          <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-gutter-xl">
+        <section id="paket-bundling" className="py-9 md:py-section-lg bg-surface">
+          <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-6 md:gap-gutter-xl">
             <Reveal variant="fade-up" className="flex flex-col gap-2 text-center max-w-2xl mx-auto">
               <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
                 {copy.pricing_bundling_title}
@@ -236,8 +238,8 @@ export function PricingCatalog({
       )}
 
       {/* Individual A La Carte Services Breakdown */}
-      <section className="py-12 md:py-section-lg bg-gradient-to-b from-surface-container-low via-surface to-surface-container-high bg-aurora-flow border-y border-outline-variant">
-        <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-gutter-xl">
+      <section id="layanan-satuan" className="py-9 md:py-section-lg bg-gradient-to-b from-surface-container-low via-surface to-surface-container-high bg-aurora-flow border-y border-outline-variant">
+        <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-6 md:gap-gutter-xl">
           <Reveal variant="fade-up" className="flex flex-col gap-1.5 max-w-2xl">
             <span className="font-label text-label-md text-primary uppercase">
               {copy.pricing_satuan_eyebrow}
@@ -245,14 +247,14 @@ export function PricingCatalog({
             <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
               {copy.pricing_satuan_title}
             </h2>
-            <p className="font-body text-body-md text-on-surface-variant">
+            <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant">
               {copy.pricing_satuan_subtitle}
             </p>
           </Reveal>
 
           <div
             key={activeFilter}
-            className="tab-panel-enter grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-gutter-lg items-stretch"
+            className="tab-panel-enter grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-gutter-lg items-stretch"
           >
             {filteredSatuan.map((item, idx) => {
               const { hasDiscount, percent } = getDiscountStats(item);
@@ -260,13 +262,13 @@ export function PricingCatalog({
                 <article
                   key={item.id}
                   style={{ animationDelay: `${idx * 60}ms` }}
-                  className="animate-hero-up group card-motion studio-spotlight h-full flex flex-col justify-between gap-4 p-5 md:p-gutter-lg bg-surface border border-outline-variant rounded-md hover:border-primary"
+                  className="animate-hero-up group card-motion studio-spotlight h-full flex flex-col justify-between gap-3.5 md:gap-4 p-4 md:p-gutter-lg bg-surface border border-outline-variant rounded-md hover:border-primary"
                 >
-                  <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-2 md:gap-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span
                         style={{ animationDelay: `${idx * 420}ms` }}
-                        className="animate-auto-icon-bob icon-box-motion material-symbols-outlined text-headline-md text-primary"
+                        className="animate-auto-icon-bob icon-box-motion material-symbols-outlined text-title-lg md:text-headline-md text-primary"
                         aria-hidden="true"
                       >
                         {item.icon || 'movie_edit'}
@@ -277,21 +279,21 @@ export function PricingCatalog({
                             -{percent}%
                           </span>
                         )}
-                        <span className="font-label text-label-sm text-outline">
+                        <span className="font-label text-xs md:text-label-sm text-outline">
                           {item.estimate}
                         </span>
                       </div>
                     </div>
-                    <h3 className="font-headline text-title-lg text-on-surface group-hover:text-primary transition-colors">
+                    <h3 className="font-headline text-title-md md:text-title-lg text-on-surface group-hover:text-primary transition-colors">
                       {item.title}
                     </h3>
-                    <p className="font-body text-body-sm text-on-surface-variant">
+                    <p className="font-body text-body-sm text-on-surface-variant leading-relaxed">
                       {item.short_desc}
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-col">
+                  <div className="pt-3 md:pt-4 border-t border-outline-variant flex items-center justify-between gap-3">
+                    <div className="flex flex-col min-w-0">
                       {hasDiscount && item.original_price && (
                         <span className="font-body text-xs text-outline line-through tabular-nums">
                           {formatRupiah(item.original_price)}
@@ -301,7 +303,7 @@ export function PricingCatalog({
                         <span className="font-headline text-title-md text-on-surface tabular-nums">
                           Mulai {formatRupiah(item.price)}
                         </span>
-                        <span className="font-body text-body-sm text-outline">
+                        <span className="font-body text-xs sm:text-body-sm text-outline">
                           {item.unit_label}
                         </span>
                       </div>
@@ -313,7 +315,7 @@ export function PricingCatalog({
                       imageUrl={item.media_url}
                       icon={item.icon || 'movie_edit'}
                       addedLabel="Masuk"
-                      className="btn-motion min-h-[38px] inline-flex items-center gap-1 px-3.5 py-1.5 rounded bg-surface-container text-primary border border-primary/40 font-body text-label-lg hover:bg-primary hover:text-on-primary"
+                      className="btn-motion shrink-0 min-h-[42px] md:min-h-[38px] inline-flex items-center gap-1 px-3.5 py-2 md:py-1.5 rounded bg-surface-container text-primary border border-primary/40 font-body text-label-lg hover:bg-primary hover:text-on-primary"
                     >
                       <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                         add
@@ -329,8 +331,8 @@ export function PricingCatalog({
       </section>
 
       {/* FAQ Section */}
-      <section className="py-12 md:py-section-lg bg-surface">
-        <div className="max-w-4xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-gutter-xl">
+      <section id="faq-harga" className="py-9 md:py-section-lg bg-surface">
+        <div className="max-w-4xl mx-auto px-4 sm:px-page-margin flex flex-col gap-6 md:gap-gutter-xl">
           <Reveal variant="fade-up" className="text-center flex flex-col gap-2">
             <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
               {copy.pricing_faq_title}

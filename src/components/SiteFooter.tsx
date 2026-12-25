@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Reveal } from '@/components/motion/MotionPrimitives';
+import { focusErrorTarget } from '@/lib/form-focus';
 import { buildWhatsAppLink, normalizeWaNumber } from '@/lib/format';
 import type { SiteSettings } from '@/types/studio';
 
@@ -25,11 +26,32 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
+  const [errorField, setErrorField] = useState<'first_name' | 'email' | null>(null);
+  const firstNameRef = useRef<HTMLInputElement | null>(null);
+  const emailRef = useRef<HTMLInputElement | null>(null);
+  const feedbackRef = useRef<HTMLParagraphElement | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setSubmitting(true);
     setFeedback(null);
+    setErrorField(null);
+
+    if (!firstName.trim()) {
+      setErrorField('first_name');
+      setFeedback({ type: 'error', text: 'Nama depan wajib diisi terlebih dahulu.' });
+      requestAnimationFrame(() => focusErrorTarget(firstNameRef.current));
+      return;
+    }
+
+    const emailTrim = email.trim();
+    if (!emailTrim || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim)) {
+      setErrorField('email');
+      setFeedback({ type: 'error', text: 'Masukkan alamat email yang valid.' });
+      requestAnimationFrame(() => focusErrorTarget(emailRef.current));
+      return;
+    }
+
+    setSubmitting(true);
 
     try {
       const res = await fetch('/api/inquiries', {
@@ -48,7 +70,19 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
       });
       const json = await res.json();
       if (!res.ok) {
+        const fieldErrors = json.details?.fieldErrors as Record<string, string[]> | undefined;
         setFeedback({ type: 'error', text: json.error || 'Gagal mengirim pesan.' });
+        requestAnimationFrame(() => {
+          if (fieldErrors?.first_name?.length) {
+            setErrorField('first_name');
+            focusErrorTarget(firstNameRef.current);
+          } else if (fieldErrors?.email?.length) {
+            setErrorField('email');
+            focusErrorTarget(emailRef.current);
+          } else {
+            focusErrorTarget(feedbackRef.current);
+          }
+        });
       } else {
         setFeedback({
           type: 'success',
@@ -64,6 +98,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
       }
     } catch {
       setFeedback({ type: 'error', text: 'Terjadi gangguan jaringan. Silakan coba lagi.' });
+      requestAnimationFrame(() => focusErrorTarget(feedbackRef.current));
     } finally {
       setSubmitting(false);
     }
@@ -72,11 +107,11 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
   return (
     <footer
       id="kontak"
-      className="bg-gradient-to-b from-surface-container-low to-surface-container-high bg-aurora-flow border-t border-outline-variant pt-12 md:pt-section-lg pb-8 md:pb-gutter-xl"
+      className="bg-gradient-to-b from-surface-container-low to-surface-container-high bg-aurora-flow border-t border-outline-variant pt-10 md:pt-section-lg pb-28 md:pb-gutter-xl"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-10 md:gap-section">
+      <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-section">
         {settings.sections.footer_contact && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-gutter-xl items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-gutter-xl items-start">
             {/* Left Column: Big Heading */}
             <Reveal variant="fade-right" className="lg:col-span-5 flex flex-col gap-3 md:gap-gutter-md">
               <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
@@ -107,20 +142,36 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
               </div>
             </Reveal>
 
-            {/* Right Column: Minimalist Bottom-Bordered Contact Form */}
+            {/* Right Column: Minimalist Contact Form (card-framed on mobile for easy reading & tapping) */}
             <Reveal variant="fade-left" delay={120} className="lg:col-span-7">
-              <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-5 md:gap-gutter-lg">
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-gutter-lg bg-surface/90 border border-outline-variant rounded-md p-4 sm:p-5 lg:bg-transparent lg:border-0 lg:p-0"
+              >
                 <label className="flex flex-col gap-gutter-xs">
                   <span className="font-label text-label-md text-on-surface-variant">
-                    Nama Depan
+                    Nama Depan *
                   </span>
                   <input
+                    ref={firstNameRef}
                     type="text"
                     required
+                    aria-invalid={errorField === 'first_name'}
                     value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
+                    onChange={(e) => {
+                      setFirstName(e.target.value);
+                      if (errorField === 'first_name') {
+                        setErrorField(null);
+                        setFeedback(null);
+                      }
+                    }}
                     placeholder="Nama depan"
-                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0"
+                    className={`w-full bg-transparent border-0 border-b px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 ${
+                      errorField === 'first_name'
+                        ? 'border-b-2 border-error focus:border-error'
+                        : 'border-outline-variant focus:border-primary'
+                    }`}
                   />
                 </label>
 
@@ -138,14 +189,26 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                 </label>
 
                 <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface-variant">Email</span>
+                  <span className="font-label text-label-md text-on-surface-variant">Email *</span>
                   <input
+                    ref={emailRef}
                     type="email"
                     required
+                    aria-invalid={errorField === 'email'}
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (errorField === 'email') {
+                        setErrorField(null);
+                        setFeedback(null);
+                      }
+                    }}
                     placeholder="anda@brand.com"
-                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0"
+                    className={`w-full bg-transparent border-0 border-b px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 ${
+                      errorField === 'email'
+                        ? 'border-b-2 border-error focus:border-error'
+                        : 'border-outline-variant focus:border-primary'
+                    }`}
                   />
                 </label>
 
@@ -210,7 +273,8 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                 <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pt-gutter-sm">
                   {feedback && (
                     <p
-                      role="status"
+                      ref={feedbackRef}
+                      role={feedback.type === 'error' ? 'alert' : 'status'}
                       className={`animate-hero-up font-body text-body-sm ${feedback.type === 'success' ? 'text-primary' : 'text-error'
                         }`}
                     >
@@ -245,13 +309,18 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
             <span className="font-body text-body-sm text-outline">{settings.copyright_text}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 md:gap-gutter-lg">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 w-full md:w-auto md:flex md:flex-wrap md:items-center md:gap-x-5 md:gap-y-2.5 md:gap-gutter-lg">
             <Link
-              href="/#layanan"
+              href="/"
               prefetch={false}
+              onClick={() => {
+                if (pathname === '/') {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
               className="nav-link-motion font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
             >
-              Layanan
+              Beranda
             </Link>
             <Link
               href="/paket-harga"

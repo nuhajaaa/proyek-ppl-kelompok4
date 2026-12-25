@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
+import { MobileTabTransition } from '@/components/MobileTabTransition';
 import { StudioMotionEngine } from '@/components/motion/MotionPrimitives';
 
 export default function RootTemplate({ children }: { children: ReactNode }) {
   return (
-    <div className="animate-page-enter">
+    <MobileTabTransition>
       <StudioMotionEngine />
       {children}
-    </div>
+    </MobileTabTransition>
   );
 }

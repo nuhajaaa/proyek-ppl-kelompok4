@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatedLogoWordmark } from '@/components/AnimatedLogoWordmark';
+import { DesktopNotchNav } from '@/components/DesktopNotchNav';
 import {
   CART_LANDED_EVENT,
   CART_UPDATED_EVENT,
   getCartTotalCount,
 } from '@/lib/cart';
+import { recordMobileTabNavigation } from '@/lib/mobile-tab-transition';
 import type { SiteSettings } from '@/types/studio';
 
 interface SiteHeaderProps {
@@ -21,8 +23,7 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
   const [cartCount, setCartCount] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [cartPulseKey, setCartPulseKey] = useState(0);
-  const [cartGlowing, setCartGlowing] = useState(false);
-  const glowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const syncCartCount = () => {
@@ -32,11 +33,6 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
     const onCartLanded = () => {
       syncCartCount();
       setCartPulseKey((prev) => prev + 1);
-      setCartGlowing(true);
-      if (glowTimerRef.current) clearTimeout(glowTimerRef.current);
-      glowTimerRef.current = setTimeout(() => {
-        setCartGlowing(false);
-      }, 650);
     };
 
     syncCartCount();
@@ -47,7 +43,6 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
       window.removeEventListener('storage', syncCartCount);
       window.removeEventListener(CART_UPDATED_EVENT, syncCartCount);
       window.removeEventListener(CART_LANDED_EVENT, onCartLanded);
-      if (glowTimerRef.current) clearTimeout(glowTimerRef.current);
     };
   }, []);
 
@@ -64,41 +59,76 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
   }, []);
 
   const navItems = [
-    { href: '/#layanan', label: 'Layanan', active: pathname === '/', visible: true },
+    {
+      href: '/',
+      label: 'Beranda',
+      icon: 'home',
+      active: pathname === '/',
+      visible: true,
+    },
     {
       href: '/paket-harga',
       label: 'Paket & Harga',
+      icon: 'sell',
       active: pathname === '/paket-harga',
       visible: settings.sections.pricing_page,
     },
     {
       href: '/portofolio',
       label: 'Portofolio',
+      icon: 'photo_library',
       active: pathname === '/portofolio',
       visible: settings.sections.case_studies,
     },
   ].filter((item) => item.visible);
 
+  const isAdminRoute = pathname.startsWith('/admin');
   const isCheckoutActive = pathname === '/checkout';
+  const desktopNavItems = [
+    ...navItems.map((item) => ({ ...item, isCart: false })),
+    ...(settings.sections.checkout_wa
+      ? [
+          {
+            href: '/checkout',
+            label: 'Checkout',
+            icon: 'shopping_bag',
+            active: isCheckoutActive,
+            isCart: true,
+          },
+        ]
+      : []),
+  ];
   const logoHeight = Math.max(20, Math.min(64, Number(settings.logo_height) || 32));
   const ctaHref = pathname === '/checkout' ? '#ringkasan-whatsapp' : '#kontak';
   const ctaLabel = settings.home_sections.header_cta_label || 'Hubungi Kami';
 
+  if (isAdminRoute) return null;
+
   return (
     <header
-      className={`sticky top-0 z-40 border-b transition-all duration-300 ${
+      ref={headerRef}
+      className={`sticky top-0 z-50 border-b md:border-b-0 md:bg-transparent md:backdrop-blur-none md:shadow-none transition-all duration-300 ${
         scrolled
           ? 'bg-surface/95 backdrop-blur-md border-outline-variant shadow-[0_10px_28px_-20px_rgba(0,83,219,0.3)]'
           : 'bg-surface/90 backdrop-blur border-outline-variant'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-page-margin h-16 md:h-20 flex items-center justify-between gap-3 md:gap-gutter-lg">
+      <div className="max-w-7xl mx-auto px-4 sm:px-page-margin h-14 md:h-[68px] flex items-center justify-between gap-2.5 md:gap-gutter-lg">
         {/* Brand Mark — Continuous Sequential Looping Letter Wordmark */}
         <Link
           href="/"
           prefetch={false}
+          onClick={() => {
+            if (pathname === '/') {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+              recordMobileTabNavigation(pathname, '/');
+            }
+          }}
           aria-label={settings.studio_name}
-          className="inline-flex items-center min-w-0 shrink py-1.5 -my-1.5 rounded transition-transform duration-200 hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className={`relative z-10 inline-flex items-center min-w-0 shrink py-1.5 -my-1.5 rounded transition-transform duration-300 hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            scrolled ? 'md:translate-y-[2.5px]' : ''
+          }`}
         >
           <AnimatedLogoWordmark
             src={settings.logo_url || '/images/anindita-logo-blue.png'}
@@ -107,64 +137,24 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
           />
         </Link>
 
-        {/* Desktop Main Nav */}
-        <nav aria-label="Navigasi Utama" className="hidden md:flex items-center gap-gutter-xl">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              prefetch={false}
-              aria-current={item.active ? 'page' : undefined}
-              className={`nav-link-motion inline-flex items-center gap-1.5 font-body text-label-lg transition-colors duration-state-change ease-state-change ${
-                item.active ? 'text-primary' : 'text-on-surface-variant hover:text-primary'
-              }`}
-            >
-              <span>{item.label}</span>
-            </Link>
-          ))}
-        </nav>
+        {/* Unified Full-Width Desktop Curved-Bottom Header & Hanging Cobalt Orb (Desktop Only) */}
+        <DesktopNotchNav
+          items={desktopNavItems}
+          headerRef={headerRef}
+          scrolled={scrolled}
+          cartCount={cartCount}
+          cartPulseKey={cartPulseKey}
+        />
 
-        {/* Right Controls: Icon-Only Cart Bag + Primary CTA + Mobile Toggle */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {settings.sections.checkout_wa && (
-            <Link
-              href="/checkout"
-              prefetch={false}
-              data-cart-target="header-desktop"
-              aria-label="Keranjang Checkout"
-              title="Keranjang Checkout"
-              aria-current={isCheckoutActive ? 'page' : undefined}
-              className={`relative inline-flex items-center justify-center w-10 h-10 sm:w-[42px] sm:h-[42px] rounded border transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                cartGlowing
-                  ? 'bg-primary-container text-primary border-primary shadow-[0_0_0_4px_rgba(0,83,219,0.18)]'
-                  : isCheckoutActive
-                    ? 'bg-primary-container text-primary border-primary'
-                    : 'bg-surface-container-low text-on-surface border-outline-variant hover:border-primary hover:text-primary hover:bg-primary-container/40'
-              }`}
-            >
-              <span
-                key={cartPulseKey}
-                className={`material-symbols-outlined text-[22px] ${
-                  cartPulseKey > 0 ? 'cart-receive-bounce text-primary' : ''
-                }`}
-                aria-hidden="true"
-              >
-                shopping_bag
-              </span>
-              {cartCount > 0 && (
-                <span
-                  key={`${cartCount}-${cartPulseKey}`}
-                  className="animate-badge-pop absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-primary text-on-primary font-label text-label-sm flex items-center justify-center tabular-nums shadow-sm"
-                >
-                  {cartCount}
-                </span>
-              )}
-            </Link>
-          )}
-
+        {/* Right Controls: Primary CTA + Mobile Toggle */}
+        <div
+          className={`relative z-10 flex items-center gap-2 sm:gap-3 shrink-0 transition-transform duration-300 ${
+            scrolled ? 'md:translate-y-[2.5px]' : ''
+          }`}
+        >
           <a
             href={ctaHref}
-            className="btn-motion btn-auto-sheen hidden sm:inline-flex shrink-0 items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-md md:px-gutter-lg py-2.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="btn-motion btn-auto-sheen hidden sm:inline-flex shrink-0 items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-md md:px-5 py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span>{ctaLabel}</span>
           </a>
@@ -190,31 +180,83 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
 
       {/* Mobile Menu Drawer */}
       {mobileOpen && (
-        <div className="drawer-enter md:hidden bg-surface border-t border-outline-variant px-4 py-4 shadow-sm">
+        <div className="drawer-enter md:hidden bg-surface border-t border-outline-variant px-4 py-4 shadow-lg max-h-[calc(100dvh-3.5rem)] overflow-y-auto">
           <nav aria-label="Navigasi Mobile" className="flex flex-col gap-1.5">
             {navItems.map((item, idx) => (
               <Link
                 key={item.href}
                 href={item.href}
                 prefetch={false}
-                onClick={() => setMobileOpen(false)}
+                onClick={() => {
+                  const targetPath = item.href.split('#')[0] || '/';
+                  if (targetPath === pathname) {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  } else {
+                    recordMobileTabNavigation(pathname, targetPath);
+                  }
+                  setMobileOpen(false);
+                }}
                 style={{ animationDelay: `${idx * 45}ms` }}
-                className={`animate-hero-up min-h-[44px] px-3 rounded font-body text-title-md flex items-center justify-between transition-colors ${
+                className={`animate-hero-up min-h-[44px] px-3 py-2 rounded-md flex items-center gap-3 transition-colors ${
                   item.active
                     ? 'bg-primary-container text-on-primary-container'
                     : 'text-on-surface hover:bg-surface-container-low'
                 }`}
               >
-                <span>{item.label}</span>
+                <span
+                  className={`material-symbols-outlined text-title-md shrink-0 ${
+                    item.active ? 'text-primary' : 'text-outline'
+                  }`}
+                  aria-hidden="true"
+                >
+                  {item.icon}
+                </span>
+                <span className="font-body text-title-md leading-tight">{item.label}</span>
               </Link>
             ))}
+
+            {settings.sections.checkout_wa && (
+              <Link
+                href="/checkout"
+                prefetch={false}
+                onClick={() => {
+                  recordMobileTabNavigation(pathname, '/checkout');
+                  setMobileOpen(false);
+                }}
+                className={`min-h-[44px] px-3 py-2 rounded-md flex items-center justify-between gap-3 transition-colors ${
+                  isCheckoutActive
+                    ? 'bg-primary-container text-on-primary-container'
+                    : 'text-on-surface hover:bg-surface-container-low'
+                }`}
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <span
+                    className={`material-symbols-outlined text-title-md shrink-0 ${
+                      isCheckoutActive ? 'text-primary' : 'text-outline'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    shopping_bag
+                  </span>
+                  <span className="font-body text-title-md leading-tight">Keranjang Checkout</span>
+                </span>
+                {cartCount > 0 && (
+                  <span className="shrink-0 min-w-[24px] h-6 px-1.5 rounded-full bg-primary text-on-primary font-label text-xs flex items-center justify-center tabular-nums">
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
+            )}
 
             <div className="grid grid-cols-1 gap-2 pt-3 mt-2 border-t border-outline-variant">
               <a
                 href={ctaHref}
                 onClick={() => setMobileOpen(false)}
-                className="btn-motion min-h-[44px] w-full inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-body text-label-lg px-4 py-2.5 rounded border border-primary"
+                className="btn-motion min-h-[46px] w-full inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-body text-label-lg px-4 py-2.5 rounded border border-primary"
               >
+                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  chat
+                </span>
                 <span>{ctaLabel}</span>
               </a>
             </div>

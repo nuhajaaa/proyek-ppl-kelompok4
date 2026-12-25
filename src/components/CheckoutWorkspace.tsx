@@ -11,6 +11,7 @@ import {
   LEGACY_CART_STORAGE_KEY,
   dispatchFlyToCart,
 } from '@/lib/cart';
+import { focusErrorTarget } from '@/lib/form-focus';
 import {
   buildWhatsAppLink,
   buildWhatsAppOrderMessage,
@@ -69,11 +70,27 @@ export function CheckoutWorkspace({
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<
+    'cart' | 'customer_name' | 'customer_phone' | 'drive_link' | 'verification' | 'general' | null
+  >(null);
   const [recentlyAddedIds, setRecentlyAddedIds] = useState<Record<string, boolean>>({});
   const [cartBoxBounceKey, setCartBoxBounceKey] = useState(0);
   const [landedFlash, setLandedFlash] = useState<{ id: string; key: number } | null>(null);
+  const [summaryInView, setSummaryInView] = useState(false);
+  const [mobileInputFocused, setMobileInputFocused] = useState(false);
   const addedTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const summaryCardRef = useRef<HTMLDivElement | null>(null);
+
+  // Refs for auto-scrolling & focusing missing/invalid fields on error alert
+  const catalogSectionRef = useRef<HTMLDivElement | null>(null);
+  const customerNameRef = useRef<HTMLInputElement | null>(null);
+  const customerPhoneRef = useRef<HTMLInputElement | null>(null);
+  const driveLinkRef = useRef<HTMLInputElement | null>(null);
+  const verificationBoxRef = useRef<HTMLDivElement | null>(null);
+  const verificationInputRef = useRef<HTMLInputElement | null>(null);
+  const alertBoxRef = useRef<HTMLDivElement | null>(null);
+
   const [submittedOrder, setSubmittedOrder] = useState<{
     orderCode: string;
     whatsappUrl: string;
@@ -174,6 +191,55 @@ export function CheckoutWorkspace({
     };
   }, []);
 
+  // Hide mobile floating Checkout WA bar when the real Ringkasan Pesanan card is already visible
+  // or when the user is typing into a form input on mobile (prevents sticky overlap)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    let observer: IntersectionObserver | null = null;
+    const summaryEl = summaryCardRef.current;
+    if (summaryEl && 'IntersectionObserver' in window) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          setSummaryInView(entries.some((entry) => entry.isIntersecting));
+        },
+        { threshold: 0.15 }
+      );
+      observer.observe(summaryEl);
+    }
+
+    let blurTimer: ReturnType<typeof setTimeout> | null = null;
+    const isEditable = (el: EventTarget | null) =>
+      el instanceof HTMLInputElement ||
+      el instanceof HTMLTextAreaElement ||
+      el instanceof HTMLSelectElement;
+
+    const onFocusIn = (e: FocusEvent) => {
+      if (!window.matchMedia('(max-width: 1023px)').matches) return;
+      if (isEditable(e.target)) {
+        if (blurTimer) clearTimeout(blurTimer);
+        setMobileInputFocused(true);
+      }
+    };
+    const onFocusOut = () => {
+      if (blurTimer) clearTimeout(blurTimer);
+      blurTimer = setTimeout(() => {
+        if (!isEditable(document.activeElement)) {
+          setMobileInputFocused(false);
+        }
+      }, 140);
+    };
+
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      if (blurTimer) clearTimeout(blurTimer);
+    };
+  }, []);
+
   // Persist cart and notify SiteHeader badge
   useEffect(() => {
     if (!hydrated) return;
@@ -240,6 +306,10 @@ export function CheckoutWorkspace({
 
   function addItem(id: string) {
     setSubmittedOrder(null);
+    if (errorField === 'cart') {
+      setErrorField(null);
+      setErrorMsg(null);
+    }
     setCart((prev) => {
       const found = prev.find((c) => c.id === id);
       const next = found
@@ -317,22 +387,76 @@ export function CheckoutWorkspace({
     setTimeout(() => setCopied(false), 2000);
   }
 
+  function guideToErrorField(
+    field: 'cart' | 'customer_name' | 'customer_phone' | 'drive_link' | 'verification' | 'general',
+    message: string
+  ) {
+    setErrorField(field);
+    setErrorMsg(message);
+
+    // Wait 1 frame so error borders/alert mount cleanly before scrolling & focusing
+    requestAnimationFrame(() => {
+      switch (field) {
+        case 'cart':
+          focusErrorTarget(catalogSectionRef.current, { block: 'start' });
+          break;
+        case 'customer_name':
+          focusErrorTarget(customerNameRef.current, {
+            focusInput: customerNameRef.current,
+          });
+          break;
+        case 'customer_phone':
+          focusErrorTarget(customerPhoneRef.current, {
+            focusInput: customerPhoneRef.current,
+          });
+          break;
+        case 'drive_link':
+          focusErrorTarget(driveLinkRef.current, {
+            focusInput: driveLinkRef.current,
+          });
+          break;
+        case 'verification':
+          focusErrorTarget(verificationBoxRef.current, {
+            focusInput: verificationInputRef.current,
+          });
+          break;
+        default:
+          focusErrorTarget(alertBoxRef.current);
+          break;
+      }
+    });
+  }
+
   async function handleCheckoutWhatsApp() {
     setErrorMsg(null);
+    setErrorField(null);
     if (cooldownSec > 0) {
-      setErrorMsg(`Mohon tunggu ${cooldownSec} detik sebelum mengirim pesanan berikutnya.`);
+      guideToErrorField(
+        'general',
+        `Mohon tunggu ${cooldownSec} detik sebelum mengirim pesanan berikutnya.`
+      );
       return;
     }
     if (resolvedItems.length === 0) {
-      setErrorMsg('Tambahkan minimal 1 layanan ke keranjang terlebih dahulu.');
+      guideToErrorField('cart', 'Tambahkan minimal 1 layanan ke keranjang terlebih dahulu.');
       return;
     }
-    if (!customerName.trim() || !customerPhone.trim()) {
-      setErrorMsg('Nama pemesan dan Nomor WhatsApp Anda wajib diisi sebelum checkout.');
+    if (!customerName.trim() || customerName.trim().length < 2) {
+      guideToErrorField('customer_name', 'Nama pemesan wajib diisi (minimal 2 karakter) sebelum checkout.');
+      return;
+    }
+    if (!customerPhone.trim() || customerPhone.trim().length < 7) {
+      guideToErrorField(
+        'customer_phone',
+        'Nomor WhatsApp Anda wajib diisi dengan lengkap sebelum checkout.'
+      );
       return;
     }
     if (!challengeToken || !verificationAnswer.trim()) {
-      setErrorMsg('Mohon selesaikan verifikasi keamanan anti-bot terlebih dahulu.');
+      guideToErrorField(
+        'verification',
+        'Mohon selesaikan verifikasi keamanan anti-bot terlebih dahulu.'
+      );
       return;
     }
 
@@ -359,12 +483,26 @@ export function CheckoutWorkspace({
       const json = await res.json();
       if (!res.ok) {
         if (waPopup && !waPopup.closed) waPopup.close();
-        setErrorMsg(json.error || 'Gagal menyimpan pesanan.');
         if (typeof json.retry_after === 'number' && json.retry_after > 0) {
           setCooldownSec(json.retry_after);
         }
-        if (json.code === 'CHALLENGE_FAILED' || res.status === 400) {
+        const fieldErrors = json.details?.fieldErrors as Record<string, string[]> | undefined;
+        const message = json.error || 'Gagal menyimpan pesanan.';
+
+        if (json.code === 'CHALLENGE_FAILED' || fieldErrors?.verification_answer?.length) {
           loadChallenge();
+          guideToErrorField('verification', message);
+        } else if (fieldErrors?.items?.length) {
+          guideToErrorField('cart', message);
+        } else if (fieldErrors?.customer_name?.length) {
+          guideToErrorField('customer_name', fieldErrors.customer_name[0] || message);
+        } else if (fieldErrors?.customer_phone?.length) {
+          guideToErrorField('customer_phone', fieldErrors.customer_phone[0] || message);
+        } else if (fieldErrors?.drive_link?.length) {
+          guideToErrorField('drive_link', fieldErrors.drive_link[0] || message);
+        } else {
+          if (res.status === 400) loadChallenge();
+          guideToErrorField('general', message);
         }
         return;
       }
@@ -403,7 +541,10 @@ export function CheckoutWorkspace({
       }
     } catch {
       if (waPopup && !waPopup.closed) waPopup.close();
-      setErrorMsg('Terjadi kesalahan jaringan saat menyimpan pesanan. Silakan coba lagi.');
+      guideToErrorField(
+        'general',
+        'Terjadi kesalahan jaringan saat menyimpan pesanan. Silakan coba lagi.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -426,7 +567,7 @@ export function CheckoutWorkspace({
           <div className="absolute inset-0 bg-gradient-to-b from-surface-container-high/78 via-surface/82 to-surface" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin py-8 md:py-12 flex flex-col gap-4 md:gap-gutter-md">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin py-6 md:py-12 flex flex-col gap-3 md:gap-gutter-md">
           <div className="animate-hero-down flex flex-wrap items-center justify-between gap-2 md:gap-gutter-md">
             <Link
               href="/paket-harga"
@@ -447,7 +588,7 @@ export function CheckoutWorkspace({
             <h1 className="headline-kinetic font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
               {copy.checkout_title}
             </h1>
-            <p className="animate-hero-up delay-150 font-body text-body-sm sm:text-body-md text-on-surface text-pretty">
+            <p className="animate-hero-up delay-150 font-body text-body-sm sm:text-body-md text-on-surface text-pretty leading-relaxed">
               {copy.checkout_subtitle}
             </p>
           </div>
@@ -456,17 +597,31 @@ export function CheckoutWorkspace({
 
       {/* Main Checkout Workspace */}
       <section
-        className={`py-8 md:py-section bg-surface ${resolvedItems.length > 0 ? 'pb-28 lg:pb-section' : ''
-          }`}
+        className={`py-6 md:py-section bg-surface ${
+          resolvedItems.length > 0 ? 'pb-48 md:pb-28 lg:pb-section' : 'pb-28 lg:pb-section'
+        }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-xl items-start">
+        <div className="max-w-7xl mx-auto px-4 sm:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-gutter-xl items-start">
           {/* Left Column */}
-          <div className="lg:col-span-7 flex flex-col gap-6 md:gap-gutter-xl">
+          <div className="lg:col-span-7 flex flex-col gap-5 md:gap-gutter-xl">
             {/* 1. Quick-Add Catalog */}
+            <div id="checkout-pilih-layanan" ref={catalogSectionRef} className="scroll-mt-20 md:scroll-mt-24">
             <Reveal
               variant="fade-up"
-              className="bg-surface-container-low border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md"
+              className={`bg-surface-container-low rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md transition-colors ${
+                errorField === 'cart'
+                  ? 'border-2 border-error ring-4 ring-error/15'
+                  : 'border border-outline-variant'
+              }`}
             >
+              {errorField === 'cart' && (
+                <div className="flex items-center gap-2 rounded bg-error/10 border border-error/30 px-3 py-2 text-error font-body text-body-sm">
+                  <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
+                    error
+                  </span>
+                  <span>Pilih minimal 1 layanan di bawah ini untuk dimasukkan ke keranjang.</span>
+                </div>
+              )}
               <div className="flex flex-wrap items-start sm:items-center justify-between gap-2">
                 <div className="flex flex-col gap-1">
                   <h2 className="font-headline text-title-lg text-on-surface">
@@ -493,8 +648,8 @@ export function CheckoutWorkspace({
                       key={item.id}
                       className="card-motion-sm studio-spotlight flex items-center justify-between gap-3 p-3.5 sm:p-gutter-md bg-surface border border-outline-variant hover:border-primary/60 rounded"
                     >
-                      <div className="flex flex-col min-w-0 gap-0.5">
-                        <span className="font-headline text-body-md sm:text-title-md text-on-surface line-clamp-2 leading-snug">
+                      <div className="flex flex-col min-w-0 flex-1 gap-0.5">
+                        <span className="font-headline text-body-md sm:text-title-md text-on-surface line-clamp-2 leading-snug break-words">
                           {item.package || item.title}
                         </span>
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -530,6 +685,7 @@ export function CheckoutWorkspace({
                 })}
               </div>
             </Reveal>
+            </div>
 
             {/* 2. Active Cart Items */}
             <Reveal
@@ -668,10 +824,11 @@ export function CheckoutWorkspace({
             </Reveal>
 
             {/* 3. Customer & Brief Details */}
+            <div id="checkout-data-pemesan" className="scroll-mt-20 md:scroll-mt-24">
             <Reveal
               variant="fade-up"
               delay={140}
-              className="bg-surface-container-low border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-5 md:gap-gutter-lg"
+              className="bg-surface-container-low border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-lg"
             >
               <div className="flex flex-col gap-1">
                 <h2 className="font-headline text-title-lg text-on-surface">
@@ -688,13 +845,30 @@ export function CheckoutWorkspace({
                     Nama Pemesan *
                   </span>
                   <input
+                    ref={customerNameRef}
                     type="text"
                     required
+                    aria-invalid={errorField === 'customer_name'}
                     value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
+                    onChange={(e) => {
+                      setCustomerName(e.target.value);
+                      if (errorField === 'customer_name') {
+                        setErrorField(null);
+                        setErrorMsg(null);
+                      }
+                    }}
                     placeholder="Nama lengkap Anda"
-                    className="w-full min-h-[44px] bg-surface border border-outline-variant rounded px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0"
+                    className={`w-full min-h-[44px] bg-surface border rounded px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 transition-colors ${
+                      errorField === 'customer_name'
+                        ? 'border-2 border-error ring-4 ring-error/15 focus:border-error'
+                        : 'border-outline-variant focus:border-primary'
+                    }`}
                   />
+                  {errorField === 'customer_name' && (
+                    <span className="font-body text-xs text-error">
+                      Nama pemesan wajib diisi (minimal 2 karakter).
+                    </span>
+                  )}
                 </label>
 
                 <label className="flex flex-col gap-gutter-xs">
@@ -702,11 +876,23 @@ export function CheckoutWorkspace({
                     Link File Google Drive
                   </span>
                   <input
+                    ref={driveLinkRef}
                     type="url"
+                    aria-invalid={errorField === 'drive_link'}
                     value={driveLink}
-                    onChange={(e) => setDriveLink(e.target.value)}
+                    onChange={(e) => {
+                      setDriveLink(e.target.value);
+                      if (errorField === 'drive_link') {
+                        setErrorField(null);
+                        setErrorMsg(null);
+                      }
+                    }}
                     placeholder="https://drive.google.com/..."
-                    className="w-full min-h-[44px] bg-surface border border-outline-variant rounded px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0"
+                    className={`w-full min-h-[44px] bg-surface border rounded px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 transition-colors ${
+                      errorField === 'drive_link'
+                        ? 'border-2 border-error ring-4 ring-error/15 focus:border-error'
+                        : 'border-outline-variant focus:border-primary'
+                    }`}
                   />
                 </label>
 
@@ -715,13 +901,30 @@ export function CheckoutWorkspace({
                     Nomor WhatsApp Anda *
                   </span>
                   <input
+                    ref={customerPhoneRef}
                     type="tel"
                     required
+                    aria-invalid={errorField === 'customer_phone'}
                     value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    onChange={(e) => {
+                      setCustomerPhone(e.target.value);
+                      if (errorField === 'customer_phone') {
+                        setErrorField(null);
+                        setErrorMsg(null);
+                      }
+                    }}
                     placeholder="08xx-xxxx-xxxx"
-                    className="w-full min-h-[44px] bg-surface border border-outline-variant rounded px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0"
+                    className={`w-full min-h-[44px] bg-surface border rounded px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 transition-colors ${
+                      errorField === 'customer_phone'
+                        ? 'border-2 border-error ring-4 ring-error/15 focus:border-error'
+                        : 'border-outline-variant focus:border-primary'
+                    }`}
                   />
+                  {errorField === 'customer_phone' && (
+                    <span className="font-body text-xs text-error">
+                      Masukkan nomor WhatsApp aktif Anda.
+                    </span>
+                  )}
                 </label>
 
                 <label className="flex flex-col gap-gutter-xs">
@@ -755,6 +958,7 @@ export function CheckoutWorkspace({
                 </label>
               </div>
             </Reveal>
+            </div>
           </div>
 
           {/* Right Column: Sticky Summary + Live WA Preview */}
@@ -765,6 +969,7 @@ export function CheckoutWorkspace({
           >
             <div
               id="ringkasan-whatsapp"
+              ref={summaryCardRef}
               className="card-motion-sm studio-spotlight bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface border-2 border-primary rounded-md p-5 sm:p-gutter-xl flex flex-col gap-5 md:gap-gutter-lg"
             >
               <header className="flex items-center justify-between gap-gutter-sm pb-4 border-b border-outline-variant">
@@ -812,10 +1017,21 @@ export function CheckoutWorkspace({
               {/* Feedback / Order Confirmed */}
               {errorMsg && (
                 <div
+                  ref={alertBoxRef}
                   role="alert"
-                  className="animate-hero-up p-3.5 rounded bg-error/10 border border-error/30 text-error font-body text-body-sm"
+                  onClick={() => {
+                    if (errorField && errorField !== 'general') {
+                      guideToErrorField(errorField, errorMsg);
+                    }
+                  }}
+                  className={`animate-hero-up p-3.5 rounded bg-error/10 border border-error/30 text-error font-body text-body-sm flex items-start justify-between gap-2 ${
+                    errorField && errorField !== 'general' ? 'cursor-pointer hover:bg-error/15' : ''
+                  }`}
                 >
-                  {errorMsg}
+                  <span>{errorMsg}</span>
+                  {errorField && errorField !== 'general' && (
+                    <span className="shrink-0 font-label text-xs underline">Lihat kolom</span>
+                  )}
                 </div>
               )}
 
@@ -864,7 +1080,14 @@ export function CheckoutWorkspace({
               </div>
 
               {/* Anti-Bot Security Verification */}
-              <div className="bg-surface border border-outline-variant rounded-md p-3.5 sm:p-gutter-md flex flex-col gap-3">
+              <div
+                ref={verificationBoxRef}
+                className={`bg-surface rounded-md p-3.5 sm:p-gutter-md flex flex-col gap-3 transition-colors ${
+                  errorField === 'verification'
+                    ? 'border-2 border-error ring-4 ring-error/15'
+                    : 'border border-outline-variant'
+                }`}
+              >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <span
@@ -910,7 +1133,7 @@ export function CheckoutWorkspace({
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                  <div className="h-[56px] sm:w-[190px] shrink-0 rounded border border-outline-variant bg-surface-container-low flex items-center justify-center overflow-hidden">
+                  <div className="w-full h-[56px] sm:w-[190px] shrink-0 rounded border border-outline-variant bg-surface-container-low flex items-center justify-center overflow-hidden">
                     {challengeImage ? (
                       <img
                         src={challengeImage}
@@ -924,22 +1147,40 @@ export function CheckoutWorkspace({
                   </div>
 
                   <input
+                    ref={verificationInputRef}
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
                     autoComplete="off"
+                    aria-invalid={errorField === 'verification'}
                     value={verificationAnswer}
-                    onChange={(e) => setVerificationAnswer(e.target.value.replace(/[^\d-]/g, ''))}
+                    onChange={(e) => {
+                      setVerificationAnswer(e.target.value.replace(/[^\d-]/g, ''));
+                      if (errorField === 'verification') {
+                        setErrorField(null);
+                        setErrorMsg(null);
+                      }
+                    }}
                     placeholder="Ketik hasil angka"
                     aria-label="Jawaban verifikasi keamanan"
-                    className="flex-1 min-w-0 min-h-[46px] bg-surface-container-low border border-outline-variant rounded px-3.5 py-2 font-headline text-title-md text-on-surface placeholder:font-body placeholder:text-body-sm placeholder:text-outline focus:border-primary focus:bg-surface focus:outline-none tabular-nums"
+                    className={`flex-1 min-w-0 min-h-[46px] bg-surface-container-low border rounded px-3.5 py-2 font-headline text-title-md text-on-surface placeholder:font-body placeholder:text-body-sm placeholder:text-outline focus:bg-surface focus:outline-none tabular-nums transition-colors ${
+                      errorField === 'verification'
+                        ? 'border-2 border-error focus:border-error'
+                        : 'border-outline-variant focus:border-primary'
+                    }`}
                   />
                 </div>
 
-                <p className="font-body text-xs text-outline">
-                  Masukkan hasil penjumlahan/pengurangan di atas untuk memastikan pesanan dikirim
-                  oleh manusia, bukan bot.
-                </p>
+                {errorField === 'verification' ? (
+                  <p className="font-body text-xs text-error">
+                    Ketik hasil penjumlahan/pengurangan di atas untuk melanjutkan checkout.
+                  </p>
+                ) : (
+                  <p className="font-body text-xs text-outline">
+                    Masukkan hasil penjumlahan/pengurangan di atas untuk memastikan pesanan dikirim
+                    oleh manusia, bukan bot.
+                  </p>
+                )}
               </div>
 
               {/* Actions */}
@@ -987,27 +1228,42 @@ export function CheckoutWorkspace({
         </div>
       </section>
 
-      {/* Mobile Sticky Bottom Checkout Bar */}
+      {/* Mobile Sticky Bottom Checkout Bar (auto-hides when Ringkasan card is in view or keyboard open) */}
       {resolvedItems.length > 0 && (
-        <div className="animate-hero-up lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur-md border-t border-outline-variant px-4 py-3 shadow-sm">
+        <div
+          aria-hidden={summaryInView || mobileInputFocused ? true : undefined}
+          className={`lg:hidden fixed bottom-[calc(6.85rem+env(safe-area-inset-bottom))] md:bottom-0 inset-x-3 md:inset-x-0 z-30 bg-surface/95 backdrop-blur-md border md:border-x-0 md:border-b-0 border-outline-variant rounded-xl md:rounded-none px-4 py-2.5 md:py-3 shadow-md md:shadow-sm transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            summaryInView || mobileInputFocused
+              ? 'translate-y-[180%] opacity-0 pointer-events-none'
+              : 'translate-y-0 opacity-100'
+          }`}
+        >
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
             <div className="flex flex-col min-w-0">
-              <span className="font-label text-label-sm text-outline uppercase">
+              <span className="font-label text-[11px] sm:text-label-sm text-outline uppercase">
                 {totalQty} Layanan · Total
               </span>
-              <span className="font-headline text-title-lg text-primary tabular-nums truncate">
+              <span className="font-headline text-title-md sm:text-title-lg text-primary tabular-nums truncate">
                 {formatRupiah(totalAmount)}
               </span>
             </div>
-            <a
-              href="#ringkasan-whatsapp"
-              className="btn-motion shrink-0 min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-primary text-on-primary font-body text-label-lg px-4 py-2.5 rounded border border-primary"
+            <button
+              type="button"
+              disabled={submitting || cooldownSec > 0}
+              onClick={handleCheckoutWhatsApp}
+              className="btn-motion shrink-0 min-h-[42px] sm:min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-primary text-on-primary font-body text-label-lg px-4 py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
             >
               <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                 chat
               </span>
-              <span>Checkout WA</span>
-            </a>
+              <span>
+                {submitting
+                  ? 'Mengirim...'
+                  : cooldownSec > 0
+                    ? `Tunggu ${cooldownSec}d`
+                    : 'Checkout WA'}
+              </span>
+            </button>
           </div>
         </div>
       )}

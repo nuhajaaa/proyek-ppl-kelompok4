@@ -1,6 +1,5 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { CheckoutWorkspace } from '@/components/CheckoutWorkspace';
 import { getPublicServices, getSiteSettings } from '@/lib/data';
@@ -18,7 +17,6 @@ export default async function CheckoutPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <SiteHeader settings={settings} />
       <main className="flex-1">
         <Suspense
           fallback={

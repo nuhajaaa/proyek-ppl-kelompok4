@@ -32,7 +32,15 @@ interface ImpactBurst {
 function isRectVisible(rect: DOMRect, requireInViewport = false): boolean {
   if (rect.width <= 0 || rect.height <= 0) return false;
   if (!requireInViewport) return true;
-  return rect.top >= 68 && rect.bottom <= window.innerHeight - 16 && rect.left >= 0 && rect.right <= window.innerWidth;
+  const isMobile = window.matchMedia('(max-width: 767px)').matches;
+  const bottomSafe = isMobile ? 136 : 16;
+  const topSafe = isMobile ? 60 : 68;
+  return (
+    rect.top >= topSafe &&
+    rect.bottom <= window.innerHeight - bottomSafe &&
+    rect.left >= 0 &&
+    rect.right <= window.innerWidth
+  );
 }
 
 function resolveCartTarget(prefer: 'checkout-cart' | 'header'): {
@@ -211,7 +219,7 @@ function FlightParticle({
         ref={cardRef}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className="fixed top-0 left-0 pointer-events-none will-change-transform flex items-center gap-2.5 max-w-[230px] px-3 py-2 rounded-xl bg-surface/95 backdrop-blur-md border-2 border-primary shadow-[0_18px_38px_-10px_rgba(0,83,219,0.48),0_0_0_4px_rgba(0,83,219,0.12)]"
+        className="fixed top-0 left-0 pointer-events-none will-change-transform flex items-center gap-2 sm:gap-2.5 max-w-[190px] sm:max-w-[230px] px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-surface/95 backdrop-blur-md border-2 border-primary shadow-[0_18px_38px_-10px_rgba(0,83,219,0.48),0_0_0_4px_rgba(0,83,219,0.12)]"
       >
         {cleanImageUrl && !imgFailed ? (
           <img

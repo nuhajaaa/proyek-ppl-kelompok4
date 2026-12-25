@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { PricingCatalog } from '@/components/PricingCatalog';
 import { getPublicFaqs, getPublicServices, getSiteSettings } from '@/lib/data';
@@ -27,7 +26,6 @@ export default async function PaketHargaPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <SiteHeader settings={settings} />
       <main className="flex-1">
         <PricingCatalog
           discountHighlights={discountHighlights}

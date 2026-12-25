@@ -34,8 +34,8 @@ export function CaseStudiesGrid({
   const filtered = items.filter((item) => filter === 'all' || item.category_slug === filter);
 
   return (
-    <section className="py-12 md:py-section-lg bg-surface">
-      <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-gutter-xl">
+    <section className="py-9 md:py-section-lg bg-surface">
+      <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-6 md:gap-gutter-xl">
         <Reveal
           variant="fade-up"
           className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-gutter-lg"
@@ -52,7 +52,7 @@ export function CaseStudiesGrid({
           <div
             role="tablist"
             aria-label="Filter studi kasus"
-            className="w-full md:w-auto flex sm:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar pb-1"
+            className="w-full md:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2"
           >
             {CASE_TABS.map((tab) => {
               const selected = filter === tab.key;
@@ -63,7 +63,7 @@ export function CaseStudiesGrid({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setFilter(tab.key)}
-                  className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full font-body text-label-lg border transition-all duration-200 active:scale-95 ${selected
+                  className={`min-h-[42px] px-3 sm:px-4 py-2 rounded-full font-body text-xs sm:text-label-lg border transition-all duration-200 active:scale-95 text-center ${selected
                     ? 'bg-primary text-on-primary border-primary shadow-sm'
                     : 'bg-surface text-on-surface-variant border-outline-variant hover:border-primary hover:text-primary hover:-translate-y-0.5'
                     }`}
@@ -77,7 +77,7 @@ export function CaseStudiesGrid({
 
         <div
           key={filter}
-          className="tab-panel-enter grid grid-cols-1 lg:grid-cols-3 gap-5 md:gap-gutter-lg items-stretch"
+          className="tab-panel-enter grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-gutter-lg items-stretch"
         >
           {filtered.map((item, idx) => (
             <article
@@ -120,16 +120,16 @@ export function CaseStudiesGrid({
                     </div>
                   </div>
                 )}
-                <div className="p-5 md:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md">
+                <div className="p-4 md:p-gutter-lg flex flex-col gap-3.5 md:gap-gutter-md">
                   <header className="flex flex-col gap-1">
-                    <span className="font-label text-label-md text-primary uppercase">
+                    <span className="font-label text-xs md:text-label-md text-primary uppercase">
                       {item.category}
                     </span>
-                    <h3 className="font-headline text-title-lg text-on-surface group-hover:text-primary transition-colors">
+                    <h3 className="font-headline text-title-md md:text-title-lg text-on-surface group-hover:text-primary transition-colors">
                       {item.title}
                     </h3>
                   </header>
-                  <p className="font-body text-body-sm text-on-surface-variant">
+                  <p className="font-body text-body-sm text-on-surface-variant leading-relaxed">
                     {item.description}
                   </p>
                   {(item.metric_1_value || item.metric_2_value) && (
@@ -156,10 +156,10 @@ export function CaseStudiesGrid({
                   )}
                 </div>
               </div>
-              <footer className="px-5 md:px-gutter-lg pb-5 md:pb-gutter-lg">
+              <footer className="px-4 md:px-gutter-lg pb-4 md:pb-gutter-lg">
                 <a
                   href="#kontak"
-                  className="inline-flex items-center gap-gutter-xs py-1 font-body text-label-lg text-primary hover:underline"
+                  className="min-h-[42px] md:min-h-0 w-full md:w-auto justify-center md:justify-start px-3.5 md:px-0 py-2 md:py-1 rounded bg-surface md:bg-transparent border border-primary/35 md:border-0 inline-flex items-center gap-gutter-xs font-body text-label-lg text-primary hover:underline"
                 >
                   <span>{ctaLabel}</span>
                   <span

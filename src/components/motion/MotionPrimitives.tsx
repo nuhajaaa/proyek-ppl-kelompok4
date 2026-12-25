@@ -10,6 +10,16 @@ import {
 } from 'react';
 
 /* ========================================================================== */
+/* SHARED HELPER: Wait cleanly if initial 5s SplashScreen is still active     */
+/* Ensures above-the-fold reveals & counters play right as curtain lifts      */
+/* ========================================================================== */
+
+function isSplashActive(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.documentElement.dataset.splash === 'active';
+}
+
+/* ========================================================================== */
 /* 1. GLOBAL CURSOR SPOTLIGHT ENGINE (Zero extra visible DOM elements)        */
 /* Updates --mx / --my on any .studio-spotlight card across Web & Admin       */
 /* ========================================================================== */
@@ -58,7 +68,7 @@ export function StudioMotionEngine() {
 }
 
 /* ========================================================================== */
-/* 2. CINEMATIC SCROLL-REVEAL WRAPPER (Blur-to-Sharp & Clip-Path Curtain)     */
+/* 2. STRUCTURED GPU-ONLY SCROLL-REVEAL WRAPPER (Zero blur repaint jank)      */
 /* ========================================================================== */
 
 export type RevealVariant =
@@ -80,12 +90,12 @@ interface RevealProps {
 }
 
 const HIDDEN_TRANSFORM: Record<RevealVariant, string> = {
-  'fade-up': 'translate3d(0, 28px, 0)',
-  'fade-down': 'translate3d(0, -22px, 0)',
-  'fade-left': 'translate3d(32px, 0, 0)',
-  'fade-right': 'translate3d(-32px, 0, 0)',
-  'zoom-in': 'scale(0.94) translate3d(0, 16px, 0)',
-  curtain: 'scale(1.04) translate3d(0, 18px, 0)',
+  'fade-up': 'translate3d(0, 20px, 0)',
+  'fade-down': 'translate3d(0, -16px, 0)',
+  'fade-left': 'translate3d(24px, 0, 0)',
+  'fade-right': 'translate3d(-24px, 0, 0)',
+  'zoom-in': 'scale(0.96) translate3d(0, 12px, 0)',
+  curtain: 'scale(1.03) translate3d(0, 14px, 0)',
   fade: 'translate3d(0, 0, 0)',
 };
 
@@ -93,7 +103,7 @@ export function Reveal({
   children,
   variant = 'fade-up',
   delay = 0,
-  duration = 720,
+  duration = 620,
   className = '',
   once = true,
 }: RevealProps) {
@@ -113,47 +123,68 @@ export function Reveal({
       return;
     }
 
-    const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.96 && rect.bottom > 0) {
+    let pendingAboveFold = false;
+
+    const triggerReveal = () => {
+      if (isSplashActive()) {
+        pendingAboveFold = true;
+        return;
+      }
       setVisible(true);
-      if (once) return;
+    };
+
+    const onSplashReady = () => {
+      if (pendingAboveFold) {
+        pendingAboveFold = false;
+        setVisible(true);
+      }
+    };
+
+    window.addEventListener('anindita-splash-ready', onSplashReady);
+
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.95 && rect.bottom > 0) {
+      triggerReveal();
+      if (once) {
+        return () => window.removeEventListener('anindita-splash-ready', onSplashReady);
+      }
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setVisible(true);
+            triggerReveal();
             if (once) observer.unobserve(entry.target);
           } else if (!once) {
             setVisible(false);
           }
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -32px 0px' }
+      { threshold: 0.06, rootMargin: '0px 0px -28px 0px' }
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('anindita-splash-ready', onSplashReady);
+    };
   }, [once]);
 
   const isCurtain = variant === 'curtain';
   const style: CSSProperties = {
     opacity: visible ? 1 : 0,
     transform: visible ? 'translate3d(0, 0, 0) scale(1)' : HIDDEN_TRANSFORM[variant],
-    filter: visible ? 'blur(0px)' : isCurtain ? 'blur(2px)' : 'blur(6px)',
     clipPath: isCurtain
       ? visible
         ? 'inset(0% 0% 0% 0% round 12px)'
-        : 'inset(12% 0% 12% 0% round 12px)'
+        : 'inset(8% 0% 8% 0% round 12px)'
       : undefined,
-    transitionProperty: isCurtain
-      ? 'opacity, transform, filter, clip-path'
-      : 'opacity, transform, filter',
+    transitionProperty: isCurtain ? 'opacity, transform, clip-path' : 'opacity, transform',
     transitionDuration: `${duration}ms`,
-    transitionDelay: `${delay}ms`,
-    transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
-    willChange: visible ? 'auto' : 'opacity, transform, filter',
+    transitionDelay: `${Math.min(delay, 360)}ms`,
+    transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    willChange: visible ? 'auto' : 'opacity, transform',
   };
 
   return (
@@ -164,7 +195,7 @@ export function Reveal({
 }
 
 /* ========================================================================== */
-/* 3. REAL SCROLL-DRIVEN PARALLAX WRAPPER FOR EXISTING BACKGROUNDS            */
+/* 3. ZERO-RERENDER DAMPED GPU SCROLL PARALLAX (60/120fps silky scroll)       */
 /* ========================================================================== */
 
 interface ScrollParallaxProps {
@@ -175,14 +206,15 @@ interface ScrollParallaxProps {
 
 export function ScrollParallax({
   children,
-  speed = 0.14,
+  speed = 0.12,
   className = '',
 }: ScrollParallaxProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [offsetY, setOffsetY] = useState(0);
 
   useEffect(() => {
+    const el = ref.current;
     if (
+      !el ||
       typeof window === 'undefined' ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
@@ -190,27 +222,49 @@ export function ScrollParallax({
     }
 
     let rafId = 0;
+    let currentY = 0;
+    let targetY = 0;
 
-    const update = () => {
-      rafId = 0;
-      const el = ref.current;
-      if (!el) return;
+    const computeTarget = () => {
       const rect = el.getBoundingClientRect();
+      // Skip off-screen work to keep scroll butter-smooth
+      if (rect.bottom < -120 || rect.top > window.innerHeight + 120) {
+        return false;
+      }
       const centerDelta = rect.top + rect.height / 2 - window.innerHeight / 2;
-      const clamped = Math.max(-48, Math.min(48, centerDelta * speed));
-      setOffsetY(Number(clamped.toFixed(1)));
+      targetY = Math.max(-40, Math.min(40, centerDelta * speed));
+      return true;
     };
 
-    const onScroll = () => {
-      if (!rafId) rafId = requestAnimationFrame(update);
+    const tick = () => {
+      rafId = 0;
+      const diff = targetY - currentY;
+      if (Math.abs(diff) < 0.08) {
+        currentY = targetY;
+      } else {
+        currentY += diff * 0.18;
+        rafId = requestAnimationFrame(tick);
+      }
+      el.style.transform = `translate3d(0, ${currentY.toFixed(2)}px, 0) scale(1.07)`;
     };
 
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    const schedule = () => {
+      if (computeTarget() && !rafId) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    // Snap immediately on first paint
+    if (computeTarget()) {
+      currentY = targetY;
+      el.style.transform = `translate3d(0, ${currentY.toFixed(2)}px, 0) scale(1.07)`;
+    }
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [speed]);
@@ -220,7 +274,7 @@ export function ScrollParallax({
       ref={ref}
       className={className}
       style={{
-        transform: `translate3d(0, ${offsetY}px, 0) scale(1.08)`,
+        transform: 'translate3d(0, 0, 0) scale(1.07)',
         willChange: 'transform',
       }}
     >
@@ -230,7 +284,7 @@ export function ScrollParallax({
 }
 
 /* ========================================================================== */
-/* 4. AUTONOMOUS + INTERACTIVE 3D TILT SHOWCASE FRAME (ZERO OVERLAY BADGES)   */
+/* 4. LAYERED SNAP-FREE 3D TILT SHOWCASE FRAME (Calm float + smooth hover)    */
 /* ========================================================================== */
 
 interface ShowcaseFrameProps {
@@ -244,49 +298,64 @@ export function ShowcaseFrame({
   className = '',
   phaseDelayMs = 0,
 }: ShowcaseFrameProps) {
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, active: false });
+  const tiltRef = useRef<HTMLDivElement | null>(null);
+  const [hovering, setHovering] = useState(false);
 
   function handleMouseMove(e: MouseEvent<HTMLDivElement>) {
+    const node = tiltRef.current;
+    if (!node) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
     const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({
-      rx: Number((-y * 7).toFixed(2)),
-      ry: Number((x * 8).toFixed(2)),
-      active: true,
-    });
+    const rx = (-y * 5.2).toFixed(2);
+    const ry = (x * 6).toFixed(2);
+    node.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale3d(1.015, 1.015, 1)`;
+  }
+
+  function handleMouseEnter() {
+    setHovering(true);
   }
 
   function handleMouseLeave() {
-    setTilt({ rx: 0, ry: 0, active: false });
+    setHovering(false);
+    if (tiltRef.current) {
+      tiltRef.current.style.transform = 'rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+    }
   }
 
   return (
     <div
       onMouseMove={handleMouseMove}
+      onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      style={{ perspective: '1000px' }}
+      style={{ perspective: '1100px' }}
       className="relative group"
     >
+      {/* Outer layer handles calm ambient drift; inner layer handles smooth hover tilt (zero snap) */}
       <div
-        style={
-          tilt.active
-            ? {
-              transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) scale(1.018)`,
-              transition: 'transform 140ms ease-out, box-shadow 280ms ease-out',
-            }
-            : {
-              animationDelay: `${phaseDelayMs}ms`,
-            }
-        }
-        className={`media-frame media-auto-sheen rounded-md overflow-hidden border border-outline-variant bg-surface-container group-hover:border-primary/70 ${tilt.active ? 'shadow-xl' : 'animate-auto-tilt-3d'
-          } ${className}`}
+        style={{ animationDelay: `${phaseDelayMs}ms` }}
+        className="animate-auto-float-subtle"
       >
         <div
-          className="w-full h-full animate-auto-ken-burns-card"
-          style={{ animationDelay: `${phaseDelayMs}ms` }}
+          ref={tiltRef}
+          style={{
+            transition: hovering
+              ? 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1)'
+              : 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+            willChange: 'transform',
+          }}
+          className={`media-frame media-auto-sheen rounded-md overflow-hidden border border-outline-variant bg-surface-container group-hover:border-primary/70 ${
+            hovering
+              ? 'shadow-[0_24px_48px_-22px_rgba(0,83,219,0.34)]'
+              : 'shadow-[0_14px_30px_-20px_rgba(15,23,42,0.18)]'
+          } ${className}`}
         >
-          {children}
+          <div
+            className="w-full h-full animate-auto-ken-burns-card"
+            style={{ animationDelay: `${phaseDelayMs}ms` }}
+          >
+            {children}
+          </div>
         </div>
       </div>
     </div>
@@ -294,7 +363,7 @@ export function ShowcaseFrame({
 }
 
 /* ========================================================================== */
-/* 5. ANIMATED COUNTER FOR EXISTING METRICS, KPI & CURRENCY                   */
+/* 5. SPLASH-SYNCED SMOOTH COUNTER FOR METRICS, KPI & CURRENCY                */
 /* ========================================================================== */
 
 interface AnimatedCounterProps {
@@ -308,7 +377,7 @@ export function AnimatedCounter({
   value,
   currency = false,
   className = '',
-  duration = 950,
+  duration = 880,
 }: AnimatedCounterProps) {
   const ref = useRef<HTMLSpanElement | null>(null);
   const rawString = String(value);
@@ -370,16 +439,21 @@ export function AnimatedCounter({
 
     let rafId = 0;
     let started = false;
+    let pendingSplash = false;
 
     const runAnimation = () => {
       if (started) return;
+      if (isSplashActive()) {
+        pendingSplash = true;
+        return;
+      }
       started = true;
       const startTime = performance.now();
 
       const tick = (now: number) => {
         const elapsed = now - startTime;
         const progress = Math.min(1, elapsed / duration);
-        const eased = 1 - Math.pow(1 - progress, 4);
+        const eased = 1 - Math.pow(1 - progress, 3.5);
         const current = targetNum * eased;
         setDisplay(formatTarget(current, decimals, prefix, suffix));
         if (progress < 1) {
@@ -394,10 +468,22 @@ export function AnimatedCounter({
       rafId = requestAnimationFrame(tick);
     };
 
+    const onSplashReady = () => {
+      if (pendingSplash) {
+        pendingSplash = false;
+        runAnimation();
+      }
+    };
+
+    window.addEventListener('anindita-splash-ready', onSplashReady);
+
     const rect = el.getBoundingClientRect();
     if (rect.top < window.innerHeight && rect.bottom > 0) {
       runAnimation();
-      return () => cancelAnimationFrame(rafId);
+      return () => {
+        cancelAnimationFrame(rafId);
+        window.removeEventListener('anindita-splash-ready', onSplashReady);
+      };
     }
 
     const observer = new IntersectionObserver(
@@ -414,6 +500,7 @@ export function AnimatedCounter({
     return () => {
       observer.disconnect();
       cancelAnimationFrame(rafId);
+      window.removeEventListener('anindita-splash-ready', onSplashReady);
     };
   }, [value, rawString, currency, duration]);
 

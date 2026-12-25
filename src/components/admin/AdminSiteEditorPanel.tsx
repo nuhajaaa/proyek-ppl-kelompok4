@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { SafeImage } from '@/components/SafeImage';
+import { focusErrorTarget } from '@/lib/form-focus';
 import {
   computePortfolioMetrics,
   DEFAULT_SITE_SETTINGS,
@@ -119,6 +120,9 @@ export function AdminSiteEditorPanel({
   const [faqQuestion, setFaqQuestion] = useState('');
   const [faqAnswer, setFaqAnswer] = useState('');
   const [faqBusy, setFaqBusy] = useState(false);
+  const [faqErrorField, setFaqErrorField] = useState<'question' | 'answer' | null>(null);
+  const faqQuestionRef = useRef<HTMLInputElement | null>(null);
+  const faqAnswerRef = useRef<HTMLTextAreaElement | null>(null);
 
   const completedOrdersCount = orders.filter((o) => o.workflow_stage === 'Selesai').length;
   const realPortfolioMetrics = computePortfolioMetrics(completedOrdersCount, testimonials, [
@@ -150,11 +154,23 @@ export function AdminSiteEditorPanel({
   }
 
   async function handleSaveFaq() {
-    if (faqQuestion.trim().length < 5 || faqAnswer.trim().length < 5) {
+    setFaqErrorField(null);
+    if (faqQuestion.trim().length < 5) {
+      setFaqErrorField('question');
       setFeedback({
         type: 'error',
-        text: 'Pertanyaan dan jawaban FAQ masing-masing minimal 5 karakter.',
+        text: 'Pertanyaan FAQ minimal 5 karakter.',
       });
+      requestAnimationFrame(() => focusErrorTarget(faqQuestionRef.current));
+      return;
+    }
+    if (faqAnswer.trim().length < 5) {
+      setFaqErrorField('answer');
+      setFeedback({
+        type: 'error',
+        text: 'Jawaban FAQ minimal 5 karakter.',
+      });
+      requestAnimationFrame(() => focusErrorTarget(faqAnswerRef.current));
       return;
     }
     setFaqBusy(true);
@@ -1405,18 +1421,36 @@ export function AdminSiteEditorPanel({
                     {editingFaqId ? 'Edit Pertanyaan FAQ' : 'Tambah FAQ Baru'}
                   </span>
                   <input
+                    ref={faqQuestionRef}
                     type="text"
+                    aria-invalid={faqErrorField === 'question'}
                     value={faqQuestion}
-                    onChange={(e) => setFaqQuestion(e.target.value)}
+                    onChange={(e) => {
+                      setFaqQuestion(e.target.value);
+                      if (faqErrorField === 'question') setFaqErrorField(null);
+                    }}
                     placeholder="Tulis pertanyaan yang sering ditanyakan klien..."
-                    className="px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm"
+                    className={`px-3 py-2 bg-surface border rounded font-body text-body-sm ${
+                      faqErrorField === 'question'
+                        ? 'border-2 border-error ring-4 ring-error/15'
+                        : 'border-outline-variant'
+                    }`}
                   />
                   <textarea
+                    ref={faqAnswerRef}
                     rows={3}
+                    aria-invalid={faqErrorField === 'answer'}
                     value={faqAnswer}
-                    onChange={(e) => setFaqAnswer(e.target.value)}
+                    onChange={(e) => {
+                      setFaqAnswer(e.target.value);
+                      if (faqErrorField === 'answer') setFaqErrorField(null);
+                    }}
                     placeholder="Tulis jawaban lengkapnya..."
-                    className="px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm"
+                    className={`px-3 py-2 bg-surface border rounded font-body text-body-sm ${
+                      faqErrorField === 'answer'
+                        ? 'border-2 border-error ring-4 ring-error/15'
+                        : 'border-outline-variant'
+                    }`}
                   />
                   <div className="flex flex-wrap items-center gap-2">
                     <button

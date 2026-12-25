@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { focusErrorTarget } from '@/lib/form-focus';
 import type { SiteSettings } from '@/types/studio';
 
 interface AdminLoginFormProps {
@@ -17,10 +18,29 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<'email' | 'password' | null>(null);
+  const emailRef = useRef<HTMLInputElement | null>(null);
+  const passwordRef = useRef<HTMLInputElement | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setErrorField(null);
+
+    if (!email.trim()) {
+      setErrorField('email');
+      setError('Email admin wajib diisi.');
+      requestAnimationFrame(() => focusErrorTarget(emailRef.current));
+      return;
+    }
+
+    if (!password) {
+      setErrorField('password');
+      setError('Kata sandi wajib diisi.');
+      requestAnimationFrame(() => focusErrorTarget(passwordRef.current));
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -36,7 +56,9 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
 
       const json = await res.json();
       if (!res.ok) {
+        setErrorField('password');
         setError(json.error || 'Email atau kata sandi tidak sesuai. Silakan periksa kembali.');
+        requestAnimationFrame(() => focusErrorTarget(passwordRef.current));
         return;
       }
 
@@ -68,7 +90,7 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-md">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-gutter-md">
           {error && (
             <div
               role="alert"
@@ -81,26 +103,50 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
           <label className="animate-hero-up delay-150 flex flex-col gap-gutter-xs">
             <span className="font-label text-label-md text-outline uppercase">Email Admin</span>
             <input
+              ref={emailRef}
               type="email"
               required
+              aria-invalid={errorField === 'email'}
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errorField === 'email') {
+                  setErrorField(null);
+                  setError(null);
+                }
+              }}
               placeholder="admin@anindita.studio"
-              className="w-full px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors duration-200"
+              className={`w-full px-gutter-md py-2.5 bg-surface-container-low border rounded font-body text-body-md text-on-surface focus:ring-1 focus:outline-none transition-colors duration-200 ${
+                errorField === 'email'
+                  ? 'border-2 border-error focus:border-error focus:ring-error'
+                  : 'border-outline-variant focus:border-primary focus:ring-primary'
+              }`}
             />
           </label>
 
           <label className="animate-hero-up delay-225 flex flex-col gap-gutter-xs">
             <span className="font-label text-label-md text-outline uppercase">Kata Sandi</span>
             <input
+              ref={passwordRef}
               type="password"
               required
+              aria-invalid={errorField === 'password'}
               autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (errorField === 'password') {
+                  setErrorField(null);
+                  setError(null);
+                }
+              }}
               placeholder="Masukkan kata sandi"
-              className="w-full px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors duration-200"
+              className={`w-full px-gutter-md py-2.5 bg-surface-container-low border rounded font-body text-body-md text-on-surface focus:ring-1 focus:outline-none transition-colors duration-200 ${
+                errorField === 'password'
+                  ? 'border-2 border-error focus:border-error focus:ring-error'
+                  : 'border-outline-variant focus:border-primary focus:ring-primary'
+              }`}
             />
           </label>
 

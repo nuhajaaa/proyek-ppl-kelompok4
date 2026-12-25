@@ -132,6 +132,10 @@ export function DiscountHighlightCarousel({
           onBlurCapture={() => setPaused(false)}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
+          onTouchCancel={() => {
+            touchStartX.current = null;
+            setPaused(false);
+          }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowLeft') goPrev();
             if (e.key === 'ArrowRight') goNext();
@@ -156,7 +160,7 @@ export function DiscountHighlightCarousel({
           {/* 3D Perspective Card Stage */}
           <div
             style={{ perspective: '1300px' }}
-            className="relative w-full max-w-[920px] h-[455px] sm:h-[490px] md:h-[515px] flex items-center justify-center"
+            className="relative w-full max-w-[920px] h-[475px] sm:h-[505px] md:h-[525px] flex items-center justify-center"
           >
             {items.map((item, idx) => {
               const pos = getRelativePosition(idx);
@@ -189,27 +193,27 @@ export function DiscountHighlightCarousel({
                       setActiveIndex(idx);
                     }
                   }}
-                  className={`absolute top-1/2 -translate-y-1/2 w-[78vw] max-w-[310px] sm:w-[330px] sm:max-w-[330px] md:w-[360px] md:max-w-[360px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${positionClasses}`}
+                  className={`absolute top-1/2 -translate-y-1/2 w-[78vw] max-w-[310px] sm:w-[330px] sm:max-w-[330px] md:w-[360px] md:max-w-[360px] transition-[transform,opacity] duration-[620ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${positionClasses}`}
                 >
                   <article
                     style={{
                       transform: isLeft
-                        ? 'rotateY(10deg)'
+                        ? 'rotateY(9deg)'
                         : isRight
-                          ? 'rotateY(-10deg)'
-                          : undefined,
-                      transition: 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 500ms ease',
+                          ? 'rotateY(-9deg)'
+                          : 'rotateY(0deg)',
+                      transition: 'transform 620ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1), border-color 260ms ease-out',
                     }}
-                    className={`studio-spotlight overflow-hidden rounded-xl bg-surface flex flex-col transition-all duration-500 ${
+                    className={`studio-spotlight overflow-hidden rounded-xl bg-surface flex flex-col ${
                       isCenter
-                        ? 'border-2 border-primary shadow-[0_26px_54px_-18px_rgba(0,83,219,0.32)] animate-auto-float-subtle'
-                        : 'border border-outline-variant shadow-[0_14px_34px_-16px_rgba(15,23,42,0.16)] hover:border-primary/60'
+                        ? 'border-2 border-primary shadow-[0_24px_50px_-18px_rgba(0,83,219,0.28)]'
+                        : 'border border-outline-variant shadow-[0_12px_28px_-16px_rgba(15,23,42,0.14)] hover:border-primary/60'
                     }`}
                   >
                     {/* Clean Showcase Image (No badges overlaid on top of image) */}
                     <div
                       className={`media-frame w-full bg-surface-container-high overflow-hidden ${
-                        isCenter ? 'media-auto-sheen aspect-[4/3]' : 'aspect-[4/3]'
+                        isCenter ? 'media-auto-sheen aspect-[16/10] sm:aspect-[4/3]' : 'aspect-[16/10] sm:aspect-[4/3]'
                       }`}
                     >
                       <div
@@ -227,13 +231,13 @@ export function DiscountHighlightCarousel({
                     {/* Card Details — Center expands full promo info & CTA, Sides stay clean Title-only like reference */}
                     <div
                       className={`text-center flex flex-col items-center transition-all duration-500 ${
-                        isCenter ? 'px-5 sm:px-6 pt-5 pb-6 gap-2' : 'px-4 py-4'
+                        isCenter ? 'px-4 sm:px-6 pt-3.5 sm:pt-5 pb-4 sm:pb-6 gap-1.5 sm:gap-2' : 'px-3.5 sm:px-4 py-3.5 sm:py-4'
                       }`}
                     >
                       <h3
                         className={`font-headline text-on-surface leading-snug ${
                           isCenter
-                            ? 'text-title-lg sm:text-headline-md'
+                            ? 'text-title-md sm:text-headline-md line-clamp-2'
                             : 'text-title-md sm:text-title-lg line-clamp-1'
                         }`}
                       >
