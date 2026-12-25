@@ -100,6 +100,7 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
         {/* Brand Mark */}
         <Link
           href="/"
+          prefetch={false}
           className="inline-flex items-center min-w-0 shrink rounded transition-transform duration-200 hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <img
@@ -116,6 +117,7 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
               aria-current={item.active ? 'page' : undefined}
               className={`nav-link-motion inline-flex items-center gap-1.5 font-body text-label-lg transition-colors duration-state-change ease-state-change ${
                 item.active ? 'text-primary' : 'text-on-surface-variant hover:text-primary'
@@ -139,6 +141,7 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
           {settings.sections.checkout_wa && (
             <Link
               href="/checkout"
+              prefetch={false}
               aria-label="Keranjang Checkout"
               className="md:hidden relative inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary hover:text-primary transition-all duration-200 active:scale-95"
             >
@@ -190,6 +193,7 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 onClick={() => setMobileOpen(false)}
                 style={{ animationDelay: `${idx * 45}ms` }}
                 className={`animate-hero-up min-h-[44px] px-3 rounded font-body text-title-md flex items-center justify-between transition-colors ${

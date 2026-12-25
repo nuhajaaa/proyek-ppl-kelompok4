@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { requireAdmin } from '@/lib/supabase/server';
 import {
   getSiteSettings,
+  mapFaqRow,
   mapInquiryRow,
   mapOrderRow,
   mapPortfolioRow,
@@ -29,7 +30,7 @@ export default async function AdminPage() {
     return <AdminAccessDenied />;
   }
 
-  const [ordersRes, inquiriesRes, servicesRes, portfolioRes, testimonialsRes, settings] =
+  const [ordersRes, inquiriesRes, servicesRes, portfolioRes, testimonialsRes, faqsRes, settings] =
     await Promise.all([
       guard.supabase.from('orders').select('*').order('created_at', { ascending: false }),
       guard.supabase.from('inquiries').select('*').order('created_at', { ascending: false }),
@@ -44,6 +45,11 @@ export default async function AdminPage() {
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: false }),
       guard.supabase.from('testimonials').select('*').order('sort_order', { ascending: true }),
+      guard.supabase
+        .from('faqs')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true }),
       getSiteSettings(),
     ]);
 
@@ -55,6 +61,7 @@ export default async function AdminPage() {
       initialServices={(servicesRes.data ?? []).map(mapServiceRow)}
       initialPortfolio={(portfolioRes.data ?? []).map(mapPortfolioRow)}
       initialTestimonials={(testimonialsRes.data ?? []).map(mapTestimonialRow)}
+      initialFaqs={(faqsRes.data ?? []).map(mapFaqRow)}
       initialSettings={settings}
     />
   );

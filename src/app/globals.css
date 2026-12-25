@@ -58,8 +58,8 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
-    filter: blur(0);
+    transform: none;
+    filter: none;
   }
 }
 
@@ -283,6 +283,135 @@
   }
 }
 
+@keyframes anindita-carousel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes anindita-splash-letter-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 44px, 0) rotateX(52deg) scale(0.82);
+    filter: blur(9px);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0) rotateX(-5deg) scale(1.02);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateX(0deg) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes anindita-splash-wordmark-glow {
+  0% {
+    filter: drop-shadow(0 0 0 rgba(0, 83, 219, 0));
+  }
+  45% {
+    filter: drop-shadow(0 18px 34px rgba(0, 83, 219, 0.28));
+  }
+  100% {
+    filter: drop-shadow(0 10px 24px rgba(0, 83, 219, 0.14));
+  }
+}
+
+@keyframes anindita-splash-sheen-pass {
+  0% {
+    opacity: 0;
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+  }
+  16% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(220%, 0, 0) skewX(-18deg);
+  }
+}
+
+@keyframes anindita-splash-orb-a {
+  0%,
+  100% {
+    transform: translate3d(-8%, -6%, 0) scale(0.95);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(6%, 5%, 0) scale(1.08);
+    opacity: 0.85;
+  }
+}
+
+@keyframes anindita-splash-orb-b {
+  0%,
+  100% {
+    transform: translate3d(8%, 6%, 0) scale(1.04);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(-6%, -5%, 0) scale(0.92);
+    opacity: 0.78;
+  }
+}
+
+@keyframes anindita-splash-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  35% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.48);
+  }
+}
+
+@keyframes anindita-splash-beam {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes anindita-splash-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes anindita-splash-tagline {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.54em;
+    transform: translate3d(0, 12px, 0);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0.28em;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+}
+
 @keyframes anindita-star-twinkle {
   0%,
   100% {
@@ -329,7 +458,7 @@
 @layer components {
   /* Page & Tab Choreography */
   .animate-page-enter {
-    animation: anindita-page-enter 520ms var(--ease-expo) both;
+    animation: anindita-page-enter 520ms var(--ease-expo) backwards;
   }
 
   .animate-title-reveal {
@@ -484,6 +613,124 @@
 
   .marquee-viewport:hover .marquee-track {
     animation-play-state: paused;
+  }
+
+  /* Pure Automatic Infinite Testimonials Glide (Zero Buttons) */
+  .testimonials-marquee-viewport {
+    position: relative;
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .testimonials-marquee-viewport {
+      mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+    }
+  }
+
+  .testimonials-marquee-track {
+    display: flex;
+    align-items: stretch;
+    width: max-content;
+    animation: anindita-marquee var(--testimonials-duration, 32s) linear infinite;
+    will-change: transform;
+  }
+
+  .testimonials-marquee-viewport:hover .testimonials-marquee-track {
+    animation-play-state: paused;
+  }
+
+  /* ======================================================================== */
+  /* CINEMATIC ANINDITA LOGO SPLASH SCREEN                                    */
+  /* ======================================================================== */
+
+  .splash-backdrop {
+    background-color: #ffffff;
+    opacity: 1;
+    transition: transform 720ms cubic-bezier(0.76, 0, 0.24, 1);
+    will-change: transform;
+  }
+
+  .splash-backdrop-exit {
+    transform: translate3d(0, -104%, 0);
+    pointer-events: none;
+  }
+
+  .splash-orb-a {
+    animation: anindita-splash-orb-a 5.5s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .splash-orb-b {
+    animation: anindita-splash-orb-b 6.2s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .splash-ring {
+    animation: anindita-splash-ring 1.6s cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+    will-change: transform, opacity;
+  }
+
+  .splash-stage-exit {
+    transform: scale(1.06) translate3d(0, -12px, 0);
+    opacity: 0;
+    filter: blur(8px);
+    transition:
+      transform 460ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 380ms ease-out,
+      filter 420ms ease-out;
+  }
+
+  .splash-letter {
+    opacity: 0;
+    animation-name: anindita-splash-letter-rise;
+    animation-duration: 740ms;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: both;
+    will-change: transform, opacity, filter;
+  }
+
+  .splash-wordmark-glow {
+    animation: anindita-splash-wordmark-glow 1.15s ease-out 0.75s both;
+  }
+
+  .splash-logo-sheen {
+    mask-image: url('/images/anindita-splash-logo.png');
+    -webkit-mask-image: url('/images/anindita-splash-logo.png');
+    mask-size: 100% 100%;
+    -webkit-mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+    -webkit-mask-repeat: no-repeat;
+    mask-position: center;
+    -webkit-mask-position: center;
+  }
+
+  .splash-logo-sheen-bar {
+    background: linear-gradient(
+      108deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0) 28%,
+      rgba(255, 255, 255, 0.92) 48%,
+      rgba(147, 197, 253, 0.85) 56%,
+      rgba(255, 255, 255, 0) 76%,
+      transparent 100%
+    );
+    animation: anindita-splash-sheen-pass 2.15s cubic-bezier(0.22, 1, 0.36, 1) 0.92s infinite;
+    will-change: transform, opacity;
+  }
+
+  .splash-beam {
+    animation: anindita-splash-beam 700ms cubic-bezier(0.16, 1, 0.3, 1) 350ms both;
+    transform-origin: center;
+  }
+
+  .splash-progress-fill {
+    animation: anindita-splash-progress 5000ms linear both;
+    transform-origin: left center;
+  }
+
+  .splash-tagline {
+    animation: anindita-splash-tagline 850ms cubic-bezier(0.16, 1, 0.3, 1) 740ms both;
   }
 
   /* Interactive Cursor Specular Spotlight (Pure CSS Overlay, Zero Extra Elements) */
@@ -722,6 +969,29 @@
     scrollbar-width: none;
   }
 
+  .studio-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  .studio-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .studio-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .studio-scroll::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 9999px;
+  }
+
+  .studio-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+  }
+
   .delay-75 {
     animation-delay: 75ms;
   }
@@ -778,7 +1048,8 @@
     background-image: none !important;
   }
 
-  .marquee-track {
+  .marquee-track,
+  .testimonials-marquee-track {
     animation: none !important;
   }
 }

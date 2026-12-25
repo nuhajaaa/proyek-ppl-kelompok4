@@ -34,13 +34,14 @@ export default async function PaketHargaPage() {
           bundlingPackages={bundlingPackages}
           satuanServices={satuanServices}
           faqs={faqs}
-          title={settings.pages_copy.pricing_title}
-          subtitle={settings.pages_copy.pricing_subtitle}
+          fallbackMedia={settings.media}
+          heroBg={settings.media.pricing_hero_bg}
+          pagesCopy={settings.pages_copy}
         />
       </main>
       <SiteFooter
         settings={settings}
-        subtitle="Ceritakan paket atau layanan yang Anda butuhkan. Tim ANINDITA siap membantu mewujudkan visual brand yang cerah dan berkarakter."
+        subtitle={settings.pages_copy.pricing_footer_subtitle}
       />
     </div>
   );

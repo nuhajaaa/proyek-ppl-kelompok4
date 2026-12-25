@@ -18,6 +18,7 @@ export function buildWhatsAppOrderMessage(params: {
   items: OrderCartItem[];
   totalAmount: number;
   dpAmount: number;
+  dpPercent?: number;
   customerName: string;
   driveLink: string;
   customerPhone: string;
@@ -27,6 +28,11 @@ export function buildWhatsAppOrderMessage(params: {
   const lines = params.items.map(
     (entry) => `- ${entry.qty}x ${entry.name} (${formatRupiah(entry.price * entry.qty)})`
   );
+
+  const dpPct =
+    typeof params.dpPercent === 'number' && Number.isFinite(params.dpPercent)
+      ? Math.max(0, Math.min(100, Math.round(params.dpPercent)))
+      : 50;
 
   const header = params.orderCode
     ? `Halo Admin ANINDITA Creative Studio,\nKode Pesanan: ${params.orderCode}\n\n`
@@ -38,7 +44,7 @@ export function buildWhatsAppOrderMessage(params: {
     (lines.length > 0 ? lines.join('\n') : '- (Belum ada layanan dipilih)') +
     '\n\n' +
     `Total Estimasi: ${formatRupiah(params.totalAmount)}\n` +
-    `Estimasi DP 50%: ${formatRupiah(params.dpAmount)}\n\n` +
+    `Estimasi DP ${dpPct}%: ${formatRupiah(params.dpAmount)}\n\n` +
     `Nama: ${params.customerName || '-'}\n` +
     `Link File Google Drive: ${params.driveLink || '-'}\n` +
     `No. WhatsApp: ${params.customerPhone || '-'}\n` +

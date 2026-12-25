@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
+import { SplashScreen } from '@/components/SplashScreen';
 import { getSiteSettings } from '@/lib/data';
 import { buildThemeCssVars } from '@/types/studio';
 import './globals.css';
@@ -33,6 +34,7 @@ export default async function RootLayout({
   return (
     <html lang="id" className="scroll-smooth" style={cssVars}>
       <head>
+        <link rel="preload" as="image" href="/images/anindita-splash-logo.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -45,6 +47,7 @@ export default async function RootLayout({
         />
       </head>
       <body className="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+        <SplashScreen />
         {children}
       </body>
     </html>

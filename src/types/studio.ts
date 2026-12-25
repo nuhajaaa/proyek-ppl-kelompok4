@@ -25,6 +25,38 @@ export interface ImpactMetric {
   label: string;
 }
 
+export function computePortfolioMetrics(
+  portfolio: Pick<PortfolioItem, 'is_published'>[],
+  testimonials: Pick<TestimonialItem, 'is_published' | 'rating'>[],
+  labels?: [string, string, string]
+): ImpactMetric[] {
+  const publishedPortfolioCount = portfolio.filter((item) => item.is_published).length;
+  const publishedTestimonials = testimonials.filter((item) => item.is_published);
+  const ratedTestimonials = publishedTestimonials.filter(
+    (item) => Number.isFinite(item.rating) && item.rating > 0 && item.rating <= 5
+  );
+
+  const avgRating =
+    ratedTestimonials.length > 0
+      ? ratedTestimonials.reduce((sum, item) => sum + item.rating, 0) / ratedTestimonials.length
+      : null;
+
+  return [
+    {
+      value: String(publishedPortfolioCount),
+      label: labels?.[0]?.trim() || 'Proyek Visual Selesai',
+    },
+    {
+      value: avgRating !== null ? `${avgRating.toFixed(1)} / 5` : '—',
+      label: labels?.[1]?.trim() || 'Rating Kepuasan Klien',
+    },
+    {
+      value: String(publishedTestimonials.length),
+      label: labels?.[2]?.trim() || 'Testimoni Klien',
+    },
+  ];
+}
+
 export interface SiteMediaConfig {
   hero_bg: string;
   edit_video_img: string;
@@ -32,6 +64,9 @@ export interface SiteMediaConfig {
   produksi_img: string;
   banner_img: string;
   tentang_img: string;
+  pricing_hero_bg: string;
+  portfolio_hero_bg: string;
+  checkout_hero_bg: string;
 }
 
 export interface HomeSectionTextBlock {
@@ -71,12 +106,55 @@ export interface HomeSectionsContent {
 }
 
 export interface PagesCopyConfig {
+  // Tab Paket & Harga
   pricing_title: string;
   pricing_subtitle: string;
+  pricing_discount_title: string;
+  pricing_discount_subtitle: string;
+  pricing_discount_cta: string;
+  pricing_bundling_title: string;
+  pricing_bundling_subtitle: string;
+  pricing_satuan_eyebrow: string;
+  pricing_satuan_title: string;
+  pricing_satuan_subtitle: string;
+  pricing_satuan_cta: string;
+  pricing_faq_title: string;
+  pricing_faq_subtitle: string;
+  pricing_footer_subtitle: string;
+
+  // Tab Portofolio
   portfolio_title: string;
   portfolio_subtitle: string;
+  portfolio_metric_1_label: string;
+  portfolio_metric_2_label: string;
+  portfolio_metric_3_label: string;
+  portfolio_cases_eyebrow: string;
+  portfolio_cases_title: string;
+  portfolio_cases_cta: string;
+  portfolio_testimonials_eyebrow: string;
+  portfolio_testimonials_title: string;
+  portfolio_footer_subtitle: string;
+
+  // Tab Checkout
   checkout_title: string;
   checkout_subtitle: string;
+  checkout_back_label: string;
+  checkout_catalog_title: string;
+  checkout_catalog_subtitle: string;
+  checkout_cart_title: string;
+  checkout_empty_title: string;
+  checkout_empty_subtitle: string;
+  checkout_form_title: string;
+  checkout_form_subtitle: string;
+  checkout_deadline_options: string[];
+  checkout_notes_placeholder: string;
+  checkout_summary_eyebrow: string;
+  checkout_summary_title: string;
+  checkout_dp_percent: number;
+  checkout_wa_preview_title: string;
+  checkout_submit_label: string;
+  checkout_copy_label: string;
+  checkout_footer_subtitle: string;
 }
 
 export interface SiteSettings {
@@ -160,6 +238,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
       'https://lh3.googleusercontent.com/aida/ALJJyrA_3TFNZbA5gupNlgypgEt1gcz6Tp78o_qUR2ArPOEUzQopmm-0Ms_6pTQn6M_qSyokqVZDa9xqwOkhwMG8BvrmtyK3gAqjkDhGkokF8QOhAh6UjG1YsfEoSOSkUrvIf6PSqB0J2K8trWY7q403pzPMfC39O-GaXcOlVzIEkavvcd50k9sI_6R9ZXgF4Nufozgq90KN8O7XoiL0DzRmCdPpF1On2VqFu0SXlRMh_COjkI8iRh5hAKDST_r364Rr2DDfOA',
     tentang_img:
       'https://lh3.googleusercontent.com/aida/ALJJyrBMd-JSOcNflPk7rPW85b0gM5AIlQPnth0E96Xt4WOlPxLDjVNbPQT4DvZKfRif6t7iEjzP140A_DfD6jHd_4IW3Qb1F3Ng8sihyA3vBJUjRLcZMrFaTYmqhCFbb9PshqVljiymrBuNbxGktJ3UxYqqo8W6brtJSDJ7Q7IRWrqvCqm57-24ogqyAwKbsIDOC0eYrMsFPjZaFkrvOqITlS7GqcAu44BaRcdt-hfr9625P-uVLxydbzpUIl1g1Q',
+    pricing_hero_bg:
+      'https://xcnhaxqlfxvmtbirmxvj.supabase.co/storage/v1/object/public/media/website/1797766164253-03g3d3.jpeg',
+    portfolio_hero_bg:
+      'https://xcnhaxqlfxvmtbirmxvj.supabase.co/storage/v1/object/public/media/website/1797765137741-g8j7x4.jpeg',
+    checkout_hero_bg:
+      'https://xcnhaxqlfxvmtbirmxvj.supabase.co/storage/v1/object/public/media/website/1797765421938-q4ca0q.jpeg',
   },
   home_sections: {
     header_cta_label: 'Hubungi Kami',
@@ -220,12 +304,65 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     pricing_title: 'Pilih Paket Kreatif yang Tepat untuk Brand Anda',
     pricing_subtitle:
       'Harga transparan tanpa biaya tersembunyi. Pilih paket bundling hemat atau layanan satuan mulai dari edit video, edit feed, fotografi, videografi, hingga animasi 3D.',
+    pricing_discount_title: 'Highlight Harga Sedang Diskon',
+    pricing_discount_subtitle:
+      'Ambil penawaran hemat pilihan untuk mempercepat produksi konten visual brand Anda.',
+    pricing_discount_cta: 'Ambil Harga Promo',
+    pricing_bundling_title: 'Paket Bundling Favorit',
+    pricing_bundling_subtitle:
+      'Dirancang untuk konten rutin mingguan maupun kampanye peluncuran produk baru.',
+    pricing_satuan_eyebrow: 'Tarif Satuan',
+    pricing_satuan_title: 'Rincian Layanan Per Jasa',
+    pricing_satuan_subtitle:
+      'Butuh satu layanan spesifik? Pilih jasa satuan berikut sesuai kebutuhan proyek Anda.',
+    pricing_satuan_cta: 'Pesan',
+    pricing_faq_title: 'Pertanyaan yang Sering Diajukan',
+    pricing_faq_subtitle:
+      'Informasi singkat seputar alur pengerjaan, revisi, dan pengiriman file akhir.',
+    pricing_footer_subtitle:
+      'Ceritakan paket atau layanan yang Anda butuhkan. Tim ANINDITA siap membantu mewujudkan visual brand yang cerah dan berkarakter.',
+
     portfolio_title: 'Cerita Nyata dari Brand yang Bertumbuh Bersama ANINDITA',
     portfolio_subtitle:
       'Lihat bagaimana edit video, penataan feed, fotografi, videografi, dan animasi 3D kami membantu klien tampil lebih menonjol di setiap platform.',
+    portfolio_metric_1_label: 'Proyek Visual Selesai',
+    portfolio_metric_2_label: 'Rating Kepuasan Klien',
+    portfolio_metric_3_label: 'Testimoni Klien',
+    portfolio_cases_eyebrow: 'Studi Kasus Pilihan',
+    portfolio_cases_title: 'Hasil Terukur di Setiap Karya',
+    portfolio_cases_cta: 'Buat Proyek Serupa',
+    portfolio_testimonials_eyebrow: 'Kata Klien Kami',
+    portfolio_testimonials_title: 'Dipercaya Kreator & Brand Berkembang',
+    portfolio_footer_subtitle:
+      'Ingin brand Anda jadi studi kasus sukses berikutnya? Ceritakan kebutuhan video, feed, foto, atau animasi 3D Anda kepada tim ANINDITA.',
+
     checkout_title: 'Keranjang Layanan & Pesan via WhatsApp',
     checkout_subtitle:
       'Pilih paket atau layanan satuan ke dalam keranjang, isi detail singkat proyek Anda, lalu simpan pesanan otomatis ke sistem & kirim langsung ke WhatsApp admin ANINDITA.',
+    checkout_back_label: 'Kembali ke Paket & Harga',
+    checkout_catalog_title: 'Tambah Layanan ke Keranjang',
+    checkout_catalog_subtitle:
+      'Klik tombol tambah untuk memasukkan layanan kreatif ke pesanan Anda.',
+    checkout_cart_title: 'Keranjang Pesanan Anda',
+    checkout_empty_title: 'Keranjang Anda masih kosong.',
+    checkout_empty_subtitle: 'Pilih layanan di atas untuk mulai membuat pesanan WhatsApp.',
+    checkout_form_title: 'Detail Pemesan & Brief',
+    checkout_form_subtitle:
+      'Data di bawah otomatis mengisi template chat WhatsApp dan tercatat di dashboard admin ANINDITA.',
+    checkout_deadline_options: [
+      'Normal (5–7 Hari Kerja)',
+      'Ekspres (2–3 Hari Kerja)',
+      'Jadwal Fleksibel',
+    ],
+    checkout_notes_placeholder:
+      'Tulis nuansa warna, referensi video, atau detail logo 3D yang diinginkan...',
+    checkout_summary_eyebrow: 'Ringkasan Pesanan',
+    checkout_summary_title: 'Total Estimasi',
+    checkout_dp_percent: 50,
+    checkout_wa_preview_title: 'Pratinjau Template Chat WhatsApp',
+    checkout_submit_label: 'Kirim Pesanan ke WhatsApp',
+    checkout_copy_label: 'Salin Template Chat',
+    checkout_footer_subtitle: '',
   },
 };
 
@@ -372,6 +509,21 @@ export function mergeSiteSettings(raw: unknown): SiteSettings {
     media: {
       ...DEFAULT_SITE_SETTINGS.media,
       ...(obj.media ?? {}),
+      pricing_hero_bg:
+        obj.media?.pricing_hero_bg ||
+        obj.media?.banner_img ||
+        obj.media?.hero_bg ||
+        DEFAULT_SITE_SETTINGS.media.pricing_hero_bg,
+      portfolio_hero_bg:
+        obj.media?.portfolio_hero_bg ||
+        obj.media?.animasi_3d_img ||
+        obj.media?.hero_bg ||
+        DEFAULT_SITE_SETTINGS.media.portfolio_hero_bg,
+      checkout_hero_bg:
+        obj.media?.checkout_hero_bg ||
+        obj.media?.produksi_img ||
+        obj.media?.hero_bg ||
+        DEFAULT_SITE_SETTINGS.media.checkout_hero_bg,
     },
     home_sections: {
       header_cta_label:
@@ -414,6 +566,16 @@ export function mergeSiteSettings(raw: unknown): SiteSettings {
     pages_copy: {
       ...DEFAULT_SITE_SETTINGS.pages_copy,
       ...(obj.pages_copy ?? {}),
+      checkout_deadline_options:
+        Array.isArray(obj.pages_copy?.checkout_deadline_options) &&
+        obj.pages_copy.checkout_deadline_options.filter((s) => typeof s === 'string' && s.trim()).length > 0
+          ? obj.pages_copy.checkout_deadline_options.filter((s) => typeof s === 'string' && s.trim())
+          : DEFAULT_SITE_SETTINGS.pages_copy.checkout_deadline_options,
+      checkout_dp_percent:
+        typeof obj.pages_copy?.checkout_dp_percent === 'number' &&
+        Number.isFinite(obj.pages_copy.checkout_dp_percent)
+          ? Math.max(0, Math.min(100, Math.round(obj.pages_copy.checkout_dp_percent)))
+          : DEFAULT_SITE_SETTINGS.pages_copy.checkout_dp_percent,
     },
   };
 }

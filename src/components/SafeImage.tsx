@@ -26,19 +26,24 @@ export function SafeImage({
   }, [src]);
 
   if (failed || !src) {
+    const isCompact = fallbackLabel === '';
     return (
       <div
         role="img"
         aria-label={alt}
-        className={`flex flex-col items-center justify-center gap-gutter-sm bg-gradient-to-br from-surface-container-high via-surface-container to-surface text-primary p-gutter-lg text-center ${className}`}
+        className={`flex flex-col items-center justify-center bg-gradient-to-br from-surface-container-high via-surface-container to-surface text-primary text-center ${
+          isCompact ? 'p-0' : 'gap-gutter-sm p-gutter-lg'
+        } ${className}`}
       >
         <span
-          className="material-symbols-outlined text-display-md animate-auto-float-subtle"
+          className={`material-symbols-outlined ${
+            isCompact ? 'text-title-md' : 'text-display-md animate-auto-float-subtle'
+          }`}
           aria-hidden="true"
         >
           {fallbackIcon}
         </span>
-        {fallbackLabel !== '' && (
+        {!isCompact && (
           <span className="font-label text-label-md text-on-primary-container uppercase tracking-wide max-w-xs">
             {fallbackLabel || alt}
           </span>

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/supabase/server';
 import {
   getSiteSettings,
+  mapFaqRow,
   mapInquiryRow,
   mapOrderRow,
   mapPortfolioRow,
@@ -15,7 +16,7 @@ export async function GET() {
     return NextResponse.json({ error: guard.error }, { status: guard.status });
   }
 
-  const [ordersRes, inquiriesRes, servicesRes, portfolioRes, testimonialsRes, settings] =
+  const [ordersRes, inquiriesRes, servicesRes, portfolioRes, testimonialsRes, faqsRes, settings] =
     await Promise.all([
       guard.supabase.from('orders').select('*').order('created_at', { ascending: false }),
       guard.supabase.from('inquiries').select('*').order('created_at', { ascending: false }),
@@ -30,6 +31,11 @@ export async function GET() {
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: false }),
       guard.supabase.from('testimonials').select('*').order('sort_order', { ascending: true }),
+      guard.supabase
+        .from('faqs')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true }),
       getSiteSettings(),
     ]);
 
@@ -38,6 +44,7 @@ export async function GET() {
   const services = (servicesRes.data ?? []).map(mapServiceRow);
   const portfolio = (portfolioRes.data ?? []).map(mapPortfolioRow);
   const testimonials = (testimonialsRes.data ?? []).map(mapTestimonialRow);
+  const faqs = (faqsRes.data ?? []).map(mapFaqRow);
 
   const activeOrders = orders.filter(
     (o) => o.workflow_stage !== 'Selesai' && o.workflow_stage !== 'Dibatalkan'
@@ -96,6 +103,7 @@ export async function GET() {
     services,
     portfolio,
     testimonials,
+    faqs,
     settings,
   });
 }

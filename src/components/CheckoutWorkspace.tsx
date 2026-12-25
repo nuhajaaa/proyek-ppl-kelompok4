@@ -3,20 +3,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Reveal } from '@/components/motion/MotionPrimitives';
+import { SafeImage } from '@/components/SafeImage';
+import { Reveal, ScrollParallax } from '@/components/motion/MotionPrimitives';
 import {
   buildWhatsAppLink,
   buildWhatsAppOrderMessage,
   formatRupiah,
   normalizeWaNumber,
 } from '@/lib/format';
-import type { OrderCartItem, ServiceItem } from '@/types/studio';
+import {
+  DEFAULT_SITE_SETTINGS,
+  type OrderCartItem,
+  type PagesCopyConfig,
+  type ServiceItem,
+} from '@/types/studio';
 
 interface CheckoutWorkspaceProps {
   catalog: ServiceItem[];
   adminWaNumber: string;
-  title?: string;
-  subtitle?: string;
+  heroBg?: string;
+  pagesCopy?: PagesCopyConfig;
 }
 
 interface CartEntry {
@@ -30,11 +36,20 @@ const LEGACY_STORAGE_KEY = 'anindita_cart_v1';
 export function CheckoutWorkspace({
   catalog,
   adminWaNumber,
-  title = 'Keranjang Layanan & Pesan via WhatsApp',
-  subtitle = 'Pilih paket atau layanan satuan ke dalam keranjang, isi detail singkat proyek Anda, lalu simpan pesanan otomatis ke sistem & kirim langsung ke WhatsApp admin ANINDITA.',
+  heroBg = '',
+  pagesCopy = DEFAULT_SITE_SETTINGS.pages_copy,
 }: CheckoutWorkspaceProps) {
   const searchParams = useSearchParams();
   const addParam = searchParams.get('add');
+  const copy = pagesCopy;
+  const deadlineOptions =
+    copy.checkout_deadline_options.length > 0
+      ? copy.checkout_deadline_options
+      : DEFAULT_SITE_SETTINGS.pages_copy.checkout_deadline_options;
+  const dpPercent =
+    typeof copy.checkout_dp_percent === 'number' && Number.isFinite(copy.checkout_dp_percent)
+      ? Math.max(0, Math.min(100, Math.round(copy.checkout_dp_percent)))
+      : 50;
 
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -42,7 +57,7 @@ export function CheckoutWorkspace({
   const [customerName, setCustomerName] = useState('');
   const [driveLink, setDriveLink] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
-  const [deadline, setDeadline] = useState('Normal (5–7 Hari Kerja)');
+  const [deadline, setDeadline] = useState(deadlineOptions[0] || 'Normal (5–7 Hari Kerja)');
   const [notes, setNotes] = useState('');
 
   const [copied, setCopied] = useState(false);
@@ -137,7 +152,7 @@ export function CheckoutWorkspace({
     () => resolvedItems.reduce((sum, item) => sum + item.price * item.qty, 0),
     [resolvedItems]
   );
-  const dpAmount = Math.round(totalAmount * 0.5);
+  const dpAmount = Math.round(totalAmount * (dpPercent / 100));
 
   const waMessage = useMemo(
     () =>
@@ -146,6 +161,7 @@ export function CheckoutWorkspace({
         items: resolvedItems,
         totalAmount,
         dpAmount,
+        dpPercent,
         customerName,
         driveLink,
         customerPhone,
@@ -157,6 +173,7 @@ export function CheckoutWorkspace({
       resolvedItems,
       totalAmount,
       dpAmount,
+      dpPercent,
       customerName,
       driveLink,
       customerPhone,
@@ -247,6 +264,7 @@ export function CheckoutWorkspace({
           items: resolvedItems,
           totalAmount: json.order.total,
           dpAmount: json.order.dp_amount,
+          dpPercent,
           customerName: customerName.trim(),
           driveLink: driveLink.trim(),
           customerPhone: customerPhone.trim(),
@@ -279,12 +297,26 @@ export function CheckoutWorkspace({
 
   return (
     <>
-      {/* Page Header (Blue-to-White Gradient) */}
-      <section className="bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface bg-aurora-flow border-b border-outline-variant">
-        <div className="max-w-7xl mx-auto px-4 sm:px-page-margin py-6 md:py-gutter-xl flex flex-col gap-4 md:gap-gutter-md">
+      {/* Page Header with Background Photo & Editorial Overlay */}
+      <section className="relative overflow-hidden bg-surface border-b border-outline-variant">
+        <div className="absolute inset-0 overflow-hidden">
+          <ScrollParallax speed={0.14} className="w-full h-full">
+            <SafeImage
+              src={heroBg}
+              alt="Latar belakang halaman keranjang dan checkout WhatsApp ANINDITA"
+              className="w-full h-full object-cover animate-ken-burns"
+              fallbackIcon="shopping_bag"
+              fallbackLabel=""
+            />
+          </ScrollParallax>
+          <div className="absolute inset-0 bg-gradient-to-b from-surface-container-high/78 via-surface/82 to-surface" />
+        </div>
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin py-8 md:py-12 flex flex-col gap-4 md:gap-gutter-md">
           <div className="animate-hero-down flex flex-wrap items-center justify-between gap-2 md:gap-gutter-md">
             <Link
               href="/paket-harga"
+              prefetch={false}
               className="group inline-flex items-center gap-gutter-xs py-1 font-body text-body-sm sm:text-label-lg text-primary hover:underline"
             >
               <span
@@ -293,16 +325,16 @@ export function CheckoutWorkspace({
               >
                 arrow_back
               </span>
-              <span>Kembali ke Paket &amp; Harga</span>
+              <span>{copy.checkout_back_label}</span>
             </Link>
           </div>
 
           <div className="flex flex-col gap-1.5 max-w-3xl">
             <h1 className="headline-kinetic font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
-              {title}
+              {copy.checkout_title}
             </h1>
-            <p className="animate-hero-up delay-150 font-body text-body-sm sm:text-body-md text-on-surface-variant text-pretty">
-              {subtitle}
+            <p className="animate-hero-up delay-150 font-body text-body-sm sm:text-body-md text-on-surface text-pretty">
+              {copy.checkout_subtitle}
             </p>
           </div>
         </div>
@@ -324,10 +356,10 @@ export function CheckoutWorkspace({
               <div className="flex flex-wrap items-start sm:items-center justify-between gap-2">
                 <div className="flex flex-col gap-1">
                   <h2 className="font-headline text-title-lg text-on-surface">
-                    Tambah Layanan ke Keranjang
+                    {copy.checkout_catalog_title}
                   </h2>
                   <p className="font-body text-body-sm text-outline">
-                    Klik tombol tambah untuk memasukkan layanan kreatif ke pesanan Anda.
+                    {copy.checkout_catalog_subtitle}
                   </p>
                 </div>
                 <span
@@ -386,7 +418,7 @@ export function CheckoutWorkspace({
             >
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
                 <h2 className="font-headline text-title-lg text-on-surface">
-                  Keranjang Pesanan Anda
+                  {copy.checkout_cart_title}
                 </h2>
                 {resolvedItems.length > 0 && (
                   <button
@@ -408,10 +440,10 @@ export function CheckoutWorkspace({
                     shopping_bag
                   </span>
                   <p className="font-body text-body-md text-on-surface-variant">
-                    Keranjang Anda masih kosong.
+                    {copy.checkout_empty_title}
                   </p>
                   <p className="font-body text-body-sm text-outline">
-                    Pilih layanan di atas untuk mulai membuat pesanan WhatsApp.
+                    {copy.checkout_empty_subtitle}
                   </p>
                 </div>
               ) : (
@@ -497,11 +529,10 @@ export function CheckoutWorkspace({
             >
               <div className="flex flex-col gap-1">
                 <h2 className="font-headline text-title-lg text-on-surface">
-                  Detail Pemesan &amp; Brief
+                  {copy.checkout_form_title}
                 </h2>
                 <p className="font-body text-body-sm text-outline">
-                  Data di bawah otomatis mengisi template chat WhatsApp dan tercatat di dashboard
-                  admin ANINDITA.
+                  {copy.checkout_form_subtitle}
                 </p>
               </div>
 
@@ -556,9 +587,11 @@ export function CheckoutWorkspace({
                     onChange={(e) => setDeadline(e.target.value)}
                     className="w-full min-h-[44px] bg-surface border border-outline-variant rounded px-3.5 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus:ring-0"
                   >
-                    <option value="Normal (5–7 Hari Kerja)">Normal (5–7 Hari Kerja)</option>
-                    <option value="Ekspres (2–3 Hari Kerja)">Ekspres (2–3 Hari Kerja)</option>
-                    <option value="Jadwal Fleksibel">Jadwal Fleksibel</option>
+                    {deadlineOptions.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
                   </select>
                 </label>
 
@@ -570,7 +603,7 @@ export function CheckoutWorkspace({
                     rows={3}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Tulis nuansa warna, referensi video, atau detail logo 3D yang diinginkan..."
+                    placeholder={copy.checkout_notes_placeholder}
                     className="w-full bg-surface border border-outline-variant rounded px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0 resize-none"
                   />
                 </label>
@@ -591,9 +624,11 @@ export function CheckoutWorkspace({
               <header className="flex items-center justify-between gap-gutter-sm pb-4 border-b border-outline-variant">
                 <div className="flex flex-col gap-1">
                   <span className="font-label text-label-md text-primary uppercase">
-                    Ringkasan Pesanan
+                    {copy.checkout_summary_eyebrow}
                   </span>
-                  <h2 className="font-headline text-headline-md text-on-surface">Total Estimasi</h2>
+                  <h2 className="font-headline text-headline-md text-on-surface">
+                    {copy.checkout_summary_title}
+                  </h2>
                 </div>
                 <span
                   className="material-symbols-outlined text-headline-lg text-primary animate-auto-icon-bob"
@@ -612,7 +647,7 @@ export function CheckoutWorkspace({
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2 font-body text-body-sm sm:text-body-md text-on-surface-variant">
-                  <span>Estimasi DP Awal (50%)</span>
+                  <span>Estimasi DP Awal ({dpPercent}%)</span>
                   <span className="font-headline text-title-md text-primary tabular-nums">
                     {formatRupiah(dpAmount)}
                   </span>
@@ -671,7 +706,7 @@ export function CheckoutWorkspace({
               <div className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="font-label text-label-sm sm:text-label-md text-on-surface-variant uppercase">
-                    Pratinjau Template Chat WhatsApp
+                    {copy.checkout_wa_preview_title}
                   </span>
                   <span className="font-label text-label-sm sm:text-label-md text-secondary">
                     Otomatis Terisi
@@ -703,7 +738,7 @@ export function CheckoutWorkspace({
                     chat
                   </span>
                   <span>
-                    {submitting ? 'Menyimpan & Membuka WhatsApp...' : 'Kirim Pesanan ke WhatsApp'}
+                    {submitting ? 'Menyimpan & Membuka WhatsApp...' : copy.checkout_submit_label}
                   </span>
                 </button>
 
@@ -715,7 +750,7 @@ export function CheckoutWorkspace({
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     content_copy
                   </span>
-                  <span>{copied ? 'Template Tersalin!' : 'Salin Template Chat'}</span>
+                  <span>{copied ? 'Template Tersalin!' : copy.checkout_copy_label}</span>
                 </button>
               </div>
             </div>

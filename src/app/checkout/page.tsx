@@ -30,12 +30,15 @@ export default async function CheckoutPage() {
           <CheckoutWorkspace
             catalog={services}
             adminWaNumber={settings.wa_number}
-            title={settings.pages_copy.checkout_title}
-            subtitle={settings.pages_copy.checkout_subtitle}
+            heroBg={settings.media.checkout_hero_bg}
+            pagesCopy={settings.pages_copy}
           />
         </Suspense>
       </main>
-      <SiteFooter settings={settings} />
+      <SiteFooter
+        settings={settings}
+        subtitle={settings.pages_copy.checkout_footer_subtitle || undefined}
+      />
     </div>
   );
 }

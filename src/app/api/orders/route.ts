@@ -122,18 +122,20 @@ export async function POST(request: Request) {
   const subtotal = verifiedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
   const discount = 0;
   const total = Math.max(0, subtotal - discount);
-  const dpAmount = Math.round(total * 0.5);
+  const settings = await getSiteSettings();
+  const dpPercent = settings.pages_copy.checkout_dp_percent ?? 50;
+  const dpAmount = Math.round(total * (dpPercent / 100));
   const serviceSummary = verifiedItems
     .map((item) => (item.qty > 1 ? `${item.name} (${item.qty}x)` : item.name))
     .join(' + ');
 
   const { id, orderCode } = generateOrderCode();
-  const settings = await getSiteSettings();
   const whatsappMessage = buildWhatsAppOrderMessage({
     orderCode,
     items: verifiedItems,
     totalAmount: total,
     dpAmount,
+    dpPercent,
     customerName: d.customer_name,
     driveLink: d.drive_link,
     customerPhone: d.customer_phone,

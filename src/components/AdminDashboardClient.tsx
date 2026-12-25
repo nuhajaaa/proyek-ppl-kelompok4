@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { SafeImage } from '@/components/SafeImage';
@@ -15,6 +15,7 @@ import {
 } from '@/lib/format';
 import type {
   AdminUserProfile,
+  FaqItem,
   InquiryRecord,
   InquiryStatus,
   OrderRecord,
@@ -32,6 +33,7 @@ interface AdminDashboardClientProps {
   initialServices: ServiceItem[];
   initialPortfolio: PortfolioItem[];
   initialTestimonials: TestimonialItem[];
+  initialFaqs: FaqItem[];
   initialSettings: SiteSettings;
 }
 
@@ -69,6 +71,7 @@ export function AdminDashboardClient({
   initialServices,
   initialPortfolio,
   initialTestimonials,
+  initialFaqs,
   initialSettings,
 }: AdminDashboardClientProps) {
   const router = useRouter();
@@ -80,6 +83,7 @@ export function AdminDashboardClient({
   const [services, setServices] = useState<ServiceItem[]>(initialServices);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>(initialPortfolio);
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>(initialTestimonials);
+  const [faqs, setFaqs] = useState<FaqItem[]>(initialFaqs);
   const [settings, setSettings] = useState<SiteSettings>(initialSettings);
 
   // Orders filter & detail modal
@@ -105,6 +109,8 @@ export function AdminDashboardClient({
   const [pkgEstimate, setPkgEstimate] = useState('2–3 Hari Kerja');
   const [pkgShortDesc, setPkgShortDesc] = useState('');
   const [pkgFeaturesText, setPkgFeaturesText] = useState('');
+  const [pkgMediaUrl, setPkgMediaUrl] = useState('');
+  const [pkgUploadingImg, setPkgUploadingImg] = useState(false);
   const [pkgSaving, setPkgSaving] = useState(false);
 
   // Derived KPI metrics from live Supabase state
@@ -188,6 +194,7 @@ export function AdminDashboardClient({
         setServices(json.services);
         setPortfolio(json.portfolio);
         setTestimonials(json.testimonials);
+        if (Array.isArray(json.faqs)) setFaqs(json.faqs);
         setSettings(json.settings);
       }
     } finally {
@@ -280,6 +287,27 @@ export function AdminDashboardClient({
     }
   }
 
+  async function handlePkgImageUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPkgUploadingImg(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'services');
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      const json = await res.json();
+      if (res.ok && json.url) {
+        setPkgMediaUrl(json.url);
+      } else {
+        window.alert(json.error || 'Gagal mengunggah foto layanan.');
+      }
+    } finally {
+      setPkgUploadingImg(false);
+      e.target.value = '';
+    }
+  }
+
   function openNewPackageModal() {
     setEditingPkg(null);
     setPkgName('');
@@ -294,6 +322,7 @@ export function AdminDashboardClient({
     setPkgEstimate('2–3 Hari Kerja');
     setPkgShortDesc('');
     setPkgFeaturesText('');
+    setPkgMediaUrl('');
     setShowPkgModal(true);
   }
 
@@ -311,6 +340,7 @@ export function AdminDashboardClient({
     setPkgEstimate(pkg.estimate || '2–3 Hari Kerja');
     setPkgShortDesc(pkg.short_desc || '');
     setPkgFeaturesText((pkg.features ?? []).join('\n'));
+    setPkgMediaUrl(pkg.media_url || '');
     setShowPkgModal(true);
   }
 
@@ -356,6 +386,7 @@ export function AdminDashboardClient({
             is_discount_highlight: pkgIsDiscountHighlight,
             estimate: pkgEstimate.trim(),
             short_desc: pkgShortDesc.trim(),
+            media_url: pkgMediaUrl.trim(),
             features,
           }),
         });
@@ -383,6 +414,7 @@ export function AdminDashboardClient({
             is_discount_highlight: pkgIsDiscountHighlight,
             estimate: pkgEstimate.trim(),
             short_desc: pkgShortDesc.trim(),
+            media_url: pkgMediaUrl.trim(),
             features,
             is_active: true,
           }),
@@ -424,6 +456,37 @@ export function AdminDashboardClient({
     router.refresh();
   }
 
+  // Lock background body scroll on mobile when drawer or any modal is open + close on Escape
+  useEffect(() => {
+    const hasOverlay = sidebarOpen || Boolean(selectedOrder) || showPkgModal;
+    if (!hasOverlay) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (selectedOrder) setSelectedOrder(null);
+        else if (showPkgModal) setShowPkgModal(false);
+        else if (sidebarOpen) setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [sidebarOpen, selectedOrder, showPkgModal]);
+
+  function selectAdminTab(nextTab: AdminTab) {
+    setActiveTab(nextTab);
+    setSidebarOpen(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   const navItems: { tab: AdminTab; label: string; icon: string; badge?: number }[] = [
     { tab: 'overview', label: 'Ringkasan', icon: 'dashboard' },
     { tab: 'orders', label: 'Pesanan Masuk', icon: 'shopping_bag', badge: orders.length },
@@ -444,9 +507,9 @@ export function AdminDashboardClient({
         />
       )}
 
-      {/* Persistent Admin Sidebar */}
+      {/* Persistent Fixed Admin Sidebar (stays pinned while dashboard scrolls) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-[85vw] max-w-72 bg-surface border-r border-outline-variant flex flex-col justify-between h-dvh lg:h-auto lg:min-h-screen overflow-y-auto transition-transform duration-300 ease-surface-enter lg:static lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-50 lg:z-40 w-[85vw] max-w-72 lg:w-72 h-dvh bg-surface border-r border-outline-variant flex flex-col justify-between overflow-y-auto transition-transform duration-300 ease-surface-enter lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
       >
         <div className="flex flex-col gap-gutter-lg p-5 sm:p-gutter-lg">
@@ -483,10 +546,7 @@ export function AdminDashboardClient({
                   key={item.tab}
                   type="button"
                   style={{ animationDelay: `${idx * 45}ms` }}
-                  onClick={() => {
-                    setActiveTab(item.tab);
-                    setSidebarOpen(false);
-                  }}
+                  onClick={() => selectAdminTab(item.tab)}
                   className={`animate-hero-up group flex items-center justify-between gap-gutter-sm w-full px-gutter-md py-3 rounded font-body text-label-lg transition-all duration-200 active:scale-[0.98] ${isActive
                     ? 'bg-primary text-on-primary shadow-[0_10px_22px_-12px_rgba(0,83,219,0.6)]'
                     : 'bg-surface text-on-surface-variant hover:bg-surface-container hover:translate-x-1 hover:text-primary'
@@ -566,38 +626,59 @@ export function AdminDashboardClient({
       </aside>
 
       {/* Main Workspace Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 w-full lg:pl-72">
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-outline-variant px-4 sm:px-gutter-lg py-3 sm:py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md shadow-[0_8px_24px_-20px_rgba(0,83,219,0.22)]">
-          <div className="flex items-center gap-3 sm:gap-gutter-md min-w-0">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Buka menu navigasi"
-              className="lg:hidden shrink-0 inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-all"
-            >
-              <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
-                menu
-              </span>
-            </button>
-            <div key={activeTab} className="animate-hero-down flex flex-col min-w-0">
-              <h1 className="font-headline text-title-lg sm:text-headline-md text-on-surface truncate">
-                {TAB_TITLES[activeTab]}
-              </h1>
-              <p className="hidden sm:block font-body text-body-sm text-on-surface-variant">
-                Pantau pesanan masuk, brief Google Drive, dan performa layanan ANINDITA secara
-                langsung dari Supabase.
-              </p>
+        <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-outline-variant px-3.5 sm:px-gutter-lg py-2.5 sm:py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-gutter-md shadow-[0_8px_24px_-20px_rgba(0,83,219,0.22)]">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5 sm:gap-gutter-md min-w-0">
+            <div className="flex items-center gap-2.5 sm:gap-gutter-md min-w-0">
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Buka menu navigasi"
+                className="lg:hidden shrink-0 inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-all"
+              >
+                <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
+                  menu
+                </span>
+              </button>
+              <div key={activeTab} className="animate-hero-down flex flex-col min-w-0">
+                <h1 className="font-headline text-title-md sm:text-headline-md text-on-surface truncate">
+                  {TAB_TITLES[activeTab]}
+                </h1>
+                <p className="hidden sm:block font-body text-body-sm text-on-surface-variant">
+                  Pantau pesanan masuk, brief Google Drive, dan performa layanan ANINDITA secara
+                  langsung dari Supabase.
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2 sm:gap-gutter-sm w-full sm:w-auto">
+            {/* Compact mobile refresh icon stays on top row */}
             <button
               type="button"
               onClick={refreshAll}
               disabled={refreshing}
               title="Sinkronkan ulang data Supabase"
-              className="group shrink-0 inline-flex items-center justify-center w-10 h-10 rounded bg-surface text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary transition-all duration-200 active:scale-95"
+              aria-label="Sinkronkan ulang data Supabase"
+              className="sm:hidden shrink-0 inline-flex items-center justify-center w-9 h-9 rounded bg-surface text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary transition-all duration-200 active:scale-95"
+            >
+              <span
+                className={`material-symbols-outlined text-title-md transition-transform duration-300 ${refreshing ? 'animate-spin' : ''
+                  }`}
+                aria-hidden="true"
+              >
+                refresh
+              </span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-gutter-sm w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={refreshAll}
+              disabled={refreshing}
+              title="Sinkronkan ulang data Supabase"
+              aria-label="Sinkronkan ulang data Supabase"
+              className="hidden sm:inline-flex group shrink-0 items-center justify-center w-10 h-10 rounded bg-surface text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary transition-all duration-200 active:scale-95"
             >
               <span
                 className={`material-symbols-outlined text-title-md transition-transform duration-300 ${refreshing ? 'animate-spin' : 'group-hover:rotate-180'
@@ -611,28 +692,29 @@ export function AdminDashboardClient({
             <button
               type="button"
               onClick={openNewPackageModal}
-              className="btn-motion flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-surface text-primary font-body text-body-sm sm:text-label-lg px-3 sm:px-gutter-md py-2 rounded border border-primary hover:bg-surface-container-high whitespace-nowrap"
+              className="btn-motion min-h-[38px] sm:min-h-[40px] inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-surface text-primary font-body text-xs sm:text-label-lg px-2.5 sm:px-gutter-md py-2 rounded border border-primary hover:bg-surface-container-high truncate"
             >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              <span className="material-symbols-outlined text-title-sm sm:text-title-md shrink-0" aria-hidden="true">
                 add
               </span>
-              <span>Tambah Paket</span>
+              <span className="truncate">Tambah Paket</span>
             </button>
 
             <Link
               href="/checkout"
-              className="btn-motion btn-auto-sheen flex-1 sm:flex-none min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-primary text-on-primary font-body text-body-sm sm:text-label-lg px-3 sm:px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container whitespace-nowrap"
+              prefetch={false}
+              className="btn-motion btn-auto-sheen min-h-[38px] sm:min-h-[40px] inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-primary text-on-primary font-body text-xs sm:text-label-lg px-2.5 sm:px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container truncate"
             >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              <span className="material-symbols-outlined text-title-sm sm:text-title-md shrink-0" aria-hidden="true">
                 receipt_long
               </span>
-              <span>Checkout WA</span>
+              <span className="truncate">Checkout WA</span>
             </Link>
           </div>
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 p-4 sm:p-gutter-lg xl:p-gutter-xl flex flex-col gap-6 sm:gap-gutter-xl bg-gradient-to-b from-surface-container-low via-surface to-surface-container bg-aurora-flow">
+        <main className="flex-1 p-3.5 sm:p-gutter-lg xl:p-gutter-xl flex flex-col gap-5 sm:gap-gutter-xl bg-gradient-to-b from-surface-container-low via-surface to-surface-container bg-aurora-flow min-w-0">
           {/* OVERVIEW & ORDERS */}
           {(activeTab === 'overview' || activeTab === 'orders') && (
             <section key={activeTab} className="tab-panel-enter flex flex-col gap-6 sm:gap-gutter-xl">
@@ -675,11 +757,11 @@ export function AdminDashboardClient({
                         </span>
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
                       <AnimatedCounter
                         value={kpis.revenue}
                         currency
-                        className="font-headline text-title-md sm:text-headline-md text-primary tabular-nums break-all"
+                        className="font-headline text-[15px] leading-tight sm:text-headline-md text-primary tabular-nums truncate"
                       />
                     </div>
                   </article>
@@ -791,8 +873,12 @@ export function AdminDashboardClient({
                   </div>
                 </div>
 
-                {/* Mobile Orders Card List (< md) */}
-                <div className="md:hidden divide-y divide-outline-variant">
+                {/* Mobile Orders Card List (< md) — Independent Scroll Container */}
+                <div
+                  className={`md:hidden divide-y divide-outline-variant overflow-y-auto overscroll-contain studio-scroll ${
+                    activeTab === 'overview' ? 'max-h-[430px]' : 'max-h-[68dvh]'
+                  }`}
+                >
                   {filteredOrders.length === 0 ? (
                     <div className="p-6 text-center font-body text-body-md text-outline">
                       Tidak ada pesanan yang cocok dengan filter saat ini.
@@ -869,27 +955,33 @@ export function AdminDashboardClient({
                   )}
                 </div>
 
-                {/* Desktop Orders Table (md+) */}
-                <div className="hidden md:block overflow-x-auto">
+                {/* Desktop Orders Table (md+) — Independent Scroll Container with Sticky Header */}
+                <div
+                  className={`hidden md:block overflow-y-auto overflow-x-auto overscroll-contain studio-scroll ${
+                    activeTab === 'overview'
+                      ? 'max-h-[420px]'
+                      : 'max-h-[calc(100dvh-270px)] min-h-[360px]'
+                  }`}
+                >
                   <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-surface-container-low border-b border-outline-variant">
-                        <th className="px-gutter-md py-3 font-label text-label-md text-outline uppercase">
+                    <thead className="sticky top-0 z-10 bg-surface-container-low shadow-[inset_0_-1px_0_#CBD5E1]">
+                      <tr>
+                        <th className="px-gutter-md py-3 font-label text-label-md text-outline uppercase bg-surface-container-low">
                           ID &amp; Pemesan
                         </th>
-                        <th className="px-gutter-md py-3 font-label text-label-md text-outline uppercase">
+                        <th className="px-gutter-md py-3 font-label text-label-md text-outline uppercase bg-surface-container-low">
                           Layanan / Paket
                         </th>
-                        <th className="px-gutter-md py-3 font-label text-label-md text-outline uppercase">
+                        <th className="px-gutter-md py-3 font-label text-label-md text-outline uppercase bg-surface-container-low">
                           Link Google Drive
                         </th>
-                        <th className="px-gutter-md py-3 font-label text-label-md text-outline uppercase">
+                        <th className="px-gutter-md py-3 font-label text-label-md text-outline uppercase bg-surface-container-low">
                           Total
                         </th>
-                        <th className="px-gutter-md py-3 font-label text-label-md text-outline uppercase">
+                        <th className="px-gutter-md py-3 font-label text-label-md text-outline uppercase bg-surface-container-low">
                           Status
                         </th>
-                        <th className="px-gutter-md py-3 font-label text-label-md text-outline uppercase text-right">
+                        <th className="px-gutter-md py-3 font-label text-label-md text-outline uppercase text-right bg-surface-container-low">
                           Aksi
                         </th>
                       </tr>
@@ -983,22 +1075,39 @@ export function AdminDashboardClient({
                     </tbody>
                   </table>
                 </div>
+
+                {filteredOrders.length > 0 && (
+                  <div className="px-4 sm:px-gutter-lg py-2.5 bg-surface-container-low/70 border-t border-outline-variant flex flex-wrap items-center justify-between gap-2 text-xs sm:text-body-sm text-outline">
+                    <span className="tabular-nums">
+                      Menampilkan {filteredOrders.length} dari {orders.length} pesanan masuk
+                    </span>
+                    {activeTab === 'overview' && filteredOrders.length > 5 && (
+                      <button
+                        type="button"
+                        onClick={() => selectAdminTab('orders')}
+                        className="font-body text-label-md text-primary hover:underline"
+                      >
+                        Buka di Tab Pesanan Masuk
+                      </button>
+                    )}
+                  </div>
+                )}
               </section>
 
               {/* Two-column Bottom Section */}
               {activeTab === 'overview' && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-gutter-lg items-stretch">
                   {/* Recent Collaboration Inquiries */}
-                  <section className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-lg h-full">
-                    <div className="flex flex-col gap-gutter-md">
-                      <div className="flex items-center justify-between gap-gutter-sm">
+                  <section className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col justify-between gap-4 sm:gap-gutter-lg h-full min-w-0">
+                    <div className="flex flex-col gap-gutter-md min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="font-headline text-title-lg text-on-surface">
                           Pesan Kolaborasi Terbaru
                         </h2>
                         <button
                           type="button"
-                          onClick={() => setActiveTab('inquiries')}
-                          className="font-body text-label-lg text-primary hover:underline"
+                          onClick={() => selectAdminTab('inquiries')}
+                          className="font-body text-label-lg text-primary hover:underline shrink-0"
                         >
                           Lihat Semua
                         </button>
@@ -1008,21 +1117,21 @@ export function AdminDashboardClient({
                         {inquiries.slice(0, 2).map((inq) => (
                           <article
                             key={inq.id}
-                            className="group card-motion-sm studio-spotlight p-gutter-md rounded bg-surface-container-low border border-outline-variant hover:border-primary/50 flex flex-col gap-gutter-xs"
+                            className="group card-motion-sm studio-spotlight p-3.5 sm:p-gutter-md rounded bg-surface-container-low border border-outline-variant hover:border-primary/50 flex flex-col gap-gutter-xs min-w-0"
                           >
-                            <div className="flex items-center justify-between gap-gutter-sm">
-                              <span className="font-title text-title-md text-on-surface">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <span className="font-title text-title-md text-on-surface break-words">
                                 {inq.first_name} {inq.last_name}
                                 {inq.brand_name ? ` · ${inq.brand_name}` : ''}
                               </span>
-                              <span className="font-label text-label-sm text-primary uppercase">
+                              <span className="font-label text-label-sm text-primary uppercase shrink-0">
                                 {inq.service_label}
                               </span>
                             </div>
-                            <p className="font-body text-body-sm text-on-surface-variant text-pretty">
+                            <p className="font-body text-body-sm text-on-surface-variant text-pretty break-words">
                               {inq.project_details || 'Ingin berdiskusi mengenai proyek kreatif.'}
                             </p>
-                            <div className="flex items-center justify-between pt-gutter-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-gutter-xs">
                               <span className="font-label text-label-sm text-outline tabular-nums">
                                 {formatRelativeTimeId(inq.created_at)}
                               </span>
@@ -1051,9 +1160,9 @@ export function AdminDashboardClient({
                   </section>
 
                   {/* Service Popularity Breakdown */}
-                  <section className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-lg h-full">
+                  <section className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col justify-between gap-4 sm:gap-gutter-lg h-full min-w-0">
                     <div className="flex flex-col gap-gutter-md">
-                      <div className="flex items-center justify-between gap-gutter-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="font-headline text-title-lg text-on-surface">
                           Permintaan Layanan Teratas
                         </h2>
@@ -1065,11 +1174,11 @@ export function AdminDashboardClient({
                       <div className="flex flex-col gap-gutter-md">
                         {serviceBreakdown.map((item, bIdx) => (
                           <div key={item.label} className="flex flex-col gap-gutter-xs">
-                            <div className="flex items-center justify-between">
-                              <span className="font-body text-body-md text-on-surface">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-body text-body-sm sm:text-body-md text-on-surface min-w-0">
                                 {item.label}
                               </span>
-                              <span className="font-label text-label-md text-primary tabular-nums">
+                              <span className="font-label text-label-md text-primary tabular-nums shrink-0">
                                 {item.percent}%
                               </span>
                             </div>
@@ -1087,8 +1196,8 @@ export function AdminDashboardClient({
                       </div>
                     </div>
 
-                    <div className="card-motion-sm studio-spotlight p-gutter-md rounded bg-gradient-to-r from-surface-container to-surface-container-high border border-outline-variant flex items-center justify-between gap-gutter-md">
-                      <div className="flex flex-col gap-gutter-xs">
+                    <div className="card-motion-sm studio-spotlight p-3.5 sm:p-gutter-md rounded bg-gradient-to-r from-surface-container to-surface-container-high border border-outline-variant flex items-center justify-between gap-3 sm:gap-gutter-md">
+                      <div className="flex flex-col gap-gutter-xs min-w-0">
                         <span className="font-title text-title-md text-on-primary-container">
                           Kapasitas Studio Minggu Ini
                         </span>
@@ -1098,7 +1207,7 @@ export function AdminDashboardClient({
                       </div>
                       <AnimatedCounter
                         value={`${settings.studio_capacity_percent}%`}
-                        className="font-headline text-headline-md text-primary tabular-nums"
+                        className="font-headline text-headline-sm sm:text-headline-md text-primary tabular-nums shrink-0"
                       />
                     </div>
                   </section>
@@ -1351,7 +1460,7 @@ export function AdminDashboardClient({
           {/* INQUIRIES TAB */}
           {activeTab === 'inquiries' && (
             <section key="inquiries" className="tab-panel-enter flex flex-col gap-gutter-lg">
-              <div className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <div className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
                 <div className="flex flex-col gap-gutter-xs">
                   <h2 className="font-headline text-title-lg text-on-surface">
                     Semua Pesan Formulir Kolaborasi
@@ -1367,15 +1476,15 @@ export function AdminDashboardClient({
                     Belum ada pesan kolaborasi masuk.
                   </p>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch">
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-gutter-md items-stretch">
                     {inquiries.map((inq, iIdx) => (
                       <article
                         key={inq.id}
                         style={{ animationDelay: `${Math.min(iIdx, 8) * 55}ms` }}
-                        className="animate-hero-up card-motion-sm studio-spotlight p-gutter-md rounded bg-surface-container-low hover:bg-surface border border-outline-variant hover:border-primary/50 flex flex-col justify-between gap-gutter-md h-full"
+                        className="animate-hero-up card-motion-sm studio-spotlight p-4 sm:p-gutter-md rounded bg-surface-container-low hover:bg-surface border border-outline-variant hover:border-primary/50 flex flex-col justify-between gap-gutter-md h-full min-w-0"
                       >
-                        <div className="flex flex-col gap-gutter-xs">
-                          <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-col gap-gutter-xs min-w-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="font-label text-label-sm text-primary uppercase">
                               {inq.service_label}
                             </span>
@@ -1384,24 +1493,26 @@ export function AdminDashboardClient({
                               onChange={(e) =>
                                 handleInquiryStatus(inq.id, e.target.value as InquiryStatus)
                               }
-                              className="rounded-full px-2.5 py-0.5 font-label text-label-sm bg-surface border border-outline-variant"
+                              className="rounded-full px-2.5 py-1 font-label text-label-sm bg-surface border border-outline-variant"
                             >
                               <option value="new">Baru</option>
                               <option value="replied">Dibalas</option>
                               <option value="archived">Arsip</option>
                             </select>
                           </div>
-                          <h3 className="font-title text-title-md text-on-surface">
+                          <h3 className="font-title text-title-md text-on-surface break-words">
                             {inq.first_name} {inq.last_name}
                             {inq.brand_name ? ` · ${inq.brand_name}` : ''}
                           </h3>
-                          <span className="font-label text-label-sm text-outline">{inq.email}</span>
-                          <p className="font-body text-body-sm text-on-surface-variant pt-1">
+                          <span className="font-label text-label-sm text-outline break-all">
+                            {inq.email}
+                          </span>
+                          <p className="font-body text-body-sm text-on-surface-variant pt-1 break-words">
                             {inq.project_details || 'Tidak ada catatan tambahan.'}
                           </p>
                         </div>
 
-                        <div className="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-2">
+                        <div className="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-2 min-w-0">
                           <a
                             href={buildWhatsAppLink(
                               inq.whatsapp || settings.wa_number,
@@ -1409,15 +1520,15 @@ export function AdminDashboardClient({
                             )}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-body text-label-lg text-primary hover:underline"
+                            className="inline-flex items-center gap-1 font-body text-body-sm sm:text-label-lg text-primary hover:underline truncate min-w-0"
                           >
-                            <span>Hubungi {inq.whatsapp || 'WhatsApp'}</span>
+                            <span className="truncate">Hubungi {inq.whatsapp || 'WhatsApp'}</span>
                           </a>
                           <button
                             type="button"
                             onClick={() => handleDeleteInquiry(inq.id)}
                             aria-label="Hapus pesan"
-                            className="text-outline hover:text-error p-1"
+                            className="text-outline hover:text-error p-1 shrink-0"
                           >
                             <span
                               className="material-symbols-outlined text-title-md"
@@ -1438,7 +1549,14 @@ export function AdminDashboardClient({
           {/* SITE EDITOR TAB */}
           {activeTab === 'site-editor' && (
             <div key="site-editor" className="tab-panel-enter">
-              <AdminSiteEditorPanel settings={settings} onUpdated={setSettings} />
+              <AdminSiteEditorPanel
+                settings={settings}
+                portfolio={portfolio}
+                testimonials={testimonials}
+                faqs={faqs}
+                onFaqsChange={setFaqs}
+                onUpdated={setSettings}
+              />
             </div>
           )}
         </main>
@@ -1447,14 +1565,17 @@ export function AdminDashboardClient({
       {/* Order Detail Modal */}
       {selectedOrder && (
         <div
-          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedOrder(null);
+          }}
+          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-lg w-full p-5 sm:p-gutter-lg flex flex-col gap-gutter-md max-h-[90dvh] overflow-y-auto shadow-xl">
-            <div className="flex items-start justify-between gap-gutter-md border-b border-outline-variant pb-gutter-sm">
-              <div className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-primary uppercase">
+          <div className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-lg w-full p-4 sm:p-gutter-lg flex flex-col gap-4 sm:gap-gutter-md max-h-[90dvh] overflow-y-auto shadow-xl">
+            <div className="flex items-start justify-between gap-3 border-b border-outline-variant pb-3">
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="font-label text-label-md text-primary uppercase tabular-nums">
                   {selectedOrder.order_code}
                 </span>
                 <h3 className="font-headline text-title-lg text-on-surface">
@@ -1465,7 +1586,7 @@ export function AdminDashboardClient({
                 type="button"
                 onClick={() => setSelectedOrder(null)}
                 aria-label="Tutup detail pesanan"
-                className="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:text-primary"
+                className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:text-primary"
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                   close
@@ -1473,33 +1594,35 @@ export function AdminDashboardClient({
               </button>
             </div>
 
-            <div className="flex flex-col gap-gutter-sm">
-              <div className="flex justify-between gap-gutter-sm">
-                <span className="font-body text-body-sm text-outline">Pemesan</span>
-                <span className="font-title text-title-md text-on-surface text-right">
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-4">
+                <span className="font-body text-body-sm text-outline shrink-0">Pemesan</span>
+                <span className="font-title text-title-md text-on-surface sm:text-right break-words">
                   {selectedOrder.customer_name} ({selectedOrder.customer_phone})
                 </span>
               </div>
-              <div className="flex justify-between gap-gutter-sm">
-                <span className="font-body text-body-sm text-outline">Layanan</span>
-                <span className="font-body text-body-md text-on-surface text-right">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-4">
+                <span className="font-body text-body-sm text-outline shrink-0">Layanan</span>
+                <span className="font-body text-body-sm sm:text-body-md text-on-surface sm:text-right break-words">
                   {selectedOrder.service_summary}
                 </span>
               </div>
-              <div className="flex justify-between gap-gutter-sm">
-                <span className="font-body text-body-sm text-outline">Target Selesai</span>
-                <span className="font-body text-body-sm text-on-surface">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-4">
+                <span className="font-body text-body-sm text-outline shrink-0">Target Selesai</span>
+                <span className="font-body text-body-sm text-on-surface sm:text-right">
                   {selectedOrder.deadline}
                 </span>
               </div>
-              <div className="flex justify-between gap-gutter-sm">
-                <span className="font-body text-body-sm text-outline">Total / DP 50%</span>
-                <span className="font-title text-title-md text-primary tabular-nums">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-4">
+                <span className="font-body text-body-sm text-outline shrink-0">
+                  Total / DP {settings.pages_copy.checkout_dp_percent ?? 50}%
+                </span>
+                <span className="font-title text-title-md text-primary tabular-nums sm:text-right">
                   {formatRupiah(selectedOrder.total)} ({formatRupiah(selectedOrder.dp_amount)})
                 </span>
               </div>
-              <div className="flex flex-col gap-gutter-xs pt-gutter-xs">
-                <span className="font-label text-label-md text-outline uppercase">
+              <div className="flex flex-col gap-1 pt-1">
+                <span className="font-label text-label-sm sm:text-label-md text-outline uppercase">
                   Link File Google Drive
                 </span>
                 {selectedOrder.drive_link ? (
@@ -1515,21 +1638,21 @@ export function AdminDashboardClient({
                   <span className="font-body text-body-sm text-outline">Belum dilampirkan</span>
                 )}
               </div>
-              <div className="flex flex-col gap-gutter-xs pt-gutter-xs">
-                <span className="font-label text-label-md text-outline uppercase">
+              <div className="flex flex-col gap-1 pt-1">
+                <span className="font-label text-label-sm sm:text-label-md text-outline uppercase">
                   Catatan Brief
                 </span>
-                <p className="font-body text-body-sm text-on-surface-variant bg-surface-container-low p-gutter-sm rounded border border-outline-variant">
+                <p className="font-body text-body-sm text-on-surface-variant bg-surface-container-low p-3 rounded border border-outline-variant break-words">
                   {selectedOrder.brief_notes || 'Tidak ada catatan khusus.'}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-outline-variant">
               <button
                 type="button"
                 onClick={() => handleDeleteOrder(selectedOrder.id)}
-                className="font-body text-label-lg text-error hover:underline"
+                className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center font-body text-label-lg text-error hover:underline"
               >
                 Hapus Pesanan
               </button>
@@ -1540,7 +1663,7 @@ export function AdminDashboardClient({
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-md py-2.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors"
+                className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-md py-2.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors"
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                   chat
@@ -1555,15 +1678,18 @@ export function AdminDashboardClient({
       {/* Add / Edit Package Modal */}
       {showPkgModal && (
         <div
-          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-gutter-md"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowPkgModal(false);
+          }}
+          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-gutter-md"
           role="dialog"
           aria-modal="true"
         >
           <form
             onSubmit={handleSavePackage}
-            className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-md w-full p-gutter-lg flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto shadow-xl"
+            className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-md w-full p-4 sm:p-gutter-lg flex flex-col gap-4 sm:gap-gutter-md max-h-[90dvh] overflow-y-auto shadow-xl"
           >
-            <div className="flex items-center justify-between gap-gutter-md border-b border-outline-variant pb-gutter-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-outline-variant pb-3">
               <h3 className="font-headline text-title-lg text-on-surface">
                 {editingPkg ? 'Edit Layanan / Paket' : 'Tambah Layanan / Paket'}
               </h3>
@@ -1571,7 +1697,7 @@ export function AdminDashboardClient({
                 type="button"
                 onClick={() => setShowPkgModal(false)}
                 aria-label="Tutup form paket"
-                className="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:text-primary"
+                className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:text-primary"
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                   close
@@ -1581,6 +1707,41 @@ export function AdminDashboardClient({
 
             <div className="flex flex-col gap-gutter-sm">
               <label className="flex flex-col gap-1">
+                <span className="font-label text-label-md text-outline uppercase">
+                  Foto Layanan (Tampil di Highlight Diskon)
+                </span>
+                {pkgMediaUrl && (
+                  <div className="aspect-[4/3] w-full rounded overflow-hidden border border-outline-variant bg-surface-container-low mb-1">
+                    <SafeImage
+                      src={pkgMediaUrl}
+                      alt={pkgName || 'Preview Foto Layanan'}
+                      className="w-full h-full object-cover"
+                      fallbackIcon="perm_media"
+                    />
+                  </div>
+                )}
+                <div className="flex items-center gap-2 min-w-0">
+                  <input
+                    type="text"
+                    value={pkgMediaUrl}
+                    onChange={(e) => setPkgMediaUrl(e.target.value)}
+                    placeholder="https://... atau klik Unggah"
+                    className="flex-1 min-w-0 w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm text-on-surface"
+                  />
+                  <label className="shrink-0 min-h-[40px] inline-flex items-center px-3 py-2 rounded border border-primary text-primary bg-surface font-body text-label-lg cursor-pointer hover:bg-surface-container-high">
+                    {pkgUploadingImg ? '...' : 'Unggah'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={pkgUploadingImg}
+                      onChange={handlePkgImageUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </label>
+
+              <label className="flex flex-col gap-1">
                 <span className="font-label text-label-md text-outline uppercase">Nama Layanan</span>
                 <input
                   type="text"
@@ -1588,7 +1749,7 @@ export function AdminDashboardClient({
                   value={pkgName}
                   onChange={(e) => setPkgName(e.target.value)}
                   placeholder="Contoh: Edit Video YouTube 10 Menit"
-                  className="px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
+                  className="w-full min-w-0 px-3 sm:px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
                 />
               </label>
 
@@ -1601,11 +1762,11 @@ export function AdminDashboardClient({
                   value={pkgSubtitle}
                   onChange={(e) => setPkgSubtitle(e.target.value)}
                   placeholder="Contoh: Reels, TikTok, YouTube & Iklan"
-                  className="px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
+                  className="w-full min-w-0 px-3 sm:px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
                 />
               </label>
 
-              <div className="grid grid-cols-2 gap-gutter-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
                 <label className="flex flex-col gap-1">
                   <span className="font-label text-label-md text-outline uppercase">Tipe</span>
                   <select
@@ -1613,7 +1774,7 @@ export function AdminDashboardClient({
                     onChange={(e) =>
                       setPkgServiceType(e.target.value as 'satuan' | 'bundling')
                     }
-                    className="px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
+                    className="w-full min-w-0 px-3 sm:px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
                   >
                     <option value="satuan">Satuan</option>
                     <option value="bundling">Paket Bundling</option>
@@ -1635,7 +1796,7 @@ export function AdminDashboardClient({
                       };
                       setPkgCategoryLabel(labels[val]);
                     }}
-                    className="px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
+                    className="w-full min-w-0 px-3 sm:px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
                   >
                     <option value="editing">Edit Video &amp; Feed</option>
                     <option value="produksi">Foto &amp; Video</option>

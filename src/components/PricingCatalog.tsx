@@ -2,17 +2,26 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Reveal } from '@/components/motion/MotionPrimitives';
+import { DiscountHighlightCarousel } from '@/components/DiscountHighlightCarousel';
+import { SafeImage } from '@/components/SafeImage';
+import { Reveal, ScrollParallax } from '@/components/motion/MotionPrimitives';
 import { formatRupiah } from '@/lib/format';
-import type { FaqItem, ServiceItem } from '@/types/studio';
+import {
+  DEFAULT_SITE_SETTINGS,
+  type FaqItem,
+  type PagesCopyConfig,
+  type ServiceItem,
+  type SiteMediaConfig,
+} from '@/types/studio';
 
 interface PricingCatalogProps {
   discountHighlights: ServiceItem[];
   bundlingPackages: ServiceItem[];
   satuanServices: ServiceItem[];
   faqs: FaqItem[];
-  title?: string;
-  subtitle?: string;
+  fallbackMedia?: SiteMediaConfig;
+  heroBg?: string;
+  pagesCopy?: PagesCopyConfig;
 }
 
 type FilterKey = 'all' | 'editing' | 'produksi' | '3d';
@@ -40,10 +49,13 @@ export function PricingCatalog({
   bundlingPackages,
   satuanServices,
   faqs,
-  title = 'Pilih Paket Kreatif yang Tepat untuk Brand Anda',
-  subtitle = 'Harga transparan tanpa biaya tersembunyi. Pilih paket bundling hemat atau layanan satuan mulai dari edit video, edit feed, fotografi, videografi, hingga animasi 3D.',
+  fallbackMedia,
+  heroBg,
+  pagesCopy = DEFAULT_SITE_SETTINGS.pages_copy,
 }: PricingCatalogProps) {
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
+  const resolvedHeroBg = heroBg || fallbackMedia?.pricing_hero_bg || fallbackMedia?.hero_bg || '';
+  const copy = pagesCopy;
 
   const filteredSatuan = satuanServices.filter(
     (item) => activeFilter === 'all' || item.category === activeFilter
@@ -51,15 +63,28 @@ export function PricingCatalog({
 
   return (
     <>
-      {/* Page Hero with Blue-to-White Gradient */}
-      <section className="bg-gradient-to-b from-surface-container-high via-surface-container-low to-surface bg-aurora-flow border-b border-outline-variant">
-        <div className="max-w-7xl mx-auto px-4 sm:px-page-margin py-10 md:py-section text-center flex flex-col items-center gap-4 md:gap-gutter-lg">
+      {/* Page Hero with Background Photo & Editorial Overlay */}
+      <section className="relative overflow-hidden bg-surface border-b border-outline-variant">
+        <div className="absolute inset-0 overflow-hidden">
+          <ScrollParallax speed={0.14} className="w-full h-full">
+            <SafeImage
+              src={resolvedHeroBg}
+              alt="Latar belakang halaman paket dan harga layanan ANINDITA"
+              className="w-full h-full object-cover animate-ken-burns"
+              fallbackIcon="sell"
+              fallbackLabel=""
+            />
+          </ScrollParallax>
+          <div className="absolute inset-0 bg-gradient-to-b from-surface-container-high/78 via-surface/80 to-surface" />
+        </div>
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin py-10 md:py-section text-center flex flex-col items-center gap-4 md:gap-gutter-lg">
           <h1 className="headline-kinetic font-display text-display-md-mobile md:text-display-md text-on-surface max-w-3xl text-balance">
-            {title}
+            {copy.pricing_title}
           </h1>
 
-          <p className="animate-hero-up delay-150 font-body text-body-md sm:text-body-lg text-on-surface-variant max-w-2xl text-pretty">
-            {subtitle}
+          <p className="animate-hero-up delay-150 font-body text-body-md sm:text-body-lg text-on-surface max-w-2xl text-pretty">
+            {copy.pricing_subtitle}
           </p>
 
           {/* Category Filter Tabs */}
@@ -79,7 +104,7 @@ export function PricingCatalog({
                   onClick={() => setActiveFilter(tab.key)}
                   className={`shrink-0 min-h-[40px] px-4 sm:px-gutter-lg py-2 rounded-full font-body text-label-lg border transition-all duration-200 active:scale-95 ${selected
                     ? 'bg-primary text-on-primary border-primary shadow-sm'
-                    : 'bg-surface text-on-surface-variant border-outline-variant hover:border-primary hover:text-primary hover:-translate-y-0.5'
+                    : 'bg-surface/95 backdrop-blur-sm text-on-surface-variant border-outline-variant hover:border-primary hover:text-primary hover:-translate-y-0.5'
                     }`}
                 >
                   {tab.label}
@@ -90,112 +115,14 @@ export function PricingCatalog({
         </div>
       </section>
 
-      {/* 3 Highlighted Discount Deals Section */}
-      {discountHighlights.length > 0 && (
-        <section className="py-12 md:py-section bg-gradient-to-b from-surface via-surface-container-low to-surface border-b border-outline-variant">
-          <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-6 md:gap-gutter-xl">
-            <Reveal
-              variant="fade-up"
-              className="flex flex-col gap-1.5 max-w-2xl"
-            >
-              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
-                Highlight Harga Sedang Diskon
-              </h2>
-              <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant">
-                Ambil penawaran hemat pilihan untuk mempercepat produksi konten visual brand Anda.
-              </p>
-            </Reveal>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-gutter-lg items-stretch">
-              {discountHighlights.map((item, idx) => {
-                const { hasDiscount, savings, percent } = getDiscountStats(item);
-                const isCenterHighlight = idx === 1 && discountHighlights.length === 3;
-
-                return (
-                  <Reveal key={item.id} variant="zoom-in" delay={idx * 100} className="h-full">
-                    <article
-                      style={{ animationDelay: `${idx * 750}ms` }}
-                      className={`group card-motion studio-spotlight h-full flex flex-col justify-between p-5 sm:p-gutter-xl rounded-md bg-gradient-to-b from-surface-container-high/80 via-surface-container-low to-surface ${isCenterHighlight
-                        ? 'border-2 border-primary animate-auto-float-glow'
-                        : 'border border-primary/50 hover:border-primary animate-auto-float-subtle'
-                        }`}
-                    >
-                      <div className="flex flex-col gap-4 md:gap-gutter-md">
-                        {/* Title & Description */}
-                        <div className="flex items-start gap-3">
-                          <div
-                            style={{ animationDelay: `${idx * 550}ms` }}
-                            className="animate-auto-icon-bob icon-box-motion w-10 h-10 rounded bg-surface border border-outline-variant flex items-center justify-center text-primary shrink-0 group-hover:bg-primary group-hover:text-on-primary group-hover:border-primary"
-                          >
-                            <span
-                              className="material-symbols-outlined text-title-lg"
-                              aria-hidden="true"
-                            >
-                              {item.icon || 'local_offer'}
-                            </span>
-                          </div>
-                          <div className="flex flex-col gap-0.5 min-w-0">
-                            <h3 className="font-headline text-title-lg text-on-surface group-hover:text-primary transition-colors">
-                              {item.title}
-                            </h3>
-                            <span className="font-label text-label-sm text-secondary uppercase">
-                              {item.estimate || item.category_label}
-                            </span>
-                          </div>
-                        </div>
-
-                        <p className="font-body text-body-sm text-on-surface-variant">
-                          {item.short_desc}
-                        </p>
-
-                        {/* Price Display with Strikethrough Normal Price */}
-                        <div className="pt-3 border-t border-outline-variant flex flex-col gap-1">
-                          {hasDiscount && item.original_price && (
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-body text-body-sm text-outline line-through tabular-nums">
-                                {formatRupiah(item.original_price)}
-                              </span>
-                              <span className="font-label text-label-sm text-primary tabular-nums">
-                                Hemat {formatRupiah(savings)} (-{percent}%)
-                              </span>
-                            </div>
-                          )}
-                          <div className="flex flex-wrap items-baseline gap-1.5">
-                            <span className="font-display text-headline-lg-mobile md:text-headline-lg text-primary tabular-nums">
-                              {formatRupiah(item.price)}
-                            </span>
-                            <span className="font-body text-body-sm text-outline">
-                              {item.unit_label || '/ layanan'}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <footer className="pt-5">
-                        <Link
-                          href={`/checkout?add=${encodeURIComponent(item.id)}`}
-                          className={`btn-motion min-h-[46px] w-full inline-flex items-center justify-center gap-2 font-body text-label-lg px-gutter-lg py-3 rounded border border-primary ${isCenterHighlight
-                            ? 'btn-auto-sheen bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container'
-                            : 'bg-surface text-primary hover:bg-primary hover:text-on-primary'
-                            }`}
-                        >
-                          <span
-                            className="material-symbols-outlined text-title-md"
-                            aria-hidden="true"
-                          >
-                            add_shopping_cart
-                          </span>
-                          <span>Ambil Harga Promo</span>
-                        </Link>
-                      </footer>
-                    </article>
-                  </Reveal>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      )}
+      {/* 3 Highlighted Discount Deals — Animated 3D Center-Focus Carousel */}
+      <DiscountHighlightCarousel
+        items={discountHighlights}
+        fallbackMedia={fallbackMedia}
+        title={copy.pricing_discount_title}
+        subtitle={copy.pricing_discount_subtitle}
+        ctaLabel={copy.pricing_discount_cta}
+      />
 
       {/* Bundling Pricing Tiers (shown when bundling packages exist) */}
       {bundlingPackages.length > 0 && (
@@ -203,10 +130,10 @@ export function PricingCatalog({
           <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-gutter-xl">
             <Reveal variant="fade-up" className="flex flex-col gap-2 text-center max-w-2xl mx-auto">
               <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
-                Paket Bundling Favorit
+                {copy.pricing_bundling_title}
               </h2>
               <p className="font-body text-body-md text-on-surface-variant">
-                Dirancang untuk konten rutin mingguan maupun kampanye peluncuran produk baru.
+                {copy.pricing_bundling_subtitle}
               </p>
             </Reveal>
 
@@ -307,12 +234,14 @@ export function PricingCatalog({
       <section className="py-12 md:py-section-lg bg-gradient-to-b from-surface-container-low via-surface to-surface-container-high bg-aurora-flow border-y border-outline-variant">
         <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-gutter-xl">
           <Reveal variant="fade-up" className="flex flex-col gap-1.5 max-w-2xl">
-            <span className="font-label text-label-md text-primary uppercase">Tarif Satuan</span>
+            <span className="font-label text-label-md text-primary uppercase">
+              {copy.pricing_satuan_eyebrow}
+            </span>
             <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
-              Rincian Layanan Per Jasa
+              {copy.pricing_satuan_title}
             </h2>
             <p className="font-body text-body-md text-on-surface-variant">
-              Butuh satu layanan spesifik? Pilih jasa satuan berikut sesuai kebutuhan proyek Anda.
+              {copy.pricing_satuan_subtitle}
             </p>
           </Reveal>
 
@@ -379,7 +308,7 @@ export function PricingCatalog({
                       <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                         add
                       </span>
-                      <span>Pesan</span>
+                      <span>{copy.pricing_satuan_cta || 'Pesan'}</span>
                     </Link>
                   </div>
                 </article>
@@ -394,10 +323,10 @@ export function PricingCatalog({
         <div className="max-w-4xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-gutter-xl">
           <Reveal variant="fade-up" className="text-center flex flex-col gap-2">
             <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
-              Pertanyaan yang Sering Diajukan
+              {copy.pricing_faq_title}
             </h2>
             <p className="font-body text-body-md text-on-surface-variant">
-              Informasi singkat seputar alur pengerjaan, revisi, dan pengiriman file akhir.
+              {copy.pricing_faq_subtitle}
             </p>
           </Reveal>
 

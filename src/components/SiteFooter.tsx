@@ -248,12 +248,14 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 md:gap-gutter-lg">
             <Link
               href="/#layanan"
+              prefetch={false}
               className="nav-link-motion font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
             >
               Layanan
             </Link>
             <Link
               href="/paket-harga"
+              prefetch={false}
               className={`nav-link-motion font-body text-body-sm transition-colors duration-state-change ${pathname === '/paket-harga'
                 ? 'text-primary'
                 : 'text-on-surface-variant hover:text-primary'
@@ -263,6 +265,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
             </Link>
             <Link
               href="/portofolio"
+              prefetch={false}
               className={`nav-link-motion font-body text-body-sm transition-colors duration-state-change ${pathname === '/portofolio'
                 ? 'text-primary'
                 : 'text-on-surface-variant hover:text-primary'
@@ -272,6 +275,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
             </Link>
             <Link
               href="/checkout"
+              prefetch={false}
               className={`nav-link-motion font-body text-body-sm transition-colors duration-state-change ${pathname === '/checkout'
                 ? 'text-primary'
                 : 'text-on-surface-variant hover:text-primary'

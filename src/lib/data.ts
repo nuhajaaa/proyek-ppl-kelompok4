@@ -247,6 +247,7 @@ export async function getPublicTestimonials(): Promise<TestimonialItem[]> {
     .from('testimonials')
     .select('*')
     .eq('is_published', true)
+    .order('created_at', { ascending: false })
     .order('sort_order', { ascending: true })
     .order('id', { ascending: true });
 

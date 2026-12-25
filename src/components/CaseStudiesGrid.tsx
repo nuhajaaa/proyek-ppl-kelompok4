@@ -7,6 +7,9 @@ import type { PortfolioItem } from '@/types/studio';
 
 interface CaseStudiesGridProps {
   items: PortfolioItem[];
+  eyebrow?: string;
+  title?: string;
+  ctaLabel?: string;
 }
 
 type CaseFilter = 'all' | '3d' | 'produksi' | 'editing';
@@ -18,7 +21,12 @@ const CASE_TABS: { key: CaseFilter; label: string }[] = [
   { key: 'editing', label: 'Edit Video & Feed' },
 ];
 
-export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
+export function CaseStudiesGrid({
+  items,
+  eyebrow = 'Studi Kasus Pilihan',
+  title = 'Hasil Terukur di Setiap Karya',
+  ctaLabel = 'Buat Proyek Serupa',
+}: CaseStudiesGridProps) {
   const [filter, setFilter] = useState<CaseFilter>('all');
 
   const filtered = items.filter((item) => filter === 'all' || item.category_slug === filter);
@@ -32,10 +40,10 @@ export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
         >
           <div className="flex flex-col gap-1.5 max-w-xl">
             <span className="font-label text-label-md text-primary uppercase">
-              Studi Kasus Pilihan
+              {eyebrow}
             </span>
             <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
-              Hasil Terukur di Setiap Karya
+              {title}
             </h2>
           </div>
 
@@ -130,7 +138,7 @@ export function CaseStudiesGrid({ items }: CaseStudiesGridProps) {
                   href="#kontak"
                   className="inline-flex items-center gap-gutter-xs py-1 font-body text-label-lg text-primary hover:underline"
                 >
-                  <span>Buat Proyek Serupa</span>
+                  <span>{ctaLabel}</span>
                   <span
                     className="material-symbols-outlined text-title-md arrow-nudge"
                     aria-hidden="true"

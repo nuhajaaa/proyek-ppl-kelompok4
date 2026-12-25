@@ -4,21 +4,31 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { SafeImage } from '@/components/SafeImage';
 import {
+  computePortfolioMetrics,
   DEFAULT_SITE_SETTINGS,
+  type FaqItem,
   type FontPair,
   type HomeSectionTextBlock,
+  type PagesCopyConfig,
+  type PortfolioItem,
   type RadiusStyle,
   type SiteMediaConfig,
   type SiteSettings,
+  type TestimonialItem,
   type ThemePreset,
 } from '@/types/studio';
 
 interface AdminSiteEditorPanelProps {
   settings: SiteSettings;
+  portfolio: PortfolioItem[];
+  testimonials: TestimonialItem[];
+  faqs: FaqItem[];
+  onFaqsChange: (next: FaqItem[]) => void;
   onUpdated: (next: SiteSettings) => void;
 }
 
 type EditorSubTab = 'media' | 'home-text' | 'subpages' | 'identity' | 'theme';
+type SubpageView = 'pricing' | 'portfolio' | 'checkout';
 
 const MEDIA_SLOTS: {
   key: keyof SiteMediaConfig;
@@ -62,18 +72,169 @@ const MEDIA_SLOTS: {
       location: 'Beranda · Seksi 06 (#tentang)',
       icon: 'groups',
     },
+    {
+      key: 'pricing_hero_bg',
+      title: 'Latar Belakang Hero Paket & Harga',
+      location: 'Tab Paket & Harga (/paket-harga)',
+      icon: 'sell',
+    },
+    {
+      key: 'portfolio_hero_bg',
+      title: 'Latar Belakang Hero Portofolio',
+      location: 'Tab Portofolio & Testimoni (/portofolio)',
+      icon: 'perm_media',
+    },
+    {
+      key: 'checkout_hero_bg',
+      title: 'Latar Belakang Hero Checkout',
+      location: 'Tab Checkout WhatsApp (/checkout)',
+      icon: 'shopping_bag',
+    },
   ];
 
-export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPanelProps) {
+export function AdminSiteEditorPanel({
+  settings,
+  portfolio,
+  testimonials,
+  faqs,
+  onFaqsChange,
+  onUpdated,
+}: AdminSiteEditorPanelProps) {
   const router = useRouter();
   const [subTab, setSubTab] = useState<EditorSubTab>('media');
+  const [subpageView, setSubpageView] = useState<SubpageView>('pricing');
   const [form, setForm] = useState<SiteSettings>(settings);
   const [marqueeText, setMarqueeText] = useState(settings.marquee_tools.join(', '));
+  const [deadlineOptionsText, setDeadlineOptionsText] = useState(
+    settings.pages_copy.checkout_deadline_options.join('\n')
+  );
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
+
+  // FAQ inline CRUD state
+  const [editingFaqId, setEditingFaqId] = useState<string | null>(null);
+  const [faqQuestion, setFaqQuestion] = useState('');
+  const [faqAnswer, setFaqAnswer] = useState('');
+  const [faqBusy, setFaqBusy] = useState(false);
+
+  const realPortfolioMetrics = computePortfolioMetrics(portfolio, testimonials, [
+    form.pages_copy.portfolio_metric_1_label,
+    form.pages_copy.portfolio_metric_2_label,
+    form.pages_copy.portfolio_metric_3_label,
+  ]);
+
+  function updatePageCopy<K extends keyof PagesCopyConfig>(key: K, value: PagesCopyConfig[K]) {
+    setForm((p) => ({
+      ...p,
+      pages_copy: {
+        ...p.pages_copy,
+        [key]: value,
+      },
+    }));
+  }
+
+  function startEditFaq(item: FaqItem) {
+    setEditingFaqId(item.id);
+    setFaqQuestion(item.question);
+    setFaqAnswer(item.answer);
+  }
+
+  function cancelEditFaq() {
+    setEditingFaqId(null);
+    setFaqQuestion('');
+    setFaqAnswer('');
+  }
+
+  async function handleSaveFaq() {
+    if (faqQuestion.trim().length < 5 || faqAnswer.trim().length < 5) {
+      setFeedback({
+        type: 'error',
+        text: 'Pertanyaan dan jawaban FAQ masing-masing minimal 5 karakter.',
+      });
+      return;
+    }
+    setFaqBusy(true);
+    setFeedback(null);
+    try {
+      if (editingFaqId) {
+        const res = await fetch(`/api/faqs/${encodeURIComponent(editingFaqId)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question: faqQuestion.trim(),
+            answer: faqAnswer.trim(),
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.item) {
+          setFeedback({ type: 'error', text: json.error || 'Gagal memperbarui FAQ.' });
+          return;
+        }
+        onFaqsChange(faqs.map((f) => (f.id === editingFaqId ? json.item : f)));
+        cancelEditFaq();
+        setFeedback({ type: 'success', text: 'FAQ berhasil diperbarui di database Supabase.' });
+      } else {
+        const res = await fetch('/api/faqs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question: faqQuestion.trim(),
+            answer: faqAnswer.trim(),
+            sort_order: faqs.length + 1,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.item) {
+          setFeedback({ type: 'error', text: json.error || 'Gagal menambahkan FAQ.' });
+          return;
+        }
+        onFaqsChange([...faqs, json.item]);
+        cancelEditFaq();
+        setFeedback({ type: 'success', text: 'FAQ baru berhasil ditambahkan ke database Supabase.' });
+      }
+      router.refresh();
+    } catch {
+      setFeedback({ type: 'error', text: 'Gangguan jaringan saat menyimpan FAQ.' });
+    } finally {
+      setFaqBusy(false);
+    }
+  }
+
+  async function handleToggleFaqPublish(item: FaqItem) {
+    setFaqBusy(true);
+    try {
+      const res = await fetch(`/api/faqs/${encodeURIComponent(item.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_published: !item.is_published }),
+      });
+      const json = await res.json();
+      if (res.ok && json.item) {
+        onFaqsChange(faqs.map((f) => (f.id === item.id ? json.item : f)));
+        router.refresh();
+      }
+    } finally {
+      setFaqBusy(false);
+    }
+  }
+
+  async function handleDeleteFaq(id: string) {
+    if (!window.confirm('Hapus item FAQ ini secara permanen?')) return;
+    setFaqBusy(true);
+    try {
+      const res = await fetch(`/api/faqs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (res.ok) {
+        onFaqsChange(faqs.filter((f) => f.id !== id));
+        if (editingFaqId === id) cancelEditFaq();
+        router.refresh();
+      }
+    } finally {
+      setFaqBusy(false);
+    }
+  }
 
   async function uploadAsset(
     e: ChangeEvent<HTMLInputElement>,
@@ -119,9 +280,25 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       .map((t) => t.trim())
       .filter(Boolean);
 
+    const parsedDeadlines = deadlineOptionsText
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+
     const payload: SiteSettings = {
       ...form,
       marquee_tools: tools.length > 0 ? tools : settings.marquee_tools,
+      pages_copy: {
+        ...form.pages_copy,
+        checkout_deadline_options:
+          parsedDeadlines.length > 0
+            ? parsedDeadlines
+            : DEFAULT_SITE_SETTINGS.pages_copy.checkout_deadline_options,
+        checkout_dp_percent: Math.max(
+          0,
+          Math.min(100, Math.round(Number(form.pages_copy.checkout_dp_percent) || 0))
+        ),
+      },
     };
 
     try {
@@ -137,6 +314,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       }
       setForm(json.settings);
       setMarqueeText(json.settings.marquee_tools.join(', '));
+      setDeadlineOptionsText(json.settings.pages_copy.checkout_deadline_options.join('\n'));
       onUpdated(json.settings);
       setFeedback({
         type: 'success',
@@ -169,6 +347,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       }
       setForm(json.settings);
       setMarqueeText(json.settings.marquee_tools.join(', '));
+      setDeadlineOptionsText(json.settings.pages_copy.checkout_deadline_options.join('\n'));
       onUpdated(json.settings);
       setFeedback({
         type: 'success',
@@ -199,15 +378,6 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
     }));
   }
 
-  function updateImpactMetric(index: number, field: 'value' | 'label', value: string) {
-    setForm((prev) => ({
-      ...prev,
-      impact_metrics: prev.impact_metrics.map((m, i) =>
-        i === index ? { ...m, [field]: value } : m
-      ),
-    }));
-  }
-
   const toggleSection = (key: keyof SiteSettings['sections']) => {
     setForm((prev) => ({
       ...prev,
@@ -221,13 +391,13 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
   const subTabs: { id: EditorSubTab; label: string; icon: string }[] = [
     { id: 'media', label: 'Foto & Aset Media', icon: 'photo_library' },
     { id: 'home-text', label: 'Teks Website Utama', icon: 'edit_note' },
-    { id: 'subpages', label: 'Sub-Halaman & Metrik', icon: 'web' },
+    { id: 'subpages', label: 'Teks & Data 3 Tab', icon: 'web' },
     { id: 'identity', label: 'Identitas & Kontak', icon: 'badge' },
     { id: 'theme', label: 'Tema & Visibilitas', icon: 'palette' },
   ];
 
   return (
-    <form onSubmit={handleSave} className="flex flex-col gap-gutter-lg">
+    <form onSubmit={handleSave} className="flex flex-col gap-5 sm:gap-gutter-lg min-w-0">
       {/* Sub-tab Navigation Bar (Horizontally scrollable on mobile) */}
       <div className="bg-surface border border-outline-variant rounded-md p-2 flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar">
         {subTabs.map((t) => {
@@ -285,7 +455,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       {subTab === 'media' && (
         <div key="media" className="tab-panel-enter flex flex-col gap-gutter-lg">
           {/* Logo Studio Card */}
-          <article className="card-motion-sm studio-spotlight bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <article className="card-motion-sm studio-spotlight bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
             <div className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-md">
               <span className="font-label text-label-md text-primary uppercase">
                 Aset Brand · Header &amp; Footer
@@ -375,18 +545,18 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
             </div>
           </article>
 
-          {/* All 6 Main Website Photo Slots */}
-          <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg">
+          {/* All Website & Subpage Photo Slots */}
+          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-lg">
             <div className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-md">
               <span className="font-label text-label-md text-primary uppercase">
-                Galeri Foto Website Utama
+                Galeri Foto Website &amp; Latar Belakang Tab
               </span>
               <h2 className="font-headline text-title-lg text-on-surface">
-                Ubah Semua Foto &amp; Latar Belakang Beranda
+                Ubah Foto Beranda &amp; Latar Belakang Semua Tab
               </h2>
               <p className="font-body text-body-sm text-on-surface-variant">
                 Unggah gambar dari komputer Anda (tersimpan otomatis di Supabase Storage) atau
-                ganti URL gambar di setiap seksi halaman utama.
+                ganti URL gambar untuk Beranda, Paket &amp; Harga, Portofolio, dan Checkout.
               </p>
             </div>
 
@@ -495,7 +665,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       {subTab === 'home-text' && (
         <div key="home-text" className="tab-panel-enter flex flex-col gap-gutter-lg">
           {/* Header & Hero */}
-          <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
             <div className="border-b border-outline-variant pb-gutter-sm">
               <span className="font-label text-label-md text-primary uppercase">
                 01 · Header &amp; Hero Utama
@@ -635,7 +805,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
             return (
               <article
                 key={sec.key}
-                className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+                className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md"
               >
                 <div className="border-b border-outline-variant pb-gutter-sm">
                   <span className="font-label text-label-md text-primary uppercase">
@@ -699,7 +869,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
           })}
 
           {/* Section 03 Services Intro + Section 07 Tentang + Section 08 Portfolio Intro + Footer */}
-          <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
             <div className="border-b border-outline-variant pb-gutter-sm">
               <span className="font-label text-label-md text-primary uppercase">
                 03 · Intro Bagian Layanan Kreatif
@@ -753,7 +923,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
           </article>
 
           {/* Tentang ANINDITA */}
-          <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
             <div className="border-b border-outline-variant pb-gutter-sm">
               <span className="font-label text-label-md text-primary uppercase">
                 07 · Tentang ANINDITA
@@ -862,7 +1032,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
           </article>
 
           {/* Portfolio Intro + Footer Contact */}
-          <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
             <div className="border-b border-outline-variant pb-gutter-sm">
               <span className="font-label text-label-md text-primary uppercase">
                 08 · Karya Terbaru &amp; Footer Kolaborasi
@@ -987,120 +1157,776 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       )}
 
       {/* ================================================================= */}
-      {/* SUB-TAB 3: SUB-HALAMAN & METRIK DAMPAK                            */}
+      {/* SUB-TAB 3: TEKS & DATA STATIS 3 TAB (PAKET, PORTOFOLIO, CHECKOUT) */}
       {/* ================================================================= */}
       {subTab === 'subpages' && (
         <div key="subpages" className="tab-panel-enter flex flex-col gap-gutter-lg">
-          {/* Impact Metrics */}
-          <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-            <div className="border-b border-outline-variant pb-gutter-sm">
-              <span className="font-label text-label-md text-primary uppercase">
-                Statistik &amp; Metrik Dampak
-              </span>
-              <h2 className="font-headline text-title-lg text-on-surface">
-                3 Angka Keunggulan (Halaman Portofolio &amp; Testimoni)
-              </h2>
+          {/* Sub-page Switcher */}
+          <div className="bg-surface border border-outline-variant rounded-md p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+              {(
+                [
+                  { id: 'pricing', label: 'Paket & Harga', icon: 'sell' },
+                  { id: 'portfolio', label: 'Portofolio', icon: 'perm_media' },
+                  { id: 'checkout', label: 'Checkout', icon: 'shopping_bag' },
+                ] as const
+              ).map((item) => {
+                const active = subpageView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSubpageView(item.id)}
+                    className={`shrink-0 min-h-[38px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded font-body text-xs sm:text-body-sm transition-all ${
+                      active
+                        ? 'bg-primary text-on-primary shadow-sm'
+                        : 'bg-surface-container-low text-on-surface-variant hover:text-primary border border-outline-variant'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-title-sm sm:text-title-md" aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
             </div>
+            <span className="font-body text-xs sm:text-body-sm text-outline">
+              Klik &ldquo;Simpan Perubahan&rdquo; di bawah untuk menerapkan teks.
+            </span>
+          </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-              {form.impact_metrics.map((m, idx) => (
-                <div
-                  key={idx}
-                  className="p-gutter-md rounded bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-sm"
-                >
+          {/* --------------------------------------------------------------- */}
+          {/* A. TAB PAKET & HARGA                                            */}
+          {/* --------------------------------------------------------------- */}
+          {subpageView === 'pricing' && (
+            <div key="sp-pricing" className="tab-panel-enter flex flex-col gap-gutter-lg">
+              {/* Hero & Highlight Diskon */}
+              <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
+                <div className="border-b border-outline-variant pb-gutter-sm">
+                  <span className="font-label text-label-md text-primary uppercase">
+                    Tab Paket &amp; Harga · /paket-harga
+                  </span>
+                  <h2 className="font-headline text-title-lg text-on-surface">
+                    Hero, Highlight Diskon, Bundling &amp; Tarif Satuan
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Hero Paket &amp; Harga
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={form.pages_copy.pricing_title}
+                      onChange={(e) => updatePageCopy('pricing_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Subjudul Hero Paket &amp; Harga
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={form.pages_copy.pricing_subtitle}
+                      onChange={(e) => updatePageCopy('pricing_subtitle', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Seksi Highlight Diskon
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.pricing_discount_title}
+                      onChange={(e) => updatePageCopy('pricing_discount_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Teks Tombol Promo Diskon
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.pricing_discount_cta}
+                      onChange={(e) => updatePageCopy('pricing_discount_cta', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Subjudul Seksi Highlight Diskon
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={form.pages_copy.pricing_discount_subtitle}
+                      onChange={(e) => updatePageCopy('pricing_discount_subtitle', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Seksi Paket Bundling
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.pricing_bundling_title}
+                      onChange={(e) => updatePageCopy('pricing_bundling_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Subjudul Seksi Paket Bundling
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.pricing_bundling_subtitle}
+                      onChange={(e) => updatePageCopy('pricing_bundling_subtitle', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Label Atas Tarif Satuan
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.pricing_satuan_eyebrow}
+                      onChange={(e) => updatePageCopy('pricing_satuan_eyebrow', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Seksi Tarif Satuan
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.pricing_satuan_title}
+                      onChange={(e) => updatePageCopy('pricing_satuan_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Subjudul Seksi Tarif Satuan
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.pricing_satuan_subtitle}
+                      onChange={(e) => updatePageCopy('pricing_satuan_subtitle', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Teks Tombol Kartu Satuan
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.pricing_satuan_cta}
+                      onChange={(e) => updatePageCopy('pricing_satuan_cta', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Seksi FAQ
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.pricing_faq_title}
+                      onChange={(e) => updatePageCopy('pricing_faq_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Subjudul Seksi FAQ
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.pricing_faq_subtitle}
+                      onChange={(e) => updatePageCopy('pricing_faq_subtitle', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Deskripsi Footer Halaman Paket &amp; Harga
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={form.pages_copy.pricing_footer_subtitle}
+                      onChange={(e) => updatePageCopy('pricing_footer_subtitle', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+                </div>
+              </article>
+
+              {/* CRUD Manajemen FAQ Database */}
+              <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
+                <div className="border-b border-outline-variant pb-gutter-sm flex flex-col gap-1">
+                  <span className="font-label text-label-md text-primary uppercase">
+                    Data FAQ · Database Supabase
+                  </span>
+                  <h2 className="font-headline text-title-lg text-on-surface">
+                    Kelola Daftar Pertanyaan (FAQ) Halaman Paket &amp; Harga
+                  </h2>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    Tambah, ubah, sembunyikan, atau hapus daftar FAQ secara langsung di Supabase.
+                  </p>
+                </div>
+
+                {/* Add / Edit FAQ Inline Editor */}
+                <div className="p-gutter-md rounded bg-surface-container-low border border-outline-variant flex flex-col gap-3">
                   <span className="font-label text-label-sm text-primary uppercase">
-                    Metrik #{idx + 1}
+                    {editingFaqId ? 'Edit Pertanyaan FAQ' : 'Tambah FAQ Baru'}
                   </span>
                   <input
                     type="text"
-                    required
-                    value={m.value}
-                    onChange={(e) => updateImpactMetric(idx, 'value', e.target.value)}
-                    placeholder="140+"
-                    className="px-3 py-2 bg-surface border border-outline-variant rounded font-headline text-title-lg text-primary"
-                  />
-                  <input
-                    type="text"
-                    required
-                    value={m.label}
-                    onChange={(e) => updateImpactMetric(idx, 'label', e.target.value)}
-                    placeholder="Proyek Visual Selesai"
+                    value={faqQuestion}
+                    onChange={(e) => setFaqQuestion(e.target.value)}
+                    placeholder="Tulis pertanyaan yang sering ditanyakan klien..."
                     className="px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm"
                   />
-                </div>
-              ))}
-            </div>
-          </article>
-
-          {/* Subpage Hero Texts */}
-          <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg">
-            <div className="border-b border-outline-variant pb-gutter-sm">
-              <span className="font-label text-label-md text-primary uppercase">
-                Teks Hero Sub-Halaman
-              </span>
-              <h2 className="font-headline text-title-lg text-on-surface">
-                Halaman Paket &amp; Harga, Portofolio, dan Checkout
-              </h2>
-            </div>
-
-            {(
-              [
-                {
-                  label: 'Halaman Paket & Harga (/paket-harga)',
-                  titleKey: 'pricing_title',
-                  subKey: 'pricing_subtitle',
-                },
-                {
-                  label: 'Halaman Portofolio & Testimoni (/portofolio)',
-                  titleKey: 'portfolio_title',
-                  subKey: 'portfolio_subtitle',
-                },
-                {
-                  label: 'Halaman Checkout WhatsApp (/checkout)',
-                  titleKey: 'checkout_title',
-                  subKey: 'checkout_subtitle',
-                },
-              ] as const
-            ).map((pg) => (
-              <div
-                key={pg.label}
-                className="p-gutter-md rounded bg-surface-container-low border border-outline-variant grid grid-cols-1 gap-gutter-md"
-              >
-                <div className="font-headline text-title-md text-on-surface">
-                  {pg.label}
-                </div>
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-outline uppercase">Judul</span>
-                  <input
-                    type="text"
-                    required
-                    value={form.pages_copy[pg.titleKey]}
-                    onChange={(e) =>
-                      setForm((p) => ({
-                        ...p,
-                        pages_copy: { ...p.pages_copy, [pg.titleKey]: e.target.value },
-                      }))
-                    }
-                    className="px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-outline uppercase">Subjudul</span>
                   <textarea
-                    rows={2}
-                    value={form.pages_copy[pg.subKey]}
-                    onChange={(e) =>
-                      setForm((p) => ({
-                        ...p,
-                        pages_copy: { ...p.pages_copy, [pg.subKey]: e.target.value },
-                      }))
-                    }
+                    rows={3}
+                    value={faqAnswer}
+                    onChange={(e) => setFaqAnswer(e.target.value)}
+                    placeholder="Tulis jawaban lengkapnya..."
                     className="px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm"
                   />
-                </label>
-              </div>
-            ))}
-          </article>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={faqBusy}
+                      onClick={handleSaveFaq}
+                      className="px-4 py-2 rounded bg-primary text-on-primary border border-primary font-body text-label-lg hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
+                    >
+                      {faqBusy
+                        ? 'Menyimpan...'
+                        : editingFaqId
+                          ? 'Simpan Perubahan FAQ'
+                          : 'Tambah FAQ'}
+                    </button>
+                    {editingFaqId && (
+                      <button
+                        type="button"
+                        onClick={cancelEditFaq}
+                        className="px-3 py-2 rounded bg-surface text-on-surface-variant border border-outline-variant font-body text-body-sm hover:border-primary"
+                      >
+                        Batal Edit
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Existing FAQs List */}
+                <div className="flex flex-col gap-2.5">
+                  {faqs.map((faq) => (
+                    <div
+                      key={faq.id}
+                      className="p-gutter-md rounded bg-surface-container-low border border-outline-variant flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                    >
+                      <div className="flex flex-col gap-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className="font-headline text-title-md text-on-surface break-words">
+                            {faq.question}
+                          </span>
+                          <span
+                            className={`font-label text-label-sm shrink-0 ${
+                              faq.is_published ? 'text-primary' : 'text-outline'
+                            }`}
+                          >
+                            ({faq.is_published ? 'Tayang' : 'Draft'})
+                          </span>
+                        </div>
+                        <p className="font-body text-body-sm text-on-surface-variant break-words">
+                          {faq.answer}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-end gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-outline-variant/60">
+                        <button
+                          type="button"
+                          disabled={faqBusy}
+                          onClick={() => startEditFaq(faq)}
+                          className="px-2.5 py-1 rounded bg-primary text-on-primary border border-primary font-body text-body-sm"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          disabled={faqBusy}
+                          onClick={() => handleToggleFaqPublish(faq)}
+                          className="px-2.5 py-1 rounded bg-surface text-primary border border-outline-variant hover:border-primary font-body text-body-sm"
+                        >
+                          {faq.is_published ? 'Draft' : 'Tayang'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={faqBusy}
+                          onClick={() => handleDeleteFaq(faq.id)}
+                          aria-label="Hapus FAQ"
+                          className="p-1 text-outline hover:text-error"
+                        >
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            delete
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  {faqs.length === 0 && (
+                    <p className="font-body text-body-sm text-outline text-center py-4">
+                      Belum ada FAQ di database.
+                    </p>
+                  )}
+                </div>
+              </article>
+            </div>
+          )}
+
+          {/* --------------------------------------------------------------- */}
+          {/* B. TAB PORTOFOLIO                                               */}
+          {/* --------------------------------------------------------------- */}
+          {subpageView === 'portfolio' && (
+            <div key="sp-portfolio" className="tab-panel-enter flex flex-col gap-gutter-lg">
+              {/* Real-time Database Metrics Preview + Editable Labels */}
+              <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
+                <div className="border-b border-outline-variant pb-gutter-sm flex flex-col gap-1">
+                  <span className="font-label text-label-md text-primary uppercase">
+                    Statistik Otomatis dari Database
+                  </span>
+                  <h2 className="font-headline text-title-lg text-on-surface">
+                    3 Angka Riil Supabase &amp; Label Tampilan
+                  </h2>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    Angka dihitung otomatis dari data proyek &amp; testimoni yang berstatus Tayang.
+                    Anda tetap dapat mengubah teks label keterangannya di bawah.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                  {(
+                    [
+                      { idx: 0, key: 'portfolio_metric_1_label' },
+                      { idx: 1, key: 'portfolio_metric_2_label' },
+                      { idx: 2, key: 'portfolio_metric_3_label' },
+                    ] as const
+                  ).map((item) => (
+                    <div
+                      key={item.key}
+                      className="p-gutter-md rounded bg-surface-container-low border border-outline-variant flex flex-col items-center text-center gap-2"
+                    >
+                      <span className="font-display text-headline-sm text-primary tabular-nums">
+                        {realPortfolioMetrics[item.idx]?.value ?? '0'}
+                      </span>
+                      <input
+                        type="text"
+                        value={form.pages_copy[item.key]}
+                        onChange={(e) => updatePageCopy(item.key, e.target.value)}
+                        className="w-full px-3 py-1.5 bg-surface border border-outline-variant rounded font-body text-body-sm text-center"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </article>
+
+              {/* All Portfolio Page Texts */}
+              <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
+                <div className="border-b border-outline-variant pb-gutter-sm">
+                  <span className="font-label text-label-md text-primary uppercase">
+                    Tab Portofolio · /portofolio
+                  </span>
+                  <h2 className="font-headline text-title-lg text-on-surface">
+                    Hero, Seksi Studi Kasus, Testimoni &amp; Footer
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Hero Portofolio
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={form.pages_copy.portfolio_title}
+                      onChange={(e) => updatePageCopy('portfolio_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Subjudul Hero Portofolio
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={form.pages_copy.portfolio_subtitle}
+                      onChange={(e) => updatePageCopy('portfolio_subtitle', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Label Atas Seksi Studi Kasus
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.portfolio_cases_eyebrow}
+                      onChange={(e) => updatePageCopy('portfolio_cases_eyebrow', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Seksi Studi Kasus
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.portfolio_cases_title}
+                      onChange={(e) => updatePageCopy('portfolio_cases_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Teks Tautan CTA di Setiap Kartu Studi Kasus
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.portfolio_cases_cta}
+                      onChange={(e) => updatePageCopy('portfolio_cases_cta', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Label Atas Seksi Testimoni
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.portfolio_testimonials_eyebrow}
+                      onChange={(e) =>
+                        updatePageCopy('portfolio_testimonials_eyebrow', e.target.value)
+                      }
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Seksi Testimoni
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.portfolio_testimonials_title}
+                      onChange={(e) =>
+                        updatePageCopy('portfolio_testimonials_title', e.target.value)
+                      }
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Deskripsi Footer Halaman Portofolio
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={form.pages_copy.portfolio_footer_subtitle}
+                      onChange={(e) => updatePageCopy('portfolio_footer_subtitle', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+                </div>
+              </article>
+            </div>
+          )}
+
+          {/* --------------------------------------------------------------- */}
+          {/* C. TAB CHECKOUT                                                 */}
+          {/* --------------------------------------------------------------- */}
+          {subpageView === 'checkout' && (
+            <div key="sp-checkout" className="tab-panel-enter flex flex-col gap-gutter-lg">
+              <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
+                <div className="border-b border-outline-variant pb-gutter-sm">
+                  <span className="font-label text-label-md text-primary uppercase">
+                    Tab Checkout · /checkout
+                  </span>
+                  <h2 className="font-headline text-title-lg text-on-surface">
+                    Hero, Katalog, Keranjang, Form Brief, Pilihan Deadline &amp; DP
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Teks Tautan Kembali
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_back_label}
+                      onChange={(e) => updatePageCopy('checkout_back_label', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Persentase Estimasi DP Awal (%)
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={form.pages_copy.checkout_dp_percent}
+                      onChange={(e) =>
+                        updatePageCopy(
+                          'checkout_dp_percent',
+                          Math.max(0, Math.min(100, Number(e.target.value) || 0))
+                        )
+                      }
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm tabular-nums"
+                    />
+                  </label>
+
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Hero Checkout
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={form.pages_copy.checkout_title}
+                      onChange={(e) => updatePageCopy('checkout_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Subjudul Hero Checkout
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={form.pages_copy.checkout_subtitle}
+                      onChange={(e) => updatePageCopy('checkout_subtitle', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Blok Tambah Layanan
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_catalog_title}
+                      onChange={(e) => updatePageCopy('checkout_catalog_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Subjudul Blok Tambah Layanan
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_catalog_subtitle}
+                      onChange={(e) => updatePageCopy('checkout_catalog_subtitle', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Blok Keranjang Pesanan
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_cart_title}
+                      onChange={(e) => updatePageCopy('checkout_cart_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Pesan Utama Keranjang Kosong
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_empty_title}
+                      onChange={(e) => updatePageCopy('checkout_empty_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Keterangan Keranjang Kosong
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_empty_subtitle}
+                      onChange={(e) => updatePageCopy('checkout_empty_subtitle', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Blok Detail Pemesan &amp; Brief
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_form_title}
+                      onChange={(e) => updatePageCopy('checkout_form_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Subjudul Blok Detail Pemesan
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_form_subtitle}
+                      onChange={(e) => updatePageCopy('checkout_form_subtitle', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Pilihan Dropdown Target Selesai (1 Pilihan per Baris)
+                    </span>
+                    <textarea
+                      rows={3}
+                      value={deadlineOptionsText}
+                      onChange={(e) => setDeadlineOptionsText(e.target.value)}
+                      placeholder={'Normal (5–7 Hari Kerja)\nEkspres (2–3 Hari Kerja)\nJadwal Fleksibel'}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Placeholder Kolom Catatan Brief
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_notes_placeholder}
+                      onChange={(e) => updatePageCopy('checkout_notes_placeholder', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Label Atas Ringkasan Pesanan
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_summary_eyebrow}
+                      onChange={(e) => updatePageCopy('checkout_summary_eyebrow', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Ringkasan Estimasi
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_summary_title}
+                      onChange={(e) => updatePageCopy('checkout_summary_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Judul Pratinjau Template Chat WhatsApp
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_wa_preview_title}
+                      onChange={(e) => updatePageCopy('checkout_wa_preview_title', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Teks Tombol Kirim Pesanan WhatsApp
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_submit_label}
+                      onChange={(e) => updatePageCopy('checkout_submit_label', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Teks Tombol Salin Template Chat
+                    </span>
+                    <input
+                      type="text"
+                      value={form.pages_copy.checkout_copy_label}
+                      onChange={(e) => updatePageCopy('checkout_copy_label', e.target.value)}
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+
+                  <label className="md:col-span-2 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Deskripsi Footer Khusus Checkout (Opsional)
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={form.pages_copy.checkout_footer_subtitle}
+                      onChange={(e) => updatePageCopy('checkout_footer_subtitle', e.target.value)}
+                      placeholder="Kosongkan untuk mengikuti deskripsi footer utama."
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    />
+                  </label>
+                </div>
+              </article>
+            </div>
+          )}
         </div>
       )}
 
@@ -1110,7 +1936,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       {subTab === 'identity' && (
         <article
           key="identity"
-          className="tab-panel-enter bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg"
+          className="tab-panel-enter bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-lg"
         >
           <div className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-md">
             <span className="font-label text-label-md text-primary uppercase">
@@ -1231,7 +2057,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
       {/* ================================================================= */}
       {subTab === 'theme' && (
         <div key="theme" className="tab-panel-enter flex flex-col gap-gutter-lg">
-          <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg">
+          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-lg">
             <div className="border-b border-outline-variant pb-gutter-md">
               <span className="font-label text-label-md text-primary uppercase">
                 Desain &amp; Tema
@@ -1295,7 +2121,7 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
             </div>
           </article>
 
-          <article className="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg">
+          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-lg">
             <div className="border-b border-outline-variant pb-gutter-md">
               <span className="font-label text-label-md text-primary uppercase">
                 Navigasi &amp; Bagian Halaman
@@ -1334,8 +2160,8 @@ export function AdminSiteEditorPanel({ settings, onUpdated }: AdminSiteEditorPan
         </div>
       )}
 
-      {/* Persistent Sticky Bottom Save Bar */}
-      <div className="animate-hero-up sticky bottom-3 z-20 bg-surface/95 backdrop-blur-md border-2 border-primary/30 rounded-md p-3.5 sm:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md shadow-[0_14px_30px_-18px_rgba(0,83,219,0.28)]">
+      {/* Persistent Sticky Bottom Save Bar (no transform animation so sticky stays rock-solid on mobile) */}
+      <div className="sticky bottom-3 z-20 bg-surface/95 backdrop-blur-md border-2 border-primary/30 rounded-md p-3 sm:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md shadow-[0_14px_30px_-18px_rgba(0,83,219,0.28)]">
         <p className="hidden sm:block font-body text-body-sm text-on-surface-variant">
           Semua perubahan teks &amp; foto disimpan langsung ke Supabase dan aktif di seluruh
           halaman publik ANINDITA.

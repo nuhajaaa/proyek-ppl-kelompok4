@@ -382,8 +382,8 @@ export function AdminPortfolioPanel({
                 </div>
                 <p className="font-body text-body-sm text-on-surface-variant">“{t.quote}”</p>
               </div>
-              <div className="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+              <div className="pt-gutter-sm border-t border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <SafeImage
                     src={t.avatar_url}
                     alt={t.name}
@@ -398,18 +398,18 @@ export function AdminPortfolioPanel({
                     <div className="font-body text-body-sm text-outline truncate">{t.role}</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center justify-end gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => openEditTestimonial(t)}
-                    className="px-2 py-1 rounded border border-primary bg-primary text-on-primary text-body-sm"
+                    className="min-h-[34px] px-2.5 py-1 rounded border border-primary bg-primary text-on-primary text-body-sm"
                   >
                     Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => toggleTestimonialPublish(t)}
-                    className="px-2 py-1 rounded border border-outline-variant bg-surface text-body-sm text-primary hover:border-primary"
+                    className="min-h-[34px] px-2.5 py-1 rounded border border-outline-variant bg-surface text-body-sm text-primary hover:border-primary"
                   >
                     {t.is_published ? 'Draft' : 'Tayang'}
                   </button>
@@ -417,7 +417,7 @@ export function AdminPortfolioPanel({
                     type="button"
                     onClick={() => deleteTestimonial(t.id)}
                     aria-label="Hapus testimoni"
-                    className="text-outline hover:text-error p-1"
+                    className="text-outline hover:text-error p-1.5"
                   >
                     <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                       delete
@@ -433,13 +433,16 @@ export function AdminPortfolioPanel({
       {/* Add / Edit Portfolio Modal */}
       {showPortModal && (
         <div
-          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-gutter-md"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowPortModal(false);
+          }}
+          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-gutter-md"
           role="dialog"
           aria-modal="true"
         >
           <form
             onSubmit={handleSavePortfolio}
-            className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-lg w-full p-gutter-lg flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto shadow-xl"
+            className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-lg w-full p-4 sm:p-gutter-lg flex flex-col gap-4 sm:gap-gutter-md max-h-[90dvh] overflow-y-auto shadow-xl"
           >
             <div className="flex items-center justify-between border-b border-outline-variant pb-gutter-sm">
               <h3 className="font-headline text-title-lg text-on-surface">
@@ -513,15 +516,15 @@ export function AdminPortfolioPanel({
                 <span className="font-label text-label-md text-outline uppercase">
                   Foto Thumbnail (URL atau Unggah ke Supabase Storage)
                 </span>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <input
                     type="text"
                     value={portForm.media_url}
                     onChange={(e) => setPortForm((p) => ({ ...p, media_url: e.target.value }))}
                     placeholder="https://..."
-                    className="flex-1 px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    className="flex-1 min-w-0 w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
                   />
-                  <label className="shrink-0 px-3 py-2 rounded border border-primary text-primary bg-surface font-body text-label-lg cursor-pointer hover:bg-surface-container-high">
+                  <label className="shrink-0 min-h-[40px] inline-flex items-center px-3 py-2 rounded border border-primary text-primary bg-surface font-body text-label-lg cursor-pointer hover:bg-surface-container-high">
                     {uploadingImg ? '...' : 'Unggah'}
                     <input
                       type="file"
@@ -623,13 +626,16 @@ export function AdminPortfolioPanel({
       {/* Add / Edit Testimonial Modal */}
       {showTestiModal && (
         <div
-          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-gutter-md"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowTestiModal(false);
+          }}
+          className="modal-backdrop-enter fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-gutter-md"
           role="dialog"
           aria-modal="true"
         >
           <form
             onSubmit={handleSaveTestimonial}
-            className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-md w-full p-gutter-lg flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto shadow-xl"
+            className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-md w-full p-4 sm:p-gutter-lg flex flex-col gap-4 sm:gap-gutter-md max-h-[90dvh] overflow-y-auto shadow-xl"
           >
             <div className="flex items-center justify-between border-b border-outline-variant pb-gutter-sm">
               <h3 className="font-headline text-title-lg text-on-surface">
@@ -674,7 +680,7 @@ export function AdminPortfolioPanel({
                 <span className="font-label text-label-md text-outline uppercase">
                   Foto Avatar Klien (URL atau Unggah)
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   {testiForm.avatar_url && (
                     <SafeImage
                       src={testiForm.avatar_url}
@@ -689,9 +695,9 @@ export function AdminPortfolioPanel({
                     value={testiForm.avatar_url}
                     onChange={(e) => setTestiForm((p) => ({ ...p, avatar_url: e.target.value }))}
                     placeholder="https://..."
-                    className="flex-1 px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    className="flex-1 min-w-0 w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
                   />
-                  <label className="shrink-0 px-3 py-2 rounded border border-primary text-primary bg-surface font-body text-label-lg cursor-pointer hover:bg-surface-container-high">
+                  <label className="shrink-0 min-h-[40px] inline-flex items-center px-3 py-2 rounded border border-primary text-primary bg-surface font-body text-label-lg cursor-pointer hover:bg-surface-container-high">
                     {uploadingImg ? '...' : 'Unggah'}
                     <input
                       type="file"
