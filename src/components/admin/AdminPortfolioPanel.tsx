@@ -4,6 +4,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { SafeImage } from '@/components/SafeImage';
 import { ImageLightbox } from '@/components/ImageLightbox';
+import { StudioSelect } from '@/components/StudioSelect';
 import type { PortfolioItem, TestimonialItem } from '@/types/studio';
 
 interface AdminPortfolioPanelProps {
@@ -573,23 +574,20 @@ export function AdminPortfolioPanel({
                 />
               </label>
 
-              <label className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1">
                 <span className="font-label text-label-md text-outline uppercase">Filter Tab</span>
-                <select
+                <StudioSelect
                   value={portForm.category_slug}
-                  onChange={(e) =>
-                    setPortForm((p) => ({
-                      ...p,
-                      category_slug: e.target.value as '3d' | 'produksi' | 'editing',
-                    }))
-                  }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                >
-                  <option value="3d">3D Animasi</option>
-                  <option value="produksi">Foto &amp; Video</option>
-                  <option value="editing">Edit Video &amp; Feed</option>
-                </select>
-              </label>
+                  ariaLabel="Filter Tab Portofolio"
+                  options={[
+                    { value: '3d' as const, label: '3D Animasi' },
+                    { value: 'produksi' as const, label: 'Foto & Video' },
+                    { value: 'editing' as const, label: 'Edit Video & Feed' },
+                  ]}
+                  onChange={(val) => setPortForm((p) => ({ ...p, category_slug: val }))}
+                  className="w-full min-h-[42px] px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
+                />
+              </div>
 
               <label className="sm:col-span-2 flex flex-col gap-1">
                 <span className="font-label text-label-md text-outline uppercase">
@@ -818,20 +816,24 @@ export function AdminPortfolioPanel({
                 />
               </label>
 
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-outline uppercase">Rating (1–5 Bintang)</span>
-                <select
-                  value={testiForm.rating}
-                  onChange={(e) => setTestiForm((p) => ({ ...p, rating: Number(e.target.value) }))}
-                  className="w-full min-w-0 px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                >
-                  <option value={5}>5 Bintang</option>
-                  <option value={4}>4 Bintang</option>
-                  <option value={3}>3 Bintang</option>
-                  <option value={2}>2 Bintang</option>
-                  <option value={1}>1 Bintang</option>
-                </select>
-              </label>
+              <div className="flex flex-col gap-1">
+                <span className="font-label text-label-md text-outline uppercase">
+                  Rating (1–5 Bintang)
+                </span>
+                <StudioSelect
+                  value={String(testiForm.rating)}
+                  ariaLabel="Rating Testimoni"
+                  options={[
+                    { value: '5', label: '5 Bintang' },
+                    { value: '4', label: '4 Bintang' },
+                    { value: '3', label: '3 Bintang' },
+                    { value: '2', label: '2 Bintang' },
+                    { value: '1', label: '1 Bintang' },
+                  ]}
+                  onChange={(val) => setTestiForm((p) => ({ ...p, rating: Number(val) }))}
+                  className="w-full min-w-0 min-h-[42px] px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
+                />
+              </div>
 
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-md text-outline uppercase">Kutipan</span>

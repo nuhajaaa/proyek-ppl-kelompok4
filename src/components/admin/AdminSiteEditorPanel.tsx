@@ -3,6 +3,7 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { SafeImage } from '@/components/SafeImage';
+import { StudioSelect } from '@/components/StudioSelect';
 import { focusErrorTarget } from '@/lib/form-focus';
 import {
   computePortfolioMetrics,
@@ -2104,56 +2105,56 @@ export function AdminSiteEditorPanel({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-              <label className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1">
                 <span className="font-label text-label-sm text-outline uppercase">
                   Palet Warna Utama
                 </span>
-                <select
+                <StudioSelect
                   value={form.theme_preset}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, theme_preset: e.target.value as ThemePreset }))
-                  }
-                  className="px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                >
-                  <option value="blue-white">Biru Cerah Gradasi Putih (Aktif)</option>
-                  <option value="cyan-fresh">Biru Sian Kreatif</option>
-                  <option value="ocean-clean">Biru Laut Minimalis</option>
-                </select>
-              </label>
+                  ariaLabel="Palet Warna Utama"
+                  options={[
+                    { value: 'blue-white' as ThemePreset, label: 'Biru Cerah Gradasi Putih (Aktif)' },
+                    { value: 'cyan-fresh' as ThemePreset, label: 'Biru Sian Kreatif' },
+                    { value: 'ocean-clean' as ThemePreset, label: 'Biru Laut Minimalis' },
+                  ]}
+                  onChange={(val) => setForm((p) => ({ ...p, theme_preset: val }))}
+                  className="w-full min-h-[44px] px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
+                />
+              </div>
 
-              <label className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1">
                 <span className="font-label text-label-sm text-outline uppercase">
                   Pasangan Font
                 </span>
-                <select
+                <StudioSelect
                   value={form.font_pair}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, font_pair: e.target.value as FontPair }))
-                  }
-                  className="px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                >
-                  <option value="redhat-instrument">Red Hat Text + Instrument Sans</option>
-                  <option value="plusjakarta">Plus Jakarta Sans + Inter</option>
-                  <option value="space-grotesk">Space Grotesk + DM Sans</option>
-                </select>
-              </label>
+                  ariaLabel="Pasangan Font"
+                  options={[
+                    { value: 'redhat-instrument' as FontPair, label: 'Red Hat Text + Instrument Sans' },
+                    { value: 'plusjakarta' as FontPair, label: 'Plus Jakarta Sans + Inter' },
+                    { value: 'space-grotesk' as FontPair, label: 'Space Grotesk + DM Sans' },
+                  ]}
+                  onChange={(val) => setForm((p) => ({ ...p, font_pair: val }))}
+                  className="w-full min-h-[44px] px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
+                />
+              </div>
 
-              <label className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1">
                 <span className="font-label text-label-sm text-outline uppercase">
                   Bentuk Sudut Kartu &amp; Tombol
                 </span>
-                <select
+                <StudioSelect
                   value={form.radius_style}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, radius_style: e.target.value as RadiusStyle }))
-                  }
-                  className="px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                >
-                  <option value="balanced">Modern Seimbang (6px / 12px)</option>
-                  <option value="soft">Membulat Lembut (12px / 20px)</option>
-                  <option value="sharp">Tegas Minimalis (4px / 6px)</option>
-                </select>
-              </label>
+                  ariaLabel="Bentuk Sudut Kartu dan Tombol"
+                  options={[
+                    { value: 'balanced' as RadiusStyle, label: 'Modern Seimbang (6px / 12px)' },
+                    { value: 'soft' as RadiusStyle, label: 'Membulat Lembut (12px / 20px)' },
+                    { value: 'sharp' as RadiusStyle, label: 'Tegas Minimalis (4px / 6px)' },
+                  ]}
+                  onChange={(val) => setForm((p) => ({ ...p, radius_style: val }))}
+                  className="w-full min-h-[44px] px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
+                />
+              </div>
             </div>
           </article>
 

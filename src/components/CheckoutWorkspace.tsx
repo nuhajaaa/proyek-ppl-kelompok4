@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { SafeImage } from '@/components/SafeImage';
+import { StudioSelect } from '@/components/StudioSelect';
 import { Reveal, ScrollParallax } from '@/components/motion/MotionPrimitives';
 import {
   CART_STORAGE_KEY,
@@ -896,22 +897,18 @@ export function CheckoutWorkspace({
                   )}
                 </label>
 
-                <label className="flex flex-col gap-gutter-xs">
+                <div className="flex flex-col gap-gutter-xs">
                   <span className="font-label text-label-md text-on-surface-variant">
                     Target Selesai
                   </span>
-                  <select
+                  <StudioSelect
                     value={deadline}
-                    onChange={(e) => setDeadline(e.target.value)}
-                    className="w-full min-h-[44px] bg-surface border border-outline-variant rounded px-3.5 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus:ring-0"
-                  >
-                    {deadlineOptions.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    ariaLabel="Target Selesai"
+                    options={deadlineOptions.map((opt) => ({ value: opt, label: opt }))}
+                    onChange={(val) => setDeadline(val)}
+                    className="w-full min-h-[44px] bg-surface border border-outline-variant rounded px-3.5 py-2.5 font-body text-body-md text-on-surface"
+                  />
+                </div>
 
                 <label className="sm:col-span-2 flex flex-col gap-gutter-xs">
                   <span className="font-label text-label-md text-on-surface-variant">

@@ -9,7 +9,6 @@ import {
   getCartTotalCount,
 } from '@/lib/cart';
 import { recordMobileTabNavigation } from '@/lib/mobile-tab-transition';
-import { useMobileKeyboardOpen } from '@/lib/use-mobile-keyboard';
 import type { SiteSettings } from '@/types/studio';
 
 interface MobileBottomNavProps {
@@ -79,7 +78,6 @@ export function MobileBottomNav({ settings }: MobileBottomNavProps) {
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [barWidth, setBarWidth] = useState(356);
   const isHiddenRoute = pathname.startsWith('/admin');
-  const keyboardOpen = useMobileKeyboardOpen(!isHiddenRoute, 767, pathname);
 
   const barRef = useRef<HTMLDivElement | null>(null);
   const svgPathRef = useRef<SVGPathElement | null>(null);
@@ -348,20 +346,16 @@ export function MobileBottomNav({ settings }: MobileBottomNavProps) {
         </div>
       )}
 
-      {/* Floating Curved-Notch Bottom Navigation Bar (Mobile Only) */}
+      {/* Floating Curved-Notch Bottom Navigation Bar (Mobile Only — permanently pinned) */}
       <nav
         aria-label="Navigasi Cepat Mobile"
-        aria-hidden={keyboardOpen ? true : undefined}
-        className={`md:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-3 pt-6 pb-[calc(0.65rem+env(safe-area-inset-bottom))] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          keyboardOpen ? 'translate-y-[140%] opacity-0' : 'translate-y-0 opacity-100'
-        }`}
+        style={{ transform: 'translate3d(0, 0, 0)' }}
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-3 pt-6 pb-[calc(0.65rem+env(safe-area-inset-bottom))] will-change-transform"
       >
         <div
           ref={barRef}
           style={{ height: `${BAR_HEIGHT}px` }}
-          className={`relative max-w-[420px] mx-auto select-none ${
-            keyboardOpen ? 'pointer-events-none' : 'pointer-events-auto'
-          }`}
+          className="relative max-w-[420px] mx-auto select-none pointer-events-auto"
         >
           {/* True Transparent Concave U-Cutout Pure White Bar SVG */}
           <svg

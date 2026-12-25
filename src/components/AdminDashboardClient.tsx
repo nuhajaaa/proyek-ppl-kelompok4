@@ -8,6 +8,7 @@ import { AnimatedCounter } from '@/components/motion/MotionPrimitives';
 import { AdminSiteEditorPanel } from '@/components/admin/AdminSiteEditorPanel';
 import { AdminPortfolioPanel } from '@/components/admin/AdminPortfolioPanel';
 import { AdminMobileBottomNav } from '@/components/admin/AdminMobileBottomNav';
+import { StudioSelect } from '@/components/StudioSelect';
 import {
   buildWhatsAppLink,
   formatRelativeTimeId,
@@ -55,6 +56,29 @@ const WORKFLOW_STAGES: OrderWorkflowStage[] = [
   'Revisi',
   'Selesai',
   'Dibatalkan',
+];
+
+const WORKFLOW_STAGE_OPTIONS = WORKFLOW_STAGES.map((st) => ({ value: st, label: st }));
+
+const INQUIRY_STATUS_OPTIONS: { value: InquiryStatus; label: string }[] = [
+  { value: 'new', label: 'Baru' },
+  { value: 'replied', label: 'Dibalas' },
+  { value: 'archived', label: 'Arsip' },
+];
+
+const PACKAGE_TYPE_OPTIONS: { value: 'satuan' | 'bundling'; label: string }[] = [
+  { value: 'satuan', label: 'Satuan' },
+  { value: 'bundling', label: 'Paket Bundling' },
+];
+
+const PACKAGE_CATEGORY_OPTIONS: {
+  value: 'editing' | 'produksi' | '3d' | 'bundling';
+  label: string;
+}[] = [
+  { value: 'editing', label: 'Edit Video & Feed' },
+  { value: 'produksi', label: 'Foto & Video' },
+  { value: '3d', label: '3D Animasi' },
+  { value: 'bundling', label: 'Bundling' },
 ];
 
 const MAX_DISCOUNT_HIGHLIGHTS = 10;
@@ -598,6 +622,7 @@ export function AdminDashboardClient({
     shortLabel: string;
     icon: string;
     badge?: number;
+    badgeTitle?: string;
   }[] = [
     { tab: 'overview', label: 'Ringkasan', shortLabel: 'Ringkas', icon: 'dashboard' },
     {
@@ -606,6 +631,7 @@ export function AdminDashboardClient({
       shortLabel: 'Pesanan',
       icon: 'shopping_bag',
       badge: kpis.activeOrders,
+      badgeTitle: `${kpis.activeOrders} pesanan belum selesai`,
     },
     { tab: 'packages', label: 'Paket & Harga', shortLabel: 'Paket', icon: 'sell' },
     { tab: 'portfolio', label: 'Portofolio', shortLabel: 'Porto', icon: 'perm_media' },
@@ -615,6 +641,7 @@ export function AdminDashboardClient({
       shortLabel: 'Pesan',
       icon: 'chat',
       badge: kpis.newInquiries,
+      badgeTitle: `${kpis.newInquiries} pesan belum selesai`,
     },
     { tab: 'site-editor', label: 'Konten & Tampilan Web', shortLabel: 'Konten', icon: 'tune' },
   ];
@@ -642,9 +669,6 @@ export function AdminDashboardClient({
       : tabDirection === 'backward'
         ? 'animate-mobile-tab-backward lg:tab-panel-enter'
         : 'tab-panel-enter';
-
-  const hasActiveOverlay =
-    sidebarOpen || Boolean(selectedOrder) || showPkgModal || showProfileModal;
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-surface-container-low text-on-surface">
@@ -695,6 +719,7 @@ export function AdminDashboardClient({
                 <button
                   key={item.tab}
                   type="button"
+                  aria-label={item.label}
                   style={{ animationDelay: `${idx * 45}ms` }}
                   onClick={() => selectAdminTab(item.tab)}
                   className={`animate-hero-up group flex items-center justify-between gap-gutter-sm w-full px-gutter-md py-3 rounded font-body text-label-lg transition-all duration-200 active:scale-[0.98] ${isActive
@@ -709,16 +734,20 @@ export function AdminDashboardClient({
                     >
                       {item.icon}
                     </span>
-                    <span>{item.label}</span>
+                    <span>{item.shortLabel}</span>
                   </span>
                   {item.badge !== undefined && item.badge > 0 && (
                     <span
                       key={item.badge}
-                      className={`animate-badge-pop font-label text-label-sm tabular-nums ${
-                        isActive ? 'text-on-primary/90' : 'text-outline'
+                      title={item.badgeTitle}
+                      aria-label={item.badgeTitle}
+                      className={`animate-badge-pop min-w-[22px] h-[22px] px-1.5 rounded-full inline-flex items-center justify-center font-label text-[11px] font-semibold leading-none tabular-nums shrink-0 transition-colors ${
+                        isActive
+                          ? 'bg-surface text-primary shadow-sm'
+                          : 'bg-primary text-on-primary shadow-[0_4px_10px_-3px_rgba(0,83,219,0.5)]'
                       }`}
                     >
-                      {item.badge}
+                      {item.badge > 99 ? '99+' : item.badge}
                     </span>
                   )}
                 </button>
@@ -1147,25 +1176,16 @@ export function AdminDashboardClient({
                         )}
 
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant/60">
-                          <select
+                          <StudioSelect
                             value={o.workflow_stage}
-                            aria-label={`Ubah status ${o.order_code}`}
-                            onChange={(e) =>
-                              handleOrderStageChange(
-                                o.id,
-                                e.target.value as OrderWorkflowStage
-                              )
-                            }
-                            className={`flex-1 min-w-0 min-h-[40px] rounded-full px-3 py-1 font-label text-label-sm border border-outline-variant focus:border-primary focus:outline-none ${stageBadgeClass(
+                            options={WORKFLOW_STAGE_OPTIONS}
+                            ariaLabel={`Ubah status ${o.order_code}`}
+                            onChange={(nextStage) => handleOrderStageChange(o.id, nextStage)}
+                            menuMinWidth={172}
+                            className={`flex-1 min-w-0 min-h-[40px] rounded-full px-3.5 py-1 font-label text-label-sm border border-outline-variant ${stageBadgeClass(
                               o.workflow_stage
                             )}`}
-                          >
-                            {WORKFLOW_STAGES.map((st) => (
-                              <option key={st} value={st} className="bg-surface text-on-surface">
-                                {st}
-                              </option>
-                            ))}
-                          </select>
+                          />
 
                           <button
                             type="button"
@@ -1283,25 +1303,16 @@ export function AdminDashboardClient({
                               {formatRupiah(o.total)}
                             </td>
                             <td className="px-gutter-md py-gutter-md align-middle">
-                              <select
+                              <StudioSelect
                                 value={o.workflow_stage}
-                                aria-label={`Ubah status ${o.order_code}`}
-                                onChange={(e) =>
-                                  handleOrderStageChange(
-                                    o.id,
-                                    e.target.value as OrderWorkflowStage
-                                  )
-                                }
-                                className={`rounded-full px-3 py-1 font-label text-label-sm border border-outline-variant focus:border-primary focus:outline-none ${stageBadgeClass(
+                                options={WORKFLOW_STAGE_OPTIONS}
+                                ariaLabel={`Ubah status ${o.order_code}`}
+                                onChange={(nextStage) => handleOrderStageChange(o.id, nextStage)}
+                                menuMinWidth={172}
+                                className={`rounded-full px-3 py-1 font-label text-label-sm border border-outline-variant ${stageBadgeClass(
                                   o.workflow_stage
                                 )}`}
-                              >
-                                {WORKFLOW_STAGES.map((st) => (
-                                  <option key={st} value={st} className="bg-surface text-on-surface">
-                                    {st}
-                                  </option>
-                                ))}
-                              </select>
+                              />
                             </td>
                             <td className="px-gutter-md py-gutter-md align-middle text-right">
                               <button
@@ -1733,17 +1744,15 @@ export function AdminDashboardClient({
                             <span className="font-label text-label-sm text-primary uppercase">
                               {inq.service_label}
                             </span>
-                            <select
+                            <StudioSelect
                               value={inq.status}
-                              onChange={(e) =>
-                                handleInquiryStatus(inq.id, e.target.value as InquiryStatus)
-                              }
-                              className="rounded-full px-2.5 py-1 font-label text-label-sm bg-surface border border-outline-variant"
-                            >
-                              <option value="new">Baru</option>
-                              <option value="replied">Dibalas</option>
-                              <option value="archived">Arsip</option>
-                            </select>
+                              options={INQUIRY_STATUS_OPTIONS}
+                              ariaLabel={`Ubah status pesan ${inq.first_name}`}
+                              align="right"
+                              menuMinWidth={136}
+                              onChange={(nextStatus) => handleInquiryStatus(inq.id, nextStatus)}
+                              className="rounded-full px-3 py-1 font-label text-label-sm bg-surface border border-outline-variant hover:border-primary/60 text-on-surface"
+                            />
                           </div>
                           <h3 className="font-title text-title-md text-on-surface break-words">
                             {inq.first_name} {inq.last_name}
@@ -2036,26 +2045,24 @@ export function AdminDashboardClient({
               </label>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
-                <label className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1">
                   <span className="font-label text-label-md text-outline uppercase">Tipe</span>
-                  <select
+                  <StudioSelect
                     value={pkgServiceType}
-                    onChange={(e) =>
-                      setPkgServiceType(e.target.value as 'satuan' | 'bundling')
-                    }
-                    className="w-full min-w-0 px-3 sm:px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
-                  >
-                    <option value="satuan">Satuan</option>
-                    <option value="bundling">Paket Bundling</option>
-                  </select>
-                </label>
+                    options={PACKAGE_TYPE_OPTIONS}
+                    ariaLabel="Tipe layanan"
+                    onChange={(val) => setPkgServiceType(val)}
+                    className="w-full min-w-0 min-h-[42px] px-3 sm:px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
+                  />
+                </div>
 
-                <label className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1">
                   <span className="font-label text-label-md text-outline uppercase">Kategori</span>
-                  <select
+                  <StudioSelect
                     value={pkgCategory}
-                    onChange={(e) => {
-                      const val = e.target.value as 'editing' | 'produksi' | '3d' | 'bundling';
+                    options={PACKAGE_CATEGORY_OPTIONS}
+                    ariaLabel="Kategori layanan"
+                    onChange={(val) => {
                       setPkgCategory(val);
                       const labels = {
                         editing: 'Video & Motion',
@@ -2065,14 +2072,9 @@ export function AdminDashboardClient({
                       };
                       setPkgCategoryLabel(labels[val]);
                     }}
-                    className="w-full min-w-0 px-3 sm:px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
-                  >
-                    <option value="editing">Edit Video &amp; Feed</option>
-                    <option value="produksi">Foto &amp; Video</option>
-                    <option value="3d">3D Animasi</option>
-                    <option value="bundling">Bundling</option>
-                  </select>
-                </label>
+                    className="w-full min-w-0 min-h-[42px] px-3 sm:px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
@@ -2348,7 +2350,6 @@ export function AdminDashboardClient({
         items={navItems}
         activeTab={activeTab}
         onSelectTab={selectAdminTab}
-        hiddenByOverlay={hasActiveOverlay}
       />
     </div>
   );

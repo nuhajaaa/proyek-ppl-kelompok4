@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Reveal } from '@/components/motion/MotionPrimitives';
+import { StudioSelect } from '@/components/StudioSelect';
 import { focusErrorTarget } from '@/lib/form-focus';
 import { buildWhatsAppLink, normalizeWaNumber } from '@/lib/format';
 import type { SiteSettings } from '@/types/studio';
@@ -238,24 +239,26 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                   />
                 </label>
 
-                <label className="flex flex-col gap-gutter-xs">
+                <div className="flex flex-col gap-gutter-xs">
                   <span className="font-label text-label-md text-on-surface-variant">
                     Layanan yang Dibutuhkan
                   </span>
-                  <select
+                  <StudioSelect
                     value={serviceNeeded}
-                    onChange={(e) => setServiceNeeded(e.target.value)}
-                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-0"
-                  >
-                    <option value="edit-video">Edit Video</option>
-                    <option value="edit-feed">Edit Feed Media Sosial</option>
-                    <option value="videographer">Videographer</option>
-                    <option value="photographer">Photographer</option>
-                    <option value="3d-logo">Edit 3D Animasi Logo</option>
-                    <option value="3d-text">3D Text Animasi</option>
-                    <option value="paket-lengkap">Paket Produksi Lengkap</option>
-                  </select>
-                </label>
+                    ariaLabel="Layanan yang Dibutuhkan"
+                    options={[
+                      { value: 'edit-video', label: 'Edit Video' },
+                      { value: 'edit-feed', label: 'Edit Feed Media Sosial' },
+                      { value: 'videographer', label: 'Videographer' },
+                      { value: 'photographer', label: 'Photographer' },
+                      { value: '3d-logo', label: 'Edit 3D Animasi Logo' },
+                      { value: '3d-text', label: '3D Text Animasi' },
+                      { value: 'paket-lengkap', label: 'Paket Produksi Lengkap' },
+                    ]}
+                    onChange={(val) => setServiceNeeded(val)}
+                    className="w-full min-h-[42px] bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface"
+                  />
+                </div>
 
                 <label className="sm:col-span-2 flex flex-col gap-gutter-xs">
                   <span className="font-label text-label-md text-on-surface-variant">

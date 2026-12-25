@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useMobileKeyboardOpen } from '@/lib/use-mobile-keyboard';
+import { createPortal } from 'react-dom';
 
 export interface AdminBottomNavItem<T extends string = string> {
   tab: T;
@@ -76,14 +76,17 @@ export function AdminMobileBottomNav<T extends string>({
   items,
   activeTab,
   onSelectTab,
-  hiddenByOverlay = false,
 }: AdminMobileBottomNavProps<T>) {
+  const [mounted, setMounted] = useState(false);
   const [barWidth, setBarWidth] = useState(360);
-  const keyboardOpen = useMobileKeyboardOpen(true, 1023, activeTab);
 
   const barRef = useRef<HTMLDivElement | null>(null);
   const svgPathRef = useRef<SVGPathElement | null>(null);
   const orbRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const matchedIndex = items.findIndex((item) => item.tab === activeTab);
   const activeIndex = matchedIndex >= 0 ? matchedIndex : 0;
@@ -146,6 +149,7 @@ export function AdminMobileBottomNav<T extends string>({
   }, []);
 
   useEffect(() => {
+    if (!mounted) return;
     const node = barRef.current;
     if (!node) return;
 
@@ -163,11 +167,11 @@ export function AdminMobileBottomNav<T extends string>({
     const observer = new ResizeObserver(updateWidth);
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [mounted]);
 
   // 60fps damped spring physics matching MobileBottomNav
   useEffect(() => {
-    if (items.length === 0) return;
+    if (!mounted || items.length === 0) return;
 
     const targetX = getSlotCenterX(barWidth, items.length, activeIndex);
     const state = animRef.current;
@@ -234,28 +238,23 @@ export function AdminMobileBottomNav<T extends string>({
         state.rafId = 0;
       }
     };
-  }, [activeIndex, barWidth, items.length, paintVisuals]);
+  }, [activeIndex, barWidth, items.length, mounted, paintVisuals]);
 
-  if (items.length === 0) return null;
+  if (!mounted || items.length === 0) return null;
 
-  const isHidden = keyboardOpen || hiddenByOverlay;
   const staticInitialPath = initialGeometryRef.current.path;
   const staticInitialCx = initialGeometryRef.current.cx;
 
-  return (
+  return createPortal(
     <nav
       aria-label="Navigasi Cepat Admin Mobile"
-      aria-hidden={isHidden ? true : undefined}
-      className={`lg:hidden fixed bottom-0 inset-x-0 z-[35] pointer-events-none px-2.5 sm:px-4 pt-6 pb-[calc(0.65rem+env(safe-area-inset-bottom))] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        isHidden ? 'translate-y-[145%] opacity-0' : 'translate-y-0 opacity-100'
-      }`}
+      style={{ transform: 'translate3d(0, 0, 0)' }}
+      className="lg:hidden fixed bottom-0 inset-x-0 z-[35] pointer-events-none px-2.5 sm:px-4 pt-6 pb-[calc(0.65rem+env(safe-area-inset-bottom))] will-change-transform"
     >
       <div
         ref={barRef}
         style={{ height: `${BAR_HEIGHT}px` }}
-        className={`relative max-w-[460px] mx-auto select-none ${
-          isHidden ? 'pointer-events-none' : 'pointer-events-auto'
-        }`}
+        className="relative max-w-[460px] mx-auto select-none pointer-events-auto"
       >
         {/* True Transparent Concave U-Cutout Pure White Bar SVG */}
         <svg
@@ -369,6 +368,7 @@ export function AdminMobileBottomNav<T extends string>({
           })}
         </div>
       </div>
-    </nav>
+    </nav>,
+    document.body
   );
 }

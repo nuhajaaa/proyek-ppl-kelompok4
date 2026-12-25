@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { CSSProperties } from 'react';
 import { SplashScreen } from '@/components/SplashScreen';
 import { CartFlyOverlay } from '@/components/CartFlyOverlay';
@@ -9,6 +9,12 @@ import { buildThemeCssVars } from '@/types/studio';
 import './globals.css';
 
 export const dynamic = 'force-dynamic';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
