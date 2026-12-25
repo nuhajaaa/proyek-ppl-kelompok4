@@ -56,6 +56,8 @@ const WORKFLOW_STAGES: OrderWorkflowStage[] = [
   'Dibatalkan',
 ];
 
+const MAX_DISCOUNT_HIGHLIGHTS = 10;
+
 function stageBadgeClass(stage: OrderWorkflowStage): string {
   if (stage === 'Selesai') return 'bg-primary text-on-primary';
   if (stage === 'Proses Produksi') return 'bg-primary-container text-on-primary-container';
@@ -264,9 +266,9 @@ export function AdminDashboardClient({
 
   async function handleToggleDiscountHighlight(pkg: ServiceItem) {
     const currentHighlights = services.filter((s) => s.is_discount_highlight && s.id !== pkg.id);
-    if (!pkg.is_discount_highlight && currentHighlights.length >= 3) {
+    if (!pkg.is_discount_highlight && currentHighlights.length >= MAX_DISCOUNT_HIGHLIGHTS) {
       window.alert(
-        'Maksimal 3 layanan dapat ditampilkan sebagai Highlight Diskon sekaligus. Lepas salah satu highlight terlebih dahulu.'
+        `Maksimal ${MAX_DISCOUNT_HIGHLIGHTS} layanan dapat ditampilkan sebagai Highlight Diskon sekaligus. Lepas salah satu highlight terlebih dahulu.`
       );
       return;
     }
@@ -365,9 +367,9 @@ export function AdminDashboardClient({
       const otherHighlights = services.filter(
         (s) => s.is_discount_highlight && s.id !== editingPkg?.id
       );
-      if (otherHighlights.length >= 3) {
+      if (otherHighlights.length >= MAX_DISCOUNT_HIGHLIGHTS) {
         window.alert(
-          'Maksimal 3 layanan untuk Highlight Diskon sudah penuh. Lepas salah satu highlight lain terlebih dahulu.'
+          `Maksimal ${MAX_DISCOUNT_HIGHLIGHTS} layanan untuk Highlight Diskon sudah penuh. Lepas salah satu highlight lain terlebih dahulu.`
         );
         return;
       }
@@ -1319,19 +1321,21 @@ export function AdminDashboardClient({
           {/* PACKAGES TAB */}
           {activeTab === 'packages' && (
             <section key="packages" className="tab-panel-enter flex flex-col gap-gutter-lg">
-              {/* Highlighted 3 Discount Deals Manager */}
+              {/* Highlighted Discount Deals Manager (up to 10 items) */}
               <div className="bg-gradient-to-b from-surface-container-high/50 via-surface to-surface border-2 border-primary/40 rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md">
                 <div className="flex flex-wrap items-start sm:items-center justify-between gap-2">
                   <div className="flex flex-col gap-1">
                     <span className="font-label text-label-sm text-primary uppercase tabular-nums">
-                      {services.filter((s) => s.is_discount_highlight).length} / 3 Slot Terisi
+                      {services.filter((s) => s.is_discount_highlight).length} /{' '}
+                      {MAX_DISCOUNT_HIGHLIGHTS} Slot Terisi
                     </span>
                     <h2 className="font-headline text-title-lg text-on-surface">
                       Highlight Harga Sedang Diskon (Halaman Paket &amp; Harga)
                     </h2>
                     <p className="font-body text-body-sm text-on-surface-variant">
-                      Pilih hingga 3 layanan untuk disorot sebagai promo diskon di bagian atas
-                      halaman Paket &amp; Harga, lalu edit harga jual &amp; harga coretnya.
+                      Pilih hingga {MAX_DISCOUNT_HIGHLIGHTS} layanan untuk disorot sebagai promo
+                      diskon di bagian atas halaman Paket &amp; Harga, lalu edit harga jual &amp;
+                      harga coretnya.
                     </p>
                   </div>
                 </div>
@@ -1342,10 +1346,10 @@ export function AdminDashboardClient({
                     <strong>Jadikan Diskon</strong> pada katalog di bawah untuk menambahkan.
                   </p>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
                     {services
                       .filter((s) => s.is_discount_highlight)
-                      .slice(0, 3)
+                      .slice(0, MAX_DISCOUNT_HIGHLIGHTS)
                       .map((deal, dIdx) => {
                         const hasDisc =
                           typeof deal.original_price === 'number' &&
@@ -1956,8 +1960,8 @@ export function AdminDashboardClient({
                     className="mt-0.5 rounded text-primary border-outline-variant focus:ring-primary"
                   />
                   <span className="font-body text-body-sm text-on-surface">
-                    Tampilkan di <strong>3 Highlight Harga Diskon</strong> (bagian atas halaman
-                    Paket &amp; Harga)
+                    Tampilkan di <strong>Highlight Harga Sedang Diskon</strong> (maks.{' '}
+                    {MAX_DISCOUNT_HIGHLIGHTS} layanan di bagian atas halaman Paket &amp; Harga)
                   </span>
                 </label>
 

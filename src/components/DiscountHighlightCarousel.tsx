@@ -319,7 +319,11 @@ export function DiscountHighlightCarousel({
               </span>
             </button>
 
-            <div className="flex items-center gap-2" role="tablist" aria-label="Pilih promo diskon">
+            <div
+              className="flex flex-wrap items-center justify-center gap-2 max-w-xs sm:max-w-md"
+              role="tablist"
+              aria-label="Pilih promo diskon"
+            >
               {items.map((item, idx) => {
                 const isActive = idx === activeIndex;
                 return (

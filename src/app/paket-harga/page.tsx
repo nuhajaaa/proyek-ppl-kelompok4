@@ -21,7 +21,7 @@ export default async function PaketHargaPage() {
 
   const discountHighlights = services
     .filter((s) => s.is_discount_highlight)
-    .slice(0, 3);
+    .slice(0, 10);
   const bundlingPackages = services.filter((s) => s.service_type === 'bundling');
   const satuanServices = services.filter((s) => s.service_type === 'satuan');
 
