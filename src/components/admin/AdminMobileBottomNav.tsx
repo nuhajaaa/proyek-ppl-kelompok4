@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useMobileKeyboardOpen } from '@/lib/use-mobile-keyboard';
 
 export interface AdminBottomNavItem<T extends string = string> {
   tab: T;
@@ -78,12 +79,11 @@ export function AdminMobileBottomNav<T extends string>({
   hiddenByOverlay = false,
 }: AdminMobileBottomNavProps<T>) {
   const [barWidth, setBarWidth] = useState(360);
-  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const keyboardOpen = useMobileKeyboardOpen(true, 1023, activeTab);
 
   const barRef = useRef<HTMLDivElement | null>(null);
   const svgPathRef = useRef<SVGPathElement | null>(null);
   const orbRef = useRef<HTMLDivElement | null>(null);
-  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const matchedIndex = items.findIndex((item) => item.tab === activeTab);
   const activeIndex = matchedIndex >= 0 ? matchedIndex : 0;
@@ -115,50 +115,6 @@ export function AdminMobileBottomNav<T extends string>({
     rafId: 0,
     lastTime: 0,
   });
-
-  // Auto-hide bottom nav while typing in any admin form input on mobile/tablet
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const isEditableTarget = (el: EventTarget | null): boolean => {
-      if (!(el instanceof HTMLElement)) return false;
-      const tag = el.tagName;
-      if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
-      if (tag === 'INPUT') {
-        const type = (el as HTMLInputElement).type;
-        return !['checkbox', 'radio', 'button', 'submit', 'reset', 'file'].includes(type);
-      }
-      return el.isContentEditable;
-    };
-
-    const onFocusIn = (e: FocusEvent) => {
-      if (!window.matchMedia('(max-width: 1023px)').matches) return;
-      if (isEditableTarget(e.target)) {
-        if (blurTimerRef.current) {
-          clearTimeout(blurTimerRef.current);
-          blurTimerRef.current = null;
-        }
-        setKeyboardOpen(true);
-      }
-    };
-
-    const onFocusOut = () => {
-      if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
-      blurTimerRef.current = setTimeout(() => {
-        if (!isEditableTarget(document.activeElement)) {
-          setKeyboardOpen(false);
-        }
-      }, 140);
-    };
-
-    document.addEventListener('focusin', onFocusIn);
-    document.addEventListener('focusout', onFocusOut);
-    return () => {
-      document.removeEventListener('focusin', onFocusIn);
-      document.removeEventListener('focusout', onFocusOut);
-      if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     return () => {
@@ -290,7 +246,7 @@ export function AdminMobileBottomNav<T extends string>({
     <nav
       aria-label="Navigasi Cepat Admin Mobile"
       aria-hidden={isHidden ? true : undefined}
-      className={`lg:hidden fixed bottom-0 inset-x-0 z-30 pointer-events-none px-2.5 sm:px-4 pt-6 pb-[calc(0.65rem+env(safe-area-inset-bottom))] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      className={`lg:hidden fixed bottom-0 inset-x-0 z-[35] pointer-events-none px-2.5 sm:px-4 pt-6 pb-[calc(0.65rem+env(safe-area-inset-bottom))] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         isHidden ? 'translate-y-[145%] opacity-0' : 'translate-y-0 opacity-100'
       }`}
     >

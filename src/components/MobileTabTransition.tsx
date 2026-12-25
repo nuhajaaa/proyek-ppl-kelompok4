@@ -19,17 +19,23 @@ interface MobileTabTransitionProps {
  */
 export function MobileTabTransition({ children }: MobileTabTransitionProps) {
   const pathname = usePathname();
+  const isAdminRoute = pathname.startsWith('/admin');
   const [direction] = useState<MobileTabDirection>(() =>
-    typeof window !== 'undefined' ? peekMobileTabDirection(pathname) : 'none'
+    typeof window !== 'undefined' && !isAdminRoute ? peekMobileTabDirection(pathname) : 'none'
   );
 
   useEffect(() => {
+    if (isAdminRoute) return;
     commitMobileTabPath(pathname);
     // Ensure switching tabs without an explicit #hash anchor always lands cleanly at the top
     if (typeof window !== 'undefined' && !window.location.hash && window.scrollY > 0) {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
-  }, [pathname]);
+  }, [pathname, isAdminRoute]);
+
+  if (isAdminRoute) {
+    return <>{children}</>;
+  }
 
   const transitionClass =
     direction === 'forward'

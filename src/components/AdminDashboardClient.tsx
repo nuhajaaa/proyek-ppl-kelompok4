@@ -605,7 +605,7 @@ export function AdminDashboardClient({
       label: 'Pesanan Masuk',
       shortLabel: 'Pesanan',
       icon: 'shopping_bag',
-      badge: orders.length,
+      badge: kpis.activeOrders,
     },
     { tab: 'packages', label: 'Paket & Harga', shortLabel: 'Paket', icon: 'sell' },
     { tab: 'portfolio', label: 'Portofolio', shortLabel: 'Porto', icon: 'perm_media' },

@@ -12,6 +12,7 @@ import {
   dispatchFlyToCart,
 } from '@/lib/cart';
 import { focusErrorTarget } from '@/lib/form-focus';
+import { useMobileKeyboardOpen } from '@/lib/use-mobile-keyboard';
 import {
   buildWhatsAppLink,
   buildWhatsAppOrderMessage,
@@ -77,7 +78,7 @@ export function CheckoutWorkspace({
   const [cartBoxBounceKey, setCartBoxBounceKey] = useState(0);
   const [landedFlash, setLandedFlash] = useState<{ id: string; key: number } | null>(null);
   const [summaryInView, setSummaryInView] = useState(false);
-  const [mobileInputFocused, setMobileInputFocused] = useState(false);
+  const mobileInputFocused = useMobileKeyboardOpen(true, 1023);
   const addedTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const summaryCardRef = useRef<HTMLDivElement | null>(null);
@@ -192,52 +193,20 @@ export function CheckoutWorkspace({
   }, []);
 
   // Hide mobile floating Checkout WA bar when the real Ringkasan Pesanan card is already visible
-  // or when the user is typing into a form input on mobile (prevents sticky overlap)
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    let observer: IntersectionObserver | null = null;
     const summaryEl = summaryCardRef.current;
-    if (summaryEl && 'IntersectionObserver' in window) {
-      observer = new IntersectionObserver(
-        (entries) => {
-          setSummaryInView(entries.some((entry) => entry.isIntersecting));
-        },
-        { threshold: 0.15 }
-      );
-      observer.observe(summaryEl);
-    }
+    if (!summaryEl || !('IntersectionObserver' in window)) return;
 
-    let blurTimer: ReturnType<typeof setTimeout> | null = null;
-    const isEditable = (el: EventTarget | null) =>
-      el instanceof HTMLInputElement ||
-      el instanceof HTMLTextAreaElement ||
-      el instanceof HTMLSelectElement;
-
-    const onFocusIn = (e: FocusEvent) => {
-      if (!window.matchMedia('(max-width: 1023px)').matches) return;
-      if (isEditable(e.target)) {
-        if (blurTimer) clearTimeout(blurTimer);
-        setMobileInputFocused(true);
-      }
-    };
-    const onFocusOut = () => {
-      if (blurTimer) clearTimeout(blurTimer);
-      blurTimer = setTimeout(() => {
-        if (!isEditable(document.activeElement)) {
-          setMobileInputFocused(false);
-        }
-      }, 140);
-    };
-
-    document.addEventListener('focusin', onFocusIn);
-    document.addEventListener('focusout', onFocusOut);
-    return () => {
-      observer?.disconnect();
-      document.removeEventListener('focusin', onFocusIn);
-      document.removeEventListener('focusout', onFocusOut);
-      if (blurTimer) clearTimeout(blurTimer);
-    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setSummaryInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(summaryEl);
+    return () => observer.disconnect();
   }, []);
 
   // Persist cart and notify SiteHeader badge

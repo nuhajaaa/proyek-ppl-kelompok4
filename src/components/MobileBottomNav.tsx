@@ -9,6 +9,7 @@ import {
   getCartTotalCount,
 } from '@/lib/cart';
 import { recordMobileTabNavigation } from '@/lib/mobile-tab-transition';
+import { useMobileKeyboardOpen } from '@/lib/use-mobile-keyboard';
 import type { SiteSettings } from '@/types/studio';
 
 interface MobileBottomNavProps {
@@ -77,60 +78,13 @@ export function MobileBottomNav({ settings }: MobileBottomNavProps) {
   const [cartPulseKey, setCartPulseKey] = useState(0);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [barWidth, setBarWidth] = useState(356);
-  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const isHiddenRoute = pathname.startsWith('/admin');
+  const keyboardOpen = useMobileKeyboardOpen(!isHiddenRoute, 767, pathname);
 
   const barRef = useRef<HTMLDivElement | null>(null);
   const svgPathRef = useRef<SVGPathElement | null>(null);
   const orbRef = useRef<HTMLDivElement | null>(null);
   const pendingSafetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const isHiddenRoute = pathname.startsWith('/admin');
-
-  // Auto-hide bottom nav while mobile user is actively typing in an input/textarea/select
-  // so the curved bar & virtual keyboard never cover the focused field
-  useEffect(() => {
-    if (isHiddenRoute || typeof window === 'undefined') return;
-
-    const isEditableTarget = (el: EventTarget | null): boolean => {
-      if (!(el instanceof HTMLElement)) return false;
-      const tag = el.tagName;
-      if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
-      if (tag === 'INPUT') {
-        const type = (el as HTMLInputElement).type;
-        return !['checkbox', 'radio', 'button', 'submit', 'reset', 'file'].includes(type);
-      }
-      return el.isContentEditable;
-    };
-
-    const onFocusIn = (e: FocusEvent) => {
-      if (!window.matchMedia('(max-width: 767px)').matches) return;
-      if (isEditableTarget(e.target)) {
-        if (blurTimerRef.current) {
-          clearTimeout(blurTimerRef.current);
-          blurTimerRef.current = null;
-        }
-        setKeyboardOpen(true);
-      }
-    };
-
-    const onFocusOut = () => {
-      if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
-      blurTimerRef.current = setTimeout(() => {
-        if (!isEditableTarget(document.activeElement)) {
-          setKeyboardOpen(false);
-        }
-      }, 140);
-    };
-
-    document.addEventListener('focusin', onFocusIn);
-    document.addEventListener('focusout', onFocusOut);
-    return () => {
-      document.removeEventListener('focusin', onFocusIn);
-      document.removeEventListener('focusout', onFocusOut);
-      if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
-    };
-  }, [isHiddenRoute]);
 
   useEffect(() => {
     const sync = () => setCartCount(getCartTotalCount());
