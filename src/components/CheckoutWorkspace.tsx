@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { SafeImage } from '@/components/SafeImage';
+import { CatalogGroupSwitch } from '@/components/CatalogGroupSwitch';
 import { StudioSelect } from '@/components/StudioSelect';
 import { Reveal, ScrollParallax } from '@/components/motion/MotionPrimitives';
 import {
@@ -21,6 +22,8 @@ import {
 } from '@/lib/format';
 import {
   DEFAULT_SITE_SETTINGS,
+  getCatalogGroup,
+  type CatalogGroup,
   type OrderCartItem,
   type PagesCopyConfig,
   type ServiceItem,
@@ -78,6 +81,7 @@ export function CheckoutWorkspace({
   const [cartBoxBounceKey, setCartBoxBounceKey] = useState(0);
   const [landedFlash, setLandedFlash] = useState<{ id: string; key: number } | null>(null);
   const [summaryInView, setSummaryInView] = useState(false);
+  const [catalogGroup, setCatalogGroup] = useState<CatalogGroup>('jasa');
   const mobileInputFocused = useMobileKeyboardOpen(true, 1023);
   const addedTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -136,6 +140,24 @@ export function CheckoutWorkspace({
   }, [cooldownSec]);
 
   const catalogMap = useMemo(() => new Map(catalog.map((c) => [c.id, c])), [catalog]);
+  const jasaCatalog = useMemo(
+    () => catalog.filter((item) => getCatalogGroup(item) === 'jasa'),
+    [catalog]
+  );
+  const bundlingCatalog = useMemo(
+    () => catalog.filter((item) => getCatalogGroup(item) === 'bundling'),
+    [catalog]
+  );
+  const sewaAlatCatalog = useMemo(
+    () => catalog.filter((item) => getCatalogGroup(item) === 'sewa-alat'),
+    [catalog]
+  );
+  const visibleCatalog =
+    catalogGroup === 'sewa-alat'
+      ? sewaAlatCatalog
+      : catalogGroup === 'bundling'
+        ? bundlingCatalog
+        : jasaCatalog;
   const processedAddRef = useRef<string | null>(null);
 
   // Hydrate cart from localStorage + handle ?add=<serviceId> (starts empty when nothing chosen)
@@ -165,6 +187,10 @@ export function CheckoutWorkspace({
 
     if (addParam && catalogMap.has(addParam) && processedAddRef.current !== addParam) {
       processedAddRef.current = addParam;
+      const addedService = catalogMap.get(addParam);
+      if (addedService) {
+        setCatalogGroup(getCatalogGroup(addedService));
+      }
       const existing = initial.find((item) => item.id === addParam);
       if (existing) {
         existing.qty += 1;
@@ -575,68 +601,108 @@ export function CheckoutWorkspace({
                   <span>Pilih minimal 1 layanan di bawah ini untuk dimasukkan ke keranjang.</span>
                 </div>
               )}
-              <div className="flex flex-wrap items-start sm:items-center justify-between gap-2">
-                <div className="flex flex-col gap-1">
-                  <h2 className="font-headline text-title-lg text-on-surface">
-                    {copy.checkout_catalog_title}
-                  </h2>
-                  <p className="font-body text-body-sm text-outline">
-                    {copy.checkout_catalog_subtitle}
-                  </p>
-                </div>
-                <span
-                  key={totalQty}
-                  className="animate-badge-pop font-label text-label-sm sm:text-label-md text-primary tabular-nums shrink-0"
-                >
-                  {totalQty} Item di Keranjang
-                </span>
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <h2 className="font-headline text-title-lg text-on-surface">
+                  {catalogGroup === 'sewa-alat'
+                    ? copy.checkout_rental_title || 'Tambah Sewa Alat ke Keranjang'
+                    : catalogGroup === 'bundling'
+                      ? copy.checkout_bundling_title || 'Tambah Paket Bundling ke Keranjang'
+                      : copy.checkout_catalog_title}
+                </h2>
+                <p className="font-body text-body-sm text-outline">
+                  {catalogGroup === 'sewa-alat'
+                    ? copy.checkout_rental_subtitle ||
+                      'Pilih kamera, lensa, atau perlengkapan produksi untuk dimasukkan ke pesanan Anda.'
+                    : catalogGroup === 'bundling'
+                      ? copy.checkout_bundling_subtitle ||
+                        'Pilih paket bundling hemat yang sudah menggabungkan beberapa layanan sekaligus.'
+                      : copy.checkout_catalog_subtitle}
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-gutter-sm">
-                {catalog.map((item) => {
-                  const hasDiscount =
-                    typeof item.original_price === 'number' && item.original_price > item.price;
-                  return (
-                    <div
-                      key={item.id}
-                      className="card-motion-sm studio-spotlight flex items-center justify-between gap-3 p-3.5 sm:p-gutter-md bg-surface border border-outline-variant hover:border-primary/60 rounded"
-                    >
-                      <div className="flex flex-col min-w-0 flex-1 gap-0.5">
-                        <span className="font-headline text-body-md sm:text-title-md text-on-surface line-clamp-2 leading-snug break-words">
-                          {item.package || item.title}
-                        </span>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-body text-body-sm text-primary tabular-nums">
-                            {formatRupiah(item.price)}
-                          </span>
-                          {hasDiscount && item.original_price && (
-                            <span className="font-body text-xs text-outline line-through tabular-nums">
-                              {formatRupiah(item.original_price)}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => handleAddWithAnimation(item, e.currentTarget)}
-                        className={`btn-motion shrink-0 min-h-[40px] inline-flex items-center gap-1 rounded px-3 py-1.5 font-body text-label-lg border transition-colors ${recentlyAddedIds[item.id]
-                          ? 'cart-btn-confirmed bg-primary text-on-primary border-primary'
-                          : 'bg-surface-container text-primary border-primary hover:bg-primary hover:text-on-primary'
-                          }`}
+              {/* Full-width flush 3-Tab Sliding Switcher: Layanan Jasa | Paket Bundling | Sewa Alat */}
+              <CatalogGroupSwitch
+                value={catalogGroup}
+                onChange={setCatalogGroup}
+                jasaCount={jasaCatalog.length}
+                bundlingCount={bundlingCatalog.length}
+                sewaCount={sewaAlatCatalog.length}
+                labels={{
+                  jasa: copy.catalog_tab_jasa,
+                  bundling: copy.catalog_tab_bundling,
+                  'sewa-alat': copy.catalog_tab_rental,
+                }}
+                variant="card"
+                ariaLabel="Pilih katalog Layanan Jasa, Paket Bundling, atau Sewa Alat"
+              />
+
+              {visibleCatalog.length === 0 ? (
+                <div className="py-8 px-4 rounded bg-surface border border-dashed border-outline-variant text-center font-body text-body-sm text-outline">
+                  {catalogGroup === 'sewa-alat'
+                    ? 'Belum ada peralatan sewa yang tersedia saat ini.'
+                    : catalogGroup === 'bundling'
+                      ? 'Belum ada paket bundling yang tersedia saat ini.'
+                      : 'Belum ada layanan jasa yang tersedia saat ini.'}
+                </div>
+              ) : (
+                <div
+                  key={catalogGroup}
+                  className="tab-panel-enter grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-gutter-sm"
+                >
+                  {visibleCatalog.map((item) => {
+                    const hasDiscount =
+                      typeof item.original_price === 'number' && item.original_price > item.price;
+                    return (
+                      <div
+                        key={item.id}
+                        className="card-motion-sm studio-spotlight flex items-center justify-between gap-3 p-3.5 sm:p-gutter-md bg-surface border border-outline-variant hover:border-primary/60 rounded"
                       >
-                        <span
-                          className={`material-symbols-outlined text-title-md ${recentlyAddedIds[item.id] ? 'animate-badge-pop' : ''
+                        <div className="flex flex-col min-w-0 flex-1 gap-0.5">
+                          <span className="font-headline text-body-md sm:text-title-md text-on-surface line-clamp-2 leading-snug break-words">
+                            {item.package || item.title}
+                          </span>
+                          <div className="flex flex-wrap items-baseline gap-1.5">
+                            <span className="font-body text-body-sm text-primary tabular-nums">
+                              {formatRupiah(item.price)}
+                            </span>
+                            {item.unit_label && (
+                              <span className="font-body text-[11px] text-outline">
+                                {item.unit_label}
+                              </span>
+                            )}
+                            {hasDiscount && item.original_price && (
+                              <span className="font-body text-xs text-outline line-through tabular-nums">
+                                {formatRupiah(item.original_price)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => handleAddWithAnimation(item, e.currentTarget)}
+                          className={`btn-motion shrink-0 min-h-[40px] inline-flex items-center gap-1 rounded px-3 py-1.5 font-body text-label-lg border transition-colors ${recentlyAddedIds[item.id]
+                            ? 'cart-btn-confirmed bg-primary text-on-primary border-primary'
+                            : 'bg-surface-container text-primary border-primary hover:bg-primary hover:text-on-primary'
                             }`}
-                          aria-hidden="true"
                         >
-                          {recentlyAddedIds[item.id] ? 'check' : 'add'}
-                        </span>
-                        <span>{recentlyAddedIds[item.id] ? 'Masuk' : 'Tambah'}</span>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
+                          <span
+                            className={`material-symbols-outlined text-title-md ${recentlyAddedIds[item.id] ? 'animate-badge-pop' : ''
+                              }`}
+                            aria-hidden="true"
+                          >
+                            {recentlyAddedIds[item.id] ? 'check' : 'add'}
+                          </span>
+                          <span>
+                            {recentlyAddedIds[item.id]
+                              ? copy.checkout_added_cta || 'Masuk'
+                              : copy.checkout_add_cta || 'Tambah'}
+                          </span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </Reveal>
             </div>
 
@@ -671,7 +737,7 @@ export function CheckoutWorkspace({
                     onClick={clearCart}
                     className="font-body text-body-sm text-error hover:underline py-1"
                   >
-                    Kosongkan Keranjang
+                    {copy.checkout_clear_cart_label || 'Kosongkan Keranjang'}
                   </button>
                 )}
               </div>
@@ -923,9 +989,6 @@ export function CheckoutWorkspace({
             >
               <header className="flex items-center justify-between gap-gutter-sm pb-4 border-b border-outline-variant">
                 <div className="flex flex-col gap-1">
-                  <span className="font-label text-label-md text-primary uppercase">
-                    {copy.checkout_summary_eyebrow}
-                  </span>
                   <h2 className="font-headline text-headline-md text-on-surface">
                     {copy.checkout_summary_title}
                   </h2>
@@ -1015,14 +1078,9 @@ export function CheckoutWorkspace({
 
               {/* Live WhatsApp Preview */}
               <div className="flex flex-col gap-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-1">
-                  <span className="font-label text-label-sm sm:text-label-md text-on-surface-variant uppercase">
-                    {copy.checkout_wa_preview_title}
-                  </span>
-                  <span className="font-label text-label-sm sm:text-label-md text-secondary">
-                    Otomatis Terisi
-                  </span>
-                </div>
+                <span className="font-label text-label-sm sm:text-label-md text-on-surface-variant uppercase">
+                  {copy.checkout_wa_preview_title}
+                </span>
                 <pre className="bg-surface border border-outline-variant rounded p-3.5 sm:p-gutter-md font-body text-xs sm:text-body-sm text-on-surface whitespace-pre-wrap break-words leading-relaxed max-h-64 sm:max-h-72 overflow-y-auto">
                   {waMessage}
                 </pre>
@@ -1210,7 +1268,7 @@ export function CheckoutWorkspace({
                   ? 'Mengirim...'
                   : cooldownSec > 0
                     ? `Tunggu ${cooldownSec}d`
-                    : 'Checkout WA'}
+                    : copy.checkout_mobile_cta || 'Checkout WA'}
               </span>
             </button>
           </div>

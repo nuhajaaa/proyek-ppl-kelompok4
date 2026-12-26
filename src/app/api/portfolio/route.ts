@@ -12,7 +12,7 @@ const createPortfolioSchema = z.object({
   badge: z.string().trim().max(60).optional().default(''),
   client: z.string().trim().max(100).optional().default(''),
   year: z.string().trim().max(10).optional().default('2026'),
-  media_url: z.string().trim().max(1000).optional().default(''),
+  media_url: z.string().trim().max(2000).optional().default(''),
   description: z.string().trim().max(800).optional().default(''),
   metric_1_value: z.string().trim().max(40).optional().default(''),
   metric_1_label: z.string().trim().max(60).optional().default(''),

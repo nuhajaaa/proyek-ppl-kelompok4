@@ -1,9 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { SafeImage } from '@/components/SafeImage';
+import Link from 'next/link';
+import { PortfolioMedia } from '@/components/PortfolioMedia';
 import { ImageLightbox } from '@/components/ImageLightbox';
 import { AnimatedCounter, Reveal } from '@/components/motion/MotionPrimitives';
+import { isVideoPortfolioMedia } from '@/lib/media';
+import { recordMobileTabNavigation } from '@/lib/mobile-tab-transition';
 import type { PortfolioItem } from '@/types/studio';
 
 interface CaseStudiesGridProps {
@@ -11,6 +14,12 @@ interface CaseStudiesGridProps {
   eyebrow?: string;
   title?: string;
   ctaLabel?: string;
+  filterLabels?: {
+    all?: string;
+    '3d'?: string;
+    produksi?: string;
+    editing?: string;
+  };
 }
 
 type CaseFilter = 'all' | '3d' | 'produksi' | 'editing';
@@ -27,9 +36,15 @@ export function CaseStudiesGrid({
   eyebrow = 'Studi Kasus Pilihan',
   title = 'Hasil Terukur di Setiap Karya',
   ctaLabel = 'Buat Proyek Serupa',
+  filterLabels,
 }: CaseStudiesGridProps) {
   const [filter, setFilter] = useState<CaseFilter>('all');
   const [previewImage, setPreviewImage] = useState<{ src: string; alt: string } | null>(null);
+
+  const tabs = CASE_TABS.map((t) => ({
+    ...t,
+    label: filterLabels?.[t.key]?.trim() || t.label,
+  }));
 
   const filtered = items.filter((item) => filter === 'all' || item.category_slug === filter);
 
@@ -41,9 +56,6 @@ export function CaseStudiesGrid({
           className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-gutter-lg"
         >
           <div className="flex flex-col gap-1.5 max-w-xl">
-            <span className="font-label text-label-md text-primary uppercase">
-              {eyebrow}
-            </span>
             <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
               {title}
             </h2>
@@ -54,7 +66,7 @@ export function CaseStudiesGrid({
             aria-label="Filter studi kasus"
             className="w-full md:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2"
           >
-            {CASE_TABS.map((tab) => {
+            {tabs.map((tab) => {
               const selected = filter === tab.key;
               return (
                 <button
@@ -79,7 +91,9 @@ export function CaseStudiesGrid({
           key={filter}
           className="tab-panel-enter grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-gutter-lg items-stretch"
         >
-          {filtered.map((item, idx) => (
+          {filtered.map((item, idx) => {
+            const isVideo = isVideoPortfolioMedia(item.media_url);
+            return (
             <article
               key={item.id}
               style={{ animationDelay: `${idx * 75}ms` }}
@@ -90,41 +104,36 @@ export function CaseStudiesGrid({
                   <button
                     type="button"
                     onClick={() => setPreviewImage({ src: item.media_url, alt: item.title })}
-                    aria-label={`Lihat pratinjau gambar asli ${item.title}`}
-                    className="block w-full text-left media-frame media-auto-sheen aspect-video bg-surface-container-high overflow-hidden cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    aria-label={
+                      isVideo
+                        ? `Putar video portofolio ${item.title}`
+                        : `Lihat pratinjau gambar asli ${item.title}`
+                    }
+                    className={`block w-full text-left media-frame ${
+                      isVideo ? '' : 'media-auto-sheen'
+                    } aspect-video bg-surface-container-high overflow-hidden ${
+                      isVideo ? 'cursor-pointer' : 'cursor-zoom-in'
+                    } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
                   >
-                    <div
-                      className="w-full h-full animate-auto-ken-burns-card"
-                      style={{ animationDelay: `${idx * 1400}ms` }}
-                    >
-                      <SafeImage
-                        src={item.media_url}
-                        alt={item.title}
-                        className="w-full h-full object-cover"
-                        fallbackIcon="perm_media"
-                      />
-                    </div>
+                    <PortfolioMedia
+                      src={item.media_url}
+                      alt={item.title}
+                      mode="card"
+                      kenBurnsDelayMs={idx * 1400}
+                    />
                   </button>
                 ) : (
                   <div className="media-frame media-auto-sheen aspect-video w-full bg-surface-container-high overflow-hidden">
-                    <div
-                      className="w-full h-full animate-auto-ken-burns-card"
-                      style={{ animationDelay: `${idx * 1400}ms` }}
-                    >
-                      <SafeImage
-                        src={item.media_url}
-                        alt={item.title}
-                        className="w-full h-full object-cover"
-                        fallbackIcon="perm_media"
-                      />
-                    </div>
+                    <PortfolioMedia
+                      src={item.media_url}
+                      alt={item.title}
+                      mode="card"
+                      kenBurnsDelayMs={idx * 1400}
+                    />
                   </div>
                 )}
                 <div className="p-4 md:p-gutter-lg flex flex-col gap-3.5 md:gap-gutter-md">
                   <header className="flex flex-col gap-1">
-                    <span className="font-label text-xs md:text-label-md text-primary uppercase">
-                      {item.category}
-                    </span>
                     <h3 className="font-headline text-title-md md:text-title-lg text-on-surface group-hover:text-primary transition-colors">
                       {item.title}
                     </h3>
@@ -156,10 +165,12 @@ export function CaseStudiesGrid({
                   )}
                 </div>
               </div>
-              <footer className="px-4 md:px-gutter-lg pb-4 md:pb-gutter-lg">
-                <a
-                  href="#kontak"
-                  className="min-h-[42px] md:min-h-0 w-full md:w-auto justify-center md:justify-start px-3.5 md:px-0 py-2 md:py-1 rounded bg-surface md:bg-transparent border border-primary/35 md:border-0 inline-flex items-center gap-gutter-xs font-body text-label-lg text-primary hover:underline"
+              <footer className="px-4 md:px-gutter-lg pb-4 md:pb-gutter-lg pt-1">
+                <Link
+                  href="/checkout"
+                  prefetch
+                  onClick={() => recordMobileTabNavigation('/portofolio', '/checkout')}
+                  className="btn-motion btn-auto-sheen min-h-[44px] w-full inline-flex items-center justify-center gap-gutter-xs bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-2.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container"
                 >
                   <span>{ctaLabel}</span>
                   <span
@@ -168,10 +179,11 @@ export function CaseStudiesGrid({
                   >
                     arrow_forward
                   </span>
-                </a>
+                </Link>
               </footer>
             </article>
-          ))}
+            );
+          })}
         </div>
       </div>
 

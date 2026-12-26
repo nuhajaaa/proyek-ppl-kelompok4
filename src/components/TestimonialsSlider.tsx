@@ -135,9 +135,6 @@ export function TestimonialsSlider({
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 md:gap-gutter-xl">
         <Reveal variant="fade-up" className="text-center max-w-2xl mx-auto flex flex-col gap-1.5">
-          <span className="font-label text-label-md text-primary uppercase">
-            {eyebrow}
-          </span>
           <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
             {title}
           </h2>

@@ -82,6 +82,16 @@ export interface HomeSectionTextBlock {
 export interface HomeSectionsContent {
   header_cta_label: string;
   hero_scroll_label: string;
+  nav_home_label: string;
+  nav_pricing_label: string;
+  nav_pricing_short: string;
+  nav_portfolio_label: string;
+  nav_checkout_label: string;
+  nav_checkout_short: string;
+  quick_nav_labels: string[];
+  service_card_cta: string;
+  portfolio_card_cta: string;
+  footer_notes_placeholder: string;
   edit_video: HomeSectionTextBlock;
   services_intro: {
     title: string;
@@ -109,18 +119,42 @@ export interface HomeSectionsContent {
 }
 
 export interface PagesCopyConfig {
+  // Tombol 3 Kategori Utama (Paket & Harga + Checkout)
+  catalog_tab_jasa: string;
+  catalog_tab_bundling: string;
+  catalog_tab_rental: string;
+
   // Tab Paket & Harga
   pricing_title: string;
   pricing_subtitle: string;
   pricing_discount_title: string;
   pricing_discount_subtitle: string;
   pricing_discount_cta: string;
+  pricing_bundling_eyebrow: string;
   pricing_bundling_title: string;
   pricing_bundling_subtitle: string;
+  pricing_bundling_discount_title: string;
+  pricing_bundling_discount_subtitle: string;
+  pricing_bundling_discount_cta: string;
   pricing_satuan_eyebrow: string;
   pricing_satuan_title: string;
   pricing_satuan_subtitle: string;
   pricing_satuan_cta: string;
+  pricing_jasa_filter_all: string;
+  pricing_jasa_filter_editing: string;
+  pricing_jasa_filter_produksi: string;
+  pricing_jasa_filter_3d: string;
+  pricing_rental_discount_title: string;
+  pricing_rental_discount_subtitle: string;
+  pricing_rental_discount_cta: string;
+  pricing_rental_eyebrow: string;
+  pricing_rental_title: string;
+  pricing_rental_subtitle: string;
+  pricing_rental_cta: string;
+  pricing_rental_filter_all: string;
+  pricing_rental_filter_kamera: string;
+  pricing_rental_filter_lensa: string;
+  pricing_rental_filter_aksesoris: string;
   pricing_faq_title: string;
   pricing_faq_subtitle: string;
   pricing_footer_subtitle: string;
@@ -134,6 +168,10 @@ export interface PagesCopyConfig {
   portfolio_cases_eyebrow: string;
   portfolio_cases_title: string;
   portfolio_cases_cta: string;
+  portfolio_filter_all: string;
+  portfolio_filter_3d: string;
+  portfolio_filter_produksi: string;
+  portfolio_filter_editing: string;
   portfolio_testimonials_eyebrow: string;
   portfolio_testimonials_title: string;
   portfolio_footer_subtitle: string;
@@ -144,6 +182,14 @@ export interface PagesCopyConfig {
   checkout_back_label: string;
   checkout_catalog_title: string;
   checkout_catalog_subtitle: string;
+  checkout_bundling_title: string;
+  checkout_bundling_subtitle: string;
+  checkout_rental_title: string;
+  checkout_rental_subtitle: string;
+  checkout_add_cta: string;
+  checkout_added_cta: string;
+  checkout_clear_cart_label: string;
+  checkout_mobile_cta: string;
   checkout_cart_title: string;
   checkout_empty_title: string;
   checkout_empty_subtitle: string;
@@ -251,8 +297,27 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   home_sections: {
     header_cta_label: 'Hubungi Kami',
     hero_scroll_label: 'Gulir',
+    nav_home_label: 'Beranda',
+    nav_pricing_label: 'Paket & Harga',
+    nav_pricing_short: 'Paket',
+    nav_portfolio_label: 'Portofolio',
+    nav_checkout_label: 'Checkout',
+    nav_checkout_short: 'Keranjang',
+    quick_nav_labels: [
+      'Edit Video',
+      'Edit Feed',
+      '3D Animasi Logo',
+      '3D Text Animasi',
+      'Videographer',
+      'Photographer',
+      'Portofolio',
+    ],
+    service_card_cta: 'Pesan',
+    portfolio_card_cta: 'Lihat Detail Proyek',
+    footer_notes_placeholder:
+      'Ceritakan konsep, target jadwal, atau referensi yang diinginkan...',
     edit_video: {
-      eyebrow: 'Edit Video & Edit Feed',
+      eyebrow: '',
       title: 'Tampil beda.\nLebih memikat.',
       description:
         'Kami merangkai potongan video yang ritmis, color grading sinematik, dan tata letak feed media sosial yang konsisten. Setiap frame dan desain carousel dibuat agar audiens berhenti menggulir dan langsung terhubung dengan pesan brand Anda.',
@@ -264,28 +329,28 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
         'Satu pintu untuk kebutuhan konten visual modern—dari pengambilan gambar di lapangan hingga sentuhan akhir animasi 3D.',
     },
     animasi_3d: {
-      eyebrow: '3D Animasi & Motion',
+      eyebrow: '',
       title: 'Animasi logo & teks 3D yang ikonik',
       description:
         'Beri dimensi baru pada identitas brand Anda. Mulai dari pemodelan logo 3D, material metalik atau kaca yang realistis, hingga animasi teks 3D dinamis untuk pembuka video, layar acara, dan kampanye digital.',
       cta_label: 'Pesan Animasi 3D',
     },
     produksi: {
-      eyebrow: 'Videografi & Fotografi',
+      eyebrow: '',
       title: 'Produksi visual sinematik & presisi',
       description:
         'Tim videographer dan photographer kami siap menangani dokumentasi acara, sesi foto produk, hingga produksi video komersial dengan perlengkapan kamera sinema dan tata cahaya terarah.',
       cta_label: 'Jadwalkan Sesi Foto & Video',
     },
     banner: {
-      eyebrow: 'Pendekatan Kreatif',
+      eyebrow: '',
       title: 'Karya visual yang langsung mencuri perhatian',
       description:
         'Kami memadukan kepekaan estetika, ritme editing modern, dan teknologi grafis 3D agar setiap proyek menghasilkan dampak nyata bagi bisnis Anda.',
       cta_label: 'Diskusikan Konsep Anda',
     },
     tentang: {
-      eyebrow: 'Tentang ANINDITA',
+      eyebrow: '',
       title: 'Dedikasi, detail, dan karakter visual',
       description:
         'Berawal dari kecintaan pada sinematografi dan desain gerak 3D, ANINDITA tumbuh menjadi partner kreatif tepercaya bagi UMKM, kreator konten, hingga brand korporat. Kami memastikan alur kerja yang komunikatif, revisi terstruktur, dan hasil akhir tepat waktu.',
@@ -304,6 +369,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     },
   },
   pages_copy: {
+    catalog_tab_jasa: 'Layanan Jasa',
+    catalog_tab_bundling: 'Paket Bundling',
+    catalog_tab_rental: 'Sewa Alat',
+
     pricing_title: 'Pilih Paket Kreatif yang Tepat untuk Brand Anda',
     pricing_subtitle:
       'Harga transparan tanpa biaya tersembunyi. Pilih paket bundling hemat atau layanan satuan mulai dari edit video, edit feed, fotografi, videografi, hingga animasi 3D.',
@@ -311,14 +380,36 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     pricing_discount_subtitle:
       'Ambil penawaran hemat pilihan untuk mempercepat produksi konten visual brand Anda.',
     pricing_discount_cta: 'Ambil Harga Promo',
+    pricing_bundling_eyebrow: '',
     pricing_bundling_title: 'Paket Bundling Favorit',
     pricing_bundling_subtitle:
       'Dirancang untuk konten rutin mingguan maupun kampanye peluncuran produk baru.',
-    pricing_satuan_eyebrow: 'Tarif Satuan',
+    pricing_bundling_discount_title: 'Promo Diskon Paket Bundling',
+    pricing_bundling_discount_subtitle:
+      'Paket bundling gabungan layanan kreatif pilihan dengan potongan harga spesial.',
+    pricing_bundling_discount_cta: 'Pilih Paket',
+    pricing_satuan_eyebrow: '',
     pricing_satuan_title: 'Rincian Layanan Per Jasa',
     pricing_satuan_subtitle:
       'Butuh satu layanan spesifik? Pilih jasa satuan berikut sesuai kebutuhan proyek Anda.',
     pricing_satuan_cta: 'Pesan',
+    pricing_jasa_filter_all: 'Semua Jasa',
+    pricing_jasa_filter_editing: 'Edit Video & Feed',
+    pricing_jasa_filter_produksi: 'Foto & Video',
+    pricing_jasa_filter_3d: '3D Animasi',
+    pricing_rental_discount_title: 'Promo Diskon Sewa Alat',
+    pricing_rental_discount_subtitle:
+      'Peralatan kamera, lensa, dan perlengkapan produksi pilihan dengan harga sewa spesial.',
+    pricing_rental_discount_cta: 'Sewa Sekarang',
+    pricing_rental_eyebrow: '',
+    pricing_rental_title: 'Daftar Peralatan Siap Sewa',
+    pricing_rental_subtitle:
+      'Pilih kamera, lensa, gimbal, dan peralatan produksi siap pakai dengan tarif sewa transparan.',
+    pricing_rental_cta: 'Sewa',
+    pricing_rental_filter_all: 'Semua Alat',
+    pricing_rental_filter_kamera: 'Kamera',
+    pricing_rental_filter_lensa: 'Lensa',
+    pricing_rental_filter_aksesoris: 'Gimbal & Aksesoris',
     pricing_faq_title: 'Pertanyaan yang Sering Diajukan',
     pricing_faq_subtitle:
       'Informasi singkat seputar alur pengerjaan, revisi, dan pengiriman file akhir.',
@@ -331,10 +422,14 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     portfolio_metric_1_label: 'Proyek Visual Selesai',
     portfolio_metric_2_label: 'Rating Kepuasan Klien',
     portfolio_metric_3_label: 'Testimoni Klien',
-    portfolio_cases_eyebrow: 'Studi Kasus Pilihan',
+    portfolio_cases_eyebrow: '',
     portfolio_cases_title: 'Hasil Terukur di Setiap Karya',
     portfolio_cases_cta: 'Buat Proyek Serupa',
-    portfolio_testimonials_eyebrow: 'Kata Klien Kami',
+    portfolio_filter_all: 'Semua',
+    portfolio_filter_3d: '3D Animasi',
+    portfolio_filter_produksi: 'Foto & Video',
+    portfolio_filter_editing: 'Edit Video & Feed',
+    portfolio_testimonials_eyebrow: '',
     portfolio_testimonials_title: 'Dipercaya Kreator & Brand Berkembang',
     portfolio_footer_subtitle:
       'Ingin brand Anda jadi studi kasus sukses berikutnya? Ceritakan kebutuhan video, feed, foto, atau animasi 3D Anda kepada tim ANINDITA.',
@@ -346,6 +441,16 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     checkout_catalog_title: 'Tambah Layanan ke Keranjang',
     checkout_catalog_subtitle:
       'Klik tombol tambah untuk memasukkan layanan kreatif ke pesanan Anda.',
+    checkout_bundling_title: 'Tambah Paket Bundling ke Keranjang',
+    checkout_bundling_subtitle:
+      'Pilih paket bundling hemat yang sudah menggabungkan beberapa layanan sekaligus.',
+    checkout_rental_title: 'Tambah Sewa Alat ke Keranjang',
+    checkout_rental_subtitle:
+      'Pilih kamera, lensa, atau perlengkapan produksi untuk dimasukkan ke pesanan Anda.',
+    checkout_add_cta: 'Tambah',
+    checkout_added_cta: 'Masuk',
+    checkout_clear_cart_label: 'Kosongkan Keranjang',
+    checkout_mobile_cta: 'Checkout WA',
     checkout_cart_title: 'Keranjang Pesanan Anda',
     checkout_empty_title: 'Keranjang Anda masih kosong.',
     checkout_empty_subtitle: 'Pilih layanan di atas untuk mulai membuat pesanan WhatsApp.',
@@ -359,15 +464,41 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     ],
     checkout_notes_placeholder:
       'Tulis nuansa warna, referensi video, atau detail logo 3D yang diinginkan...',
-    checkout_summary_eyebrow: 'Ringkasan Pesanan',
+    checkout_summary_eyebrow: '',
     checkout_summary_title: 'Total Estimasi',
     checkout_dp_percent: 50,
     checkout_wa_preview_title: 'Pratinjau Template Chat WhatsApp',
     checkout_submit_label: 'Kirim Pesanan ke WhatsApp',
     checkout_copy_label: 'Salin Template Chat',
-    checkout_footer_subtitle: '',
+    checkout_footer_subtitle:
+      'Ceritakan kebutuhan edit video, edit feed, sesi foto/video, atau animasi 3D Anda. Tim ANINDITA akan membalas dengan estimasi waktu dan penawaran terbaik.',
   },
 };
+
+export type ServiceCategory = 'editing' | 'produksi' | '3d' | 'bundling' | 'sewa-alat';
+export type CatalogGroup = 'jasa' | 'bundling' | 'sewa-alat';
+
+export function isBundlingPackage(
+  item: Pick<ServiceItem, 'service_type' | 'category'>
+): boolean {
+  return item.service_type === 'bundling' || item.category === 'bundling';
+}
+
+export function isEquipmentRental(
+  item: Pick<ServiceItem, 'category' | 'category_label' | 'subtitle'>
+): boolean {
+  if (item.category === 'sewa-alat') return true;
+  const label = `${item.category_label || ''} ${item.subtitle || ''}`.toLowerCase();
+  return /\bsewa\b/.test(label);
+}
+
+export function getCatalogGroup(
+  item: Pick<ServiceItem, 'service_type' | 'category' | 'category_label' | 'subtitle'>
+): CatalogGroup {
+  if (isBundlingPackage(item)) return 'bundling';
+  if (isEquipmentRental(item)) return 'sewa-alat';
+  return 'jasa';
+}
 
 export interface ServiceItem {
   id: string;
@@ -384,7 +515,7 @@ export interface ServiceItem {
   icon: string;
   media_url: string;
   gradient: string;
-  category: 'editing' | 'produksi' | '3d' | 'bundling';
+  category: ServiceCategory;
   category_label: string;
   service_type: 'satuan' | 'bundling';
   unit_label: string;
@@ -534,6 +665,30 @@ export function mergeSiteSettings(raw: unknown): SiteSettings {
         hs?.header_cta_label ?? DEFAULT_SITE_SETTINGS.home_sections.header_cta_label,
       hero_scroll_label:
         hs?.hero_scroll_label ?? DEFAULT_SITE_SETTINGS.home_sections.hero_scroll_label,
+      nav_home_label:
+        hs?.nav_home_label || DEFAULT_SITE_SETTINGS.home_sections.nav_home_label,
+      nav_pricing_label:
+        hs?.nav_pricing_label || DEFAULT_SITE_SETTINGS.home_sections.nav_pricing_label,
+      nav_pricing_short:
+        hs?.nav_pricing_short || DEFAULT_SITE_SETTINGS.home_sections.nav_pricing_short,
+      nav_portfolio_label:
+        hs?.nav_portfolio_label || DEFAULT_SITE_SETTINGS.home_sections.nav_portfolio_label,
+      nav_checkout_label:
+        hs?.nav_checkout_label || DEFAULT_SITE_SETTINGS.home_sections.nav_checkout_label,
+      nav_checkout_short:
+        hs?.nav_checkout_short || DEFAULT_SITE_SETTINGS.home_sections.nav_checkout_short,
+      quick_nav_labels:
+        Array.isArray(hs?.quick_nav_labels) &&
+        hs.quick_nav_labels.filter((s) => typeof s === 'string' && s.trim()).length > 0
+          ? hs.quick_nav_labels.filter((s) => typeof s === 'string' && s.trim())
+          : DEFAULT_SITE_SETTINGS.home_sections.quick_nav_labels,
+      service_card_cta:
+        hs?.service_card_cta || DEFAULT_SITE_SETTINGS.home_sections.service_card_cta,
+      portfolio_card_cta:
+        hs?.portfolio_card_cta || DEFAULT_SITE_SETTINGS.home_sections.portfolio_card_cta,
+      footer_notes_placeholder:
+        hs?.footer_notes_placeholder ||
+        DEFAULT_SITE_SETTINGS.home_sections.footer_notes_placeholder,
       edit_video: {
         ...DEFAULT_SITE_SETTINGS.home_sections.edit_video,
         ...(hs?.edit_video ?? {}),

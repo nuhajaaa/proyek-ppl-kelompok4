@@ -266,7 +266,10 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                     rows={3}
                     value={projectDetails}
                     onChange={(e) => setProjectDetails(e.target.value)}
-                    placeholder="Ceritakan konsep, target jadwal, atau referensi yang diinginkan..."
+                    placeholder={
+                      settings.home_sections.footer_notes_placeholder ||
+                      'Ceritakan konsep, target jadwal, atau referensi yang diinginkan...'
+                    }
                     className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0 resize-none"
                   />
                 </label>
@@ -321,7 +324,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
               }}
               className="nav-link-motion font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change"
             >
-              Beranda
+              {settings.home_sections.nav_home_label || 'Beranda'}
             </Link>
             <Link
               href="/paket-harga"
@@ -331,7 +334,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                 : 'text-on-surface-variant hover:text-primary'
                 }`}
             >
-              Paket &amp; Harga
+              {settings.home_sections.nav_pricing_label || 'Paket & Harga'}
             </Link>
             <Link
               href="/portofolio"
@@ -341,7 +344,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                 : 'text-on-surface-variant hover:text-primary'
                 }`}
             >
-              Portofolio
+              {settings.home_sections.nav_portfolio_label || 'Portofolio'}
             </Link>
             <Link
               href="/checkout"
@@ -351,7 +354,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                 : 'text-on-surface-variant hover:text-primary'
                 }`}
             >
-              Checkout
+              {settings.home_sections.nav_checkout_label || 'Checkout'}
             </Link>
             {settings.instagram_url && (
               <a

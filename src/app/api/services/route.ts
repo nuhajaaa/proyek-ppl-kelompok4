@@ -20,12 +20,12 @@ const createServiceSchema = z.object({
   price_label: z.string().trim().max(60).optional(),
   package: z.string().trim().max(120).optional(),
   estimate: z.string().trim().max(80).optional().default('2–3 Hari Kerja'),
-  icon: z.string().trim().max(60).optional().default('movie_edit'),
+  icon: z.string().trim().max(60).optional(),
   media_url: z.string().trim().max(2000).optional().default(''),
-  category: z.enum(['editing', 'produksi', '3d', 'bundling']).optional().default('editing'),
+  category: z.enum(['editing', 'produksi', '3d', 'bundling', 'sewa-alat']).optional().default('editing'),
   category_label: z.string().trim().max(60).optional().default('Video & Motion'),
   service_type: z.enum(['satuan', 'bundling']).optional().default('satuan'),
-  unit_label: z.string().trim().max(40).optional().default('/ layanan'),
+  unit_label: z.string().trim().max(40).optional(),
   features: z.array(z.string().trim().min(1)).optional().default([]),
   is_popular: z.boolean().optional().default(false),
   is_active: z.boolean().optional().default(true),
@@ -91,6 +91,7 @@ export async function POST(request: Request) {
   }
 
   const d = parsed.data;
+  const isRental = d.category === 'sewa-alat';
   const id = d.id ? slugifyId(d.id) : `${slugifyId(d.title)}-${Date.now().toString(36).slice(-4)}`;
 
   const { data, error } = await guard.supabase
@@ -98,8 +99,12 @@ export async function POST(request: Request) {
     .insert({
       id,
       title: d.title,
-      subtitle: d.subtitle || d.category_label,
-      short_desc: d.short_desc || `Layanan kreatif ${d.title} oleh ANINDITA Creative Studio.`,
+      subtitle: d.subtitle || (isRental ? 'Sewa Alat' : d.category_label),
+      short_desc:
+        d.short_desc ||
+        (isRental
+          ? `Sewa peralatan ${d.title} oleh ANINDITA Creative Studio.`
+          : `Layanan kreatif ${d.title} oleh ANINDITA Creative Studio.`),
       price: d.price,
       original_price: d.original_price ?? null,
       promo_badge: d.promo_badge,
@@ -107,12 +112,13 @@ export async function POST(request: Request) {
       price_label: d.price_label || (d.service_type === 'bundling' ? formatRupiah(d.price) : 'Mulai dari'),
       package: d.package || d.title,
       estimate: d.estimate,
-      icon: d.icon,
+      icon: d.icon || (isRental ? 'photo_camera' : 'movie_edit'),
       media_url: d.media_url,
       category: d.category,
-      category_label: d.category_label,
+      category_label: d.category_label || (isRental ? 'Sewa Alat' : 'Video & Motion'),
       service_type: d.service_type,
-      unit_label: d.unit_label || (d.service_type === 'bundling' ? '/ paket' : '/ layanan'),
+      unit_label:
+        d.unit_label || (isRental ? '/ hari' : d.service_type === 'bundling' ? '/ paket' : '/ layanan'),
       features: d.features,
       is_popular: d.is_popular,
       is_active: d.is_active,

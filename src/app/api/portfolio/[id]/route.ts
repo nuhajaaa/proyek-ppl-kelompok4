@@ -11,7 +11,7 @@ const updatePortfolioSchema = z.object({
   badge: z.string().trim().max(60).optional(),
   client: z.string().trim().max(100).optional(),
   year: z.string().trim().max(10).optional(),
-  media_url: z.string().trim().max(1000).optional(),
+  media_url: z.string().trim().max(2000).optional(),
   description: z.string().trim().max(800).optional(),
   metric_1_value: z.string().trim().max(40).optional(),
   metric_1_label: z.string().trim().max(60).optional(),

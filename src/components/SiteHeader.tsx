@@ -85,24 +85,25 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  const hs = settings.home_sections;
   const navItems = [
     {
       href: '/',
-      label: 'Beranda',
+      label: hs.nav_home_label || 'Beranda',
       icon: 'home',
       active: pathname === '/',
       visible: true,
     },
     {
       href: '/paket-harga',
-      label: 'Paket & Harga',
+      label: hs.nav_pricing_label || 'Paket & Harga',
       icon: 'sell',
       active: pathname === '/paket-harga',
       visible: settings.sections.pricing_page,
     },
     {
       href: '/portofolio',
-      label: 'Portofolio',
+      label: hs.nav_portfolio_label || 'Portofolio',
       icon: 'photo_library',
       active: pathname === '/portofolio',
       visible: settings.sections.case_studies,
@@ -117,7 +118,7 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
       ? [
           {
             href: '/checkout',
-            label: 'Checkout',
+            label: hs.nav_checkout_label || 'Checkout',
             icon: 'shopping_bag',
             active: isCheckoutActive,
             isCart: true,
@@ -278,7 +279,9 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
                   >
                     shopping_bag
                   </span>
-                  <span className="font-body text-title-md leading-tight">Keranjang Checkout</span>
+                  <span className="font-body text-title-md leading-tight">
+                    {hs.nav_checkout_label || 'Checkout'}
+                  </span>
                 </span>
                 {cartCount > 0 && (
                   <span className="shrink-0 min-w-[24px] h-6 px-1.5 rounded-full bg-primary text-on-primary font-label text-xs flex items-center justify-center tabular-nums">

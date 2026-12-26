@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { SiteFooter } from '@/components/SiteFooter';
 import { PricingCatalog } from '@/components/PricingCatalog';
 import { getPublicFaqs, getPublicServices, getSiteSettings } from '@/lib/data';
+import { isBundlingPackage } from '@/types/studio';
 
 export const revalidate = 60;
 
@@ -18,11 +19,9 @@ export default async function PaketHargaPage() {
     getPublicFaqs(),
   ]);
 
-  const discountHighlights = services
-    .filter((s) => s.is_discount_highlight)
-    .slice(0, 10);
-  const bundlingPackages = services.filter((s) => s.service_type === 'bundling');
-  const satuanServices = services.filter((s) => s.service_type === 'satuan');
+  const discountHighlights = services.filter((s) => s.is_discount_highlight);
+  const bundlingPackages = services.filter((s) => isBundlingPackage(s));
+  const satuanServices = services.filter((s) => !isBundlingPackage(s));
 
   return (
     <div className="min-h-screen flex flex-col">

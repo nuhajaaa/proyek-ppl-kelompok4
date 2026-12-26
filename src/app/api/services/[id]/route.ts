@@ -20,7 +20,7 @@ const updateServiceSchema = z.object({
   estimate: z.string().trim().max(80).optional(),
   icon: z.string().trim().max(60).optional(),
   media_url: z.string().trim().max(2000).optional(),
-  category: z.enum(['editing', 'produksi', '3d', 'bundling']).optional(),
+  category: z.enum(['editing', 'produksi', '3d', 'bundling', 'sewa-alat']).optional(),
   category_label: z.string().trim().max(60).optional(),
   service_type: z.enum(['satuan', 'bundling']).optional(),
   unit_label: z.string().trim().max(40).optional(),

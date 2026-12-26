@@ -92,6 +92,12 @@ export default async function PortofolioPage() {
             eyebrow={pc.portfolio_cases_eyebrow}
             title={pc.portfolio_cases_title}
             ctaLabel={pc.portfolio_cases_cta}
+            filterLabels={{
+              all: pc.portfolio_filter_all,
+              '3d': pc.portfolio_filter_3d,
+              produksi: pc.portfolio_filter_produksi,
+              editing: pc.portfolio_filter_editing,
+            }}
           />
         </div>
 

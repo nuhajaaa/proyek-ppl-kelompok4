@@ -3,8 +3,10 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { SafeImage } from '@/components/SafeImage';
+import { PortfolioMedia } from '@/components/PortfolioMedia';
 import { ImageLightbox } from '@/components/ImageLightbox';
 import { StudioSelect } from '@/components/StudioSelect';
+import { isVideoPortfolioMedia } from '@/lib/media';
 import type { PortfolioItem, TestimonialItem } from '@/types/studio';
 
 interface AdminPortfolioPanelProps {
@@ -79,25 +81,84 @@ export function AdminPortfolioPanel({
   async function handleImageUpload(
     e: ChangeEvent<HTMLInputElement>,
     folder: string,
-    onDone: (url: string) => void
+    onDone: (url: string) => void,
+    allowVideo = false
   ) {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const isVideoFile =
+      file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|ogv|ogg)$/i.test(file.name);
+    if (isVideoFile && !allowVideo) {
+      setUploadError('Kolom ini hanya menerima file gambar (PNG, JPG, WebP, GIF).');
+      e.target.value = '';
+      return;
+    }
+    if (isVideoFile && file.size > 50 * 1024 * 1024) {
+      setUploadError(
+        'Ukuran file video maksimal 50MB. Untuk video lebih besar, unggah ke YouTube / Google Drive lalu tempel tautannya.'
+      );
+      e.target.value = '';
+      return;
+    }
+    if (!isVideoFile && file.size > 10 * 1024 * 1024) {
+      setUploadError('Ukuran file gambar maksimal 10MB.');
+      e.target.value = '';
+      return;
+    }
+
     setUploadingImg(true);
     setUploadError(null);
     try {
+      // Use direct signed upload to Supabase Storage for videos or files > 3.5 MB
+      if (isVideoFile || file.size > 3.5 * 1024 * 1024) {
+        const signRes = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: 'signed',
+            folder,
+            filename: file.name,
+            contentType: file.type,
+            size: file.size,
+            allowVideo,
+          }),
+        });
+        const signJson = await signRes.json();
+        if (!signRes.ok || !signJson.signedUrl || !signJson.url) {
+          setUploadError(signJson.error || 'Gagal menyiapkan unggahan media.');
+          return;
+        }
+
+        const putRes = await fetch(signJson.signedUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': signJson.contentType || file.type || 'application/octet-stream',
+            'x-upsert': 'true',
+          },
+          body: file,
+        });
+        if (!putRes.ok) {
+          setUploadError('Gagal mengunggah file ke Supabase Storage. Coba lagi.');
+          return;
+        }
+        onDone(signJson.url);
+        return;
+      }
+
       const fd = new FormData();
       fd.append('file', file);
       fd.append('folder', folder);
+      if (allowVideo) fd.append('allowVideo', '1');
       const res = await fetch('/api/upload', { method: 'POST', body: fd });
       const json = await res.json();
       if (res.ok && json.url) {
         onDone(json.url);
       } else {
-        setUploadError(json.error || 'Gagal mengunggah gambar.');
+        setUploadError(json.error || 'Gagal mengunggah media.');
       }
     } catch {
-      setUploadError('Terjadi gangguan jaringan saat mengunggah gambar.');
+      setUploadError('Terjadi gangguan jaringan saat mengunggah media.');
     } finally {
       setUploadingImg(false);
       e.target.value = '';
@@ -107,6 +168,7 @@ export function AdminPortfolioPanel({
   function openCreatePortfolio() {
     setEditingPort(null);
     setPortForm(EMPTY_PORT_FORM);
+    setUploadError(null);
     setShowPortModal(true);
   }
 
@@ -125,6 +187,7 @@ export function AdminPortfolioPanel({
       metric_2_label: item.metric_2_label,
       is_featured_home: item.is_featured_home,
     });
+    setUploadError(null);
     setShowPortModal(true);
   }
 
@@ -265,8 +328,8 @@ export function AdminPortfolioPanel({
               Manajemen Portofolio &amp; Studi Kasus
             </h2>
             <p className="font-body text-body-sm text-on-surface-variant">
-              Edit judul, deskripsi, metrik, dan foto proyek yang tampil di Beranda dan halaman
-              Portofolio.
+              Edit judul, deskripsi, metrik, serta foto atau video proyek yang tampil di Beranda dan
+              halaman Portofolio.
             </p>
           </div>
           <button
@@ -282,7 +345,9 @@ export function AdminPortfolioPanel({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-lg items-stretch">
-          {portfolio.map((item, idx) => (
+          {portfolio.map((item, idx) => {
+            const isVideo = isVideoPortfolioMedia(item.media_url);
+            return (
             <article
               key={item.id}
               style={{ animationDelay: `${Math.min(idx, 8) * 65}ms` }}
@@ -292,56 +357,36 @@ export function AdminPortfolioPanel({
                 <button
                   type="button"
                   onClick={() => setPreviewImage({ src: item.media_url, alt: item.title })}
-                  aria-label={`Lihat pratinjau gambar asli ${item.title}`}
-                  className="block w-full text-left media-frame media-auto-sheen aspect-video bg-surface-container-high overflow-hidden cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  aria-label={
+                    isVideo
+                      ? `Putar video portofolio ${item.title}`
+                      : `Lihat pratinjau gambar asli ${item.title}`
+                  }
+                  className={`block w-full text-left media-frame ${
+                    isVideo ? '' : 'media-auto-sheen'
+                  } aspect-video bg-surface-container-high overflow-hidden ${
+                    isVideo ? 'cursor-pointer' : 'cursor-zoom-in'
+                  } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
                 >
-                  <div
-                    className="w-full h-full animate-auto-ken-burns-card"
-                    style={{ animationDelay: `${idx * 1200}ms` }}
-                  >
-                    <SafeImage
-                      src={item.media_url}
-                      alt={item.title}
-                      className="w-full h-full object-cover"
-                      fallbackIcon="perm_media"
-                    />
-                  </div>
+                  <PortfolioMedia
+                    src={item.media_url}
+                    alt={item.title}
+                    mode="card"
+                    kenBurnsDelayMs={idx * 1200}
+                  />
                 </button>
               ) : (
                 <div className="media-frame media-auto-sheen aspect-video w-full bg-surface-container-high overflow-hidden">
-                  <div
-                    className="w-full h-full animate-auto-ken-burns-card"
-                    style={{ animationDelay: `${idx * 1200}ms` }}
-                  >
-                    <SafeImage
-                      src={item.media_url}
-                      alt={item.title}
-                      className="w-full h-full object-cover"
-                      fallbackIcon="perm_media"
-                    />
-                  </div>
+                  <PortfolioMedia
+                    src={item.media_url}
+                    alt={item.title}
+                    mode="card"
+                    kenBurnsDelayMs={idx * 1200}
+                  />
                 </div>
               )}
               <div className="p-gutter-lg flex flex-col justify-between gap-gutter-md flex-1">
                 <div className="flex flex-col gap-gutter-xs">
-                  <div className="flex items-center justify-between gap-gutter-sm">
-                    <span className="font-label text-label-md text-primary uppercase">
-                      {item.category}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {item.is_featured_home && (
-                        <span className="font-label text-label-sm text-primary">
-                          Beranda
-                        </span>
-                      )}
-                      <span
-                        className={`font-label text-label-sm ${item.is_published ? 'text-on-surface-variant' : 'text-outline'
-                          }`}
-                      >
-                        {item.is_published ? 'Tayang' : 'Draft'}
-                      </span>
-                    </div>
-                  </div>
                   <h3 className="font-headline text-title-lg text-on-surface">{item.title}</h3>
                   <p className="font-body text-body-sm text-on-surface-variant line-clamp-2">
                     {item.description || 'Studi kasus kreatif ANINDITA.'}
@@ -385,7 +430,8 @@ export function AdminPortfolioPanel({
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -421,29 +467,21 @@ export function AdminPortfolioPanel({
               className="animate-hero-up group card-motion-sm studio-spotlight p-4 sm:p-5 rounded-md bg-surface-container-low hover:bg-surface border border-outline-variant hover:border-primary/60 flex flex-col justify-between gap-4 h-full min-w-0"
             >
               <div className="flex flex-col gap-gutter-sm min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1" aria-label={`Rating ${t.rating} dari 5`}>
-                    {Array.from({ length: 5 }).map((_, sIdx) => (
-                      <span
-                        key={sIdx}
-                        className={`material-symbols-outlined text-title-sm ${sIdx < t.rating
-                          ? 'material-symbols-filled text-[#F59E0B]'
-                          : 'text-outline-variant'
-                          }`}
-                        aria-hidden="true"
-                      >
-                        star
-                      </span>
-                    ))}
-                    <span className="ml-1 font-label text-label-sm text-[#B45309] tabular-nums">
-                      ({t.rating}/5)
+                <div className="flex items-center gap-1" aria-label={`Rating ${t.rating} dari 5`}>
+                  {Array.from({ length: 5 }).map((_, sIdx) => (
+                    <span
+                      key={sIdx}
+                      className={`material-symbols-outlined text-title-sm ${sIdx < t.rating
+                        ? 'material-symbols-filled text-[#F59E0B]'
+                        : 'text-outline-variant'
+                        }`}
+                      aria-hidden="true"
+                    >
+                      star
                     </span>
-                  </div>
-                  <span
-                    className={`font-label text-label-sm shrink-0 ${t.is_published ? 'text-primary' : 'text-outline'
-                      }`}
-                  >
-                    {t.is_published ? 'Tayang' : 'Draft'}
+                  ))}
+                  <span className="ml-1 font-label text-label-sm text-[#B45309] tabular-nums">
+                    ({t.rating}/5)
                   </span>
                 </div>
                 <p className="font-body text-body-sm text-on-surface-variant break-words">“{t.quote}”</p>
@@ -527,26 +565,34 @@ export function AdminPortfolioPanel({
               </button>
             </div>
 
-            {portForm.media_url && (
-              <button
-                type="button"
-                onClick={() =>
-                  setPreviewImage({
-                    src: portForm.media_url,
-                    alt: portForm.title || 'Pratinjau Portofolio',
-                  })
-                }
-                aria-label="Lihat pratinjau gambar asli"
-                className="block aspect-video w-full rounded overflow-hidden border border-outline-variant bg-surface-container-low cursor-zoom-in"
-              >
-                <SafeImage
-                  src={portForm.media_url}
-                  alt={portForm.title || 'Preview'}
-                  className="w-full h-full object-cover"
-                  fallbackIcon="perm_media"
-                />
-              </button>
-            )}
+            {portForm.media_url &&
+              (isVideoPortfolioMedia(portForm.media_url) ? (
+                <div className="aspect-video w-full rounded overflow-hidden border border-outline-variant bg-black">
+                  <PortfolioMedia
+                    src={portForm.media_url}
+                    alt={portForm.title || 'Pratinjau Video Portofolio'}
+                    mode="preview"
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPreviewImage({
+                      src: portForm.media_url,
+                      alt: portForm.title || 'Pratinjau Portofolio',
+                    })
+                  }
+                  aria-label="Lihat pratinjau gambar asli"
+                  className="block aspect-video w-full rounded overflow-hidden border border-outline-variant bg-surface-container-low cursor-zoom-in"
+                >
+                  <PortfolioMedia
+                    src={portForm.media_url}
+                    alt={portForm.title || 'Preview'}
+                    mode="preview"
+                  />
+                </button>
+              ))}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
               <label className="sm:col-span-2 flex flex-col gap-1">
@@ -589,33 +635,59 @@ export function AdminPortfolioPanel({
                 />
               </div>
 
-              <label className="sm:col-span-2 flex flex-col gap-1">
+              <div className="sm:col-span-2 flex flex-col gap-1.5">
                 <span className="font-label text-label-md text-outline uppercase">
-                  Foto Thumbnail (URL atau Unggah ke Supabase Storage)
+                  Foto atau Video Portofolio
                 </span>
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <input
                     type="text"
                     value={portForm.media_url}
                     onChange={(e) => setPortForm((p) => ({ ...p, media_url: e.target.value }))}
-                    placeholder="https://..."
-                    className="flex-1 min-w-0 w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    placeholder="Tempel URL foto, MP4, YouTube, Vimeo, atau Google Drive..."
+                    className="flex-1 min-w-[200px] w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
                   />
-                  <label className="shrink-0 min-h-[40px] inline-flex items-center px-3 py-2 rounded border border-primary text-primary bg-surface font-body text-label-lg cursor-pointer hover:bg-surface-container-high">
-                    {uploadingImg ? '...' : 'Unggah'}
+                  <label className="shrink-0 min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded border border-primary text-primary bg-surface font-body text-label-lg cursor-pointer hover:bg-surface-container-high">
+                    <span
+                      className={`material-symbols-outlined text-[18px] ${
+                        uploadingImg ? 'animate-spin' : ''
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {uploadingImg ? 'progress_activity' : 'upload'}
+                    </span>
+                    <span>{uploadingImg ? 'Mengunggah...' : 'Unggah Foto / Video'}</span>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/*,video/mp4,video/webm,video/quicktime,video/ogg,video/x-m4v"
+                      disabled={uploadingImg}
                       className="hidden"
                       onChange={(e) =>
-                        handleImageUpload(e, 'portfolio', (url) =>
-                          setPortForm((p) => ({ ...p, media_url: url }))
+                        handleImageUpload(
+                          e,
+                          'portfolio',
+                          (url) => setPortForm((p) => ({ ...p, media_url: url })),
+                          true
                         )
                       }
                     />
                   </label>
+                  {portForm.media_url && (
+                    <button
+                      type="button"
+                      onClick={() => setPortForm((p) => ({ ...p, media_url: '' }))}
+                      className="shrink-0 min-h-[40px] px-3 py-2 rounded border border-outline-variant bg-surface text-body-sm text-error hover:border-error"
+                    >
+                      Hapus
+                    </button>
+                  )}
                 </div>
-              </label>
+                <span className="font-body text-[11px] text-outline">
+                  Mendukung unggah foto (maks. 10MB), video MP4/WebM/MOV (maks. 50MB), atau tempel
+                  tautan YouTube, YouTube Shorts, Vimeo, dan Google Drive.
+                </span>
+                {uploadError && <p className="font-body text-xs text-error">{uploadError}</p>}
+              </div>
 
               <label className="sm:col-span-2 flex flex-col gap-1">
                 <span className="font-label text-label-md text-outline uppercase">Deskripsi</span>
@@ -627,50 +699,125 @@ export function AdminPortfolioPanel({
                 />
               </label>
 
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Metrik 1 Nilai
-                </span>
-                <input
-                  type="text"
-                  value={portForm.metric_1_value}
-                  onChange={(e) => setPortForm((p) => ({ ...p, metric_1_value: e.target.value }))}
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Metrik 1 Label
-                </span>
-                <input
-                  type="text"
-                  value={portForm.metric_1_label}
-                  onChange={(e) => setPortForm((p) => ({ ...p, metric_1_label: e.target.value }))}
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Metrik 2 Nilai
-                </span>
-                <input
-                  type="text"
-                  value={portForm.metric_2_value}
-                  onChange={(e) => setPortForm((p) => ({ ...p, metric_2_value: e.target.value }))}
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Metrik 2 Label
-                </span>
-                <input
-                  type="text"
-                  value={portForm.metric_2_label}
-                  onChange={(e) => setPortForm((p) => ({ ...p, metric_2_label: e.target.value }))}
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                />
-              </label>
+              <div className="sm:col-span-2 p-3.5 rounded-md bg-surface-container-low/70 border border-outline-variant flex flex-col gap-3">
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                    Hasil &amp; Pencapaian Proyek (Opsional)
+                  </span>
+                  <p className="font-body text-xs text-on-surface-variant leading-relaxed">
+                    Ditampilkan sebagai 2 kolom angka sorotan di bawah deskripsi pada kartu halaman
+                    Portofolio. Kosongkan keduanya jika proyek ini tidak perlu menampilkan angka
+                    pencapaian.
+                  </p>
+                </div>
+
+                {/* Kolom Kiri — Dampak Utama */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded bg-surface border border-outline-variant/80">
+                  <label className="flex flex-col gap-1">
+                    <span className="font-body text-xs font-semibold text-on-surface">
+                      Angka Hasil Kiri (Sorotan Biru)
+                    </span>
+                    <input
+                      type="text"
+                      value={portForm.metric_1_value}
+                      onChange={(e) =>
+                        setPortForm((p) => ({ ...p, metric_1_value: e.target.value }))
+                      }
+                      placeholder="Contoh: +150%, 120K, 3.5x"
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                    />
+                    <span className="font-body text-[11px] text-outline">
+                      Isi angka singkat seperti jumlah views, kenaikan penjualan, atau persentase.
+                    </span>
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-body text-xs font-semibold text-on-surface">
+                      Keterangan Hasil Kiri
+                    </span>
+                    <input
+                      type="text"
+                      value={portForm.metric_1_label}
+                      onChange={(e) =>
+                        setPortForm((p) => ({ ...p, metric_1_label: e.target.value }))
+                      }
+                      placeholder="Contoh: Jangkauan Konten / Views Reels"
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                    />
+                    <span className="font-body text-[11px] text-outline">
+                      Penjelasan singkat tepat di bawah angka kiri.
+                    </span>
+                  </label>
+                </div>
+
+                {/* Kolom Kanan — Spesifikasi / Output */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded bg-surface border border-outline-variant/80">
+                  <label className="flex flex-col gap-1">
+                    <span className="font-body text-xs font-semibold text-on-surface">
+                      Angka / Spesifikasi Kanan
+                    </span>
+                    <input
+                      type="text"
+                      value={portForm.metric_2_value}
+                      onChange={(e) =>
+                        setPortForm((p) => ({ ...p, metric_2_value: e.target.value }))
+                      }
+                      placeholder="Contoh: 4K 60fps, 12 Video, 3 Hari"
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                    />
+                    <span className="font-body text-[11px] text-outline">
+                      Isi kualitas render, jumlah konten yang dibuat, atau lama pengerjaan.
+                    </span>
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-body text-xs font-semibold text-on-surface">
+                      Keterangan Hasil Kanan
+                    </span>
+                    <input
+                      type="text"
+                      value={portForm.metric_2_label}
+                      onChange={(e) =>
+                        setPortForm((p) => ({ ...p, metric_2_label: e.target.value }))
+                      }
+                      placeholder="Contoh: Kualitas Render / Total Konten"
+                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                    />
+                    <span className="font-body text-[11px] text-outline">
+                      Penjelasan singkat tepat di bawah angka kanan.
+                    </span>
+                  </label>
+                </div>
+
+                {/* Live 1:1 Card Preview */}
+                <div className="p-3 rounded bg-surface border border-dashed border-outline-variant flex flex-col gap-1.5">
+                  <span className="font-body text-[11px] text-outline">
+                    Pratinjau tampilan di bawah kartu Portofolio:
+                  </span>
+                  {portForm.metric_1_value.trim() || portForm.metric_2_value.trim() ? (
+                    <div className="grid grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <span className="block font-display text-title-lg text-primary tabular-nums">
+                          {portForm.metric_1_value.trim() || '—'}
+                        </span>
+                        <span className="font-body text-xs text-outline">
+                          {portForm.metric_1_label.trim() || 'Dampak Utama'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block font-display text-title-lg text-on-surface tabular-nums">
+                          {portForm.metric_2_value.trim() || '—'}
+                        </span>
+                        <span className="font-body text-xs text-outline">
+                          {portForm.metric_2_label.trim() || 'Hasil Konten'}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <span className="font-body text-xs text-outline">
+                      Bagian hasil pencapaian tidak akan ditampilkan di kartu (karena dikosongkan).
+                    </span>
+                  )}
+                </div>
+              </div>
 
               <label className="sm:col-span-2 flex items-center gap-2 pt-1 cursor-pointer">
                 <input

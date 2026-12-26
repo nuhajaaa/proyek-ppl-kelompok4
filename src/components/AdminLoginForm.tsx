@@ -165,7 +165,7 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
           </button>
         </form>
 
-        <div className="pt-gutter-md border-t border-outline-variant flex items-center justify-between">
+        <div className="pt-gutter-md border-t border-outline-variant flex items-center justify-center">
           <Link
             href="/"
             className="group inline-flex items-center gap-1 font-body text-body-sm text-primary hover:underline"
@@ -178,7 +178,6 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
             </span>
             <span>Kembali ke Website</span>
           </Link>
-          <span className="font-label text-label-sm text-outline">Supabase Auth</span>
         </div>
       </div>
     </div>

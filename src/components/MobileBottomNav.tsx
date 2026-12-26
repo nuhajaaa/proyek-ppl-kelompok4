@@ -117,40 +117,47 @@ export function MobileBottomNav({ settings }: MobileBottomNavProps) {
     };
   }, []);
 
+  const hs = settings.home_sections;
   const items = useMemo(
     () =>
       [
         {
           href: '/',
-          label: 'Beranda',
-          shortLabel: 'Beranda',
+          label: hs.nav_home_label || 'Beranda',
+          shortLabel: hs.nav_home_label || 'Beranda',
           icon: 'home',
           visible: true,
         },
         {
           href: '/paket-harga',
-          label: 'Paket & Harga',
-          shortLabel: 'Paket',
+          label: hs.nav_pricing_label || 'Paket & Harga',
+          shortLabel: hs.nav_pricing_short || 'Paket',
           icon: 'sell',
           visible: settings.sections.pricing_page,
         },
         {
           href: '/portofolio',
-          label: 'Portofolio',
-          shortLabel: 'Portofolio',
+          label: hs.nav_portfolio_label || 'Portofolio',
+          shortLabel: hs.nav_portfolio_label || 'Portofolio',
           icon: 'photo_library',
           visible: settings.sections.case_studies,
         },
         {
           href: '/checkout',
-          label: 'Keranjang Checkout',
-          shortLabel: 'Keranjang',
+          label: hs.nav_checkout_label || 'Checkout',
+          shortLabel: hs.nav_checkout_short || 'Keranjang',
           icon: 'shopping_bag',
           visible: settings.sections.checkout_wa,
           isCart: true,
         },
       ].filter((item) => item.visible),
     [
+      hs.nav_home_label,
+      hs.nav_pricing_label,
+      hs.nav_pricing_short,
+      hs.nav_portfolio_label,
+      hs.nav_checkout_label,
+      hs.nav_checkout_short,
       settings.sections.pricing_page,
       settings.sections.case_studies,
       settings.sections.checkout_wa,

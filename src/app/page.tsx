@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { AddToCartButton } from '@/components/AddToCartButton';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SafeImage } from '@/components/SafeImage';
+import { PortfolioMedia } from '@/components/PortfolioMedia';
 import {
   Reveal,
   ScrollParallax,
@@ -9,6 +10,7 @@ import {
   ToolsMarquee,
 } from '@/components/motion/MotionPrimitives';
 import { getPublicPortfolio, getPublicServices, getSiteSettings } from '@/lib/data';
+import { getCatalogGroup } from '@/types/studio';
 
 export const revalidate = 60;
 
@@ -29,22 +31,28 @@ export default async function HomePage() {
     getPublicPortfolio(),
   ]);
 
-  const satuanServices = services.filter((s) => s.service_type === 'satuan').slice(0, 6);
+  const satuanServices = services
+    .filter((s) => getCatalogGroup(s) === 'jasa')
+    .slice(0, 6);
   const service3dLogo = services.find((s) => s.id === '3d-logo');
   const serviceVideographer = services.find((s) => s.id === 'videographer');
   const featuredPortfolio = portfolio.filter((p) => p.is_featured_home);
   const homePortfolio = (featuredPortfolio.length > 0 ? featuredPortfolio : portfolio).slice(0, 2);
   const hs = settings.home_sections;
 
-  const quickNavLinks = [
-    { href: '#edit-video', label: 'Edit Video' },
-    { href: '#layanan', label: 'Edit Feed' },
-    { href: '#animasi-3d', label: '3D Animasi Logo' },
-    { href: '#animasi-3d', label: '3D Text Animasi' },
-    { href: '#produksi', label: 'Videographer' },
-    { href: '#produksi', label: 'Photographer' },
-    { href: '#portofolio', label: 'Portofolio' },
+  const quickNavAnchors = [
+    '#edit-video',
+    '#layanan',
+    '#animasi-3d',
+    '#animasi-3d',
+    '#produksi',
+    '#produksi',
+    '#portofolio',
   ];
+  const quickNavLinks = (hs.quick_nav_labels ?? []).map((label, idx) => ({
+    href: quickNavAnchors[idx] ?? '#layanan',
+    label,
+  }));
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -173,9 +181,6 @@ export default async function HomePage() {
               variant="fade-right"
               className="lg:col-span-5 flex flex-col items-start gap-3 md:gap-gutter-lg"
             >
-              <span className="font-label text-label-md text-primary uppercase">
-                {hs.edit_video.eyebrow}
-              </span>
               <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
                 {renderMultiline(hs.edit_video.title)}
               </h2>
@@ -265,7 +270,7 @@ export default async function HomePage() {
                           addedLabel="Masuk"
                           className="min-h-[38px] md:min-h-0 px-3 md:px-0 py-1.5 md:py-1 rounded bg-surface md:bg-transparent border border-primary/35 md:border-0 inline-flex items-center gap-1 font-body text-label-lg text-primary hover:underline"
                         >
-                          <span>Pesan</span>
+                          <span>{hs.service_card_cta || 'Pesan'}</span>
                           <span
                             className="material-symbols-outlined text-title-md arrow-nudge"
                             aria-hidden="true"
@@ -301,9 +306,6 @@ export default async function HomePage() {
                 variant="fade-left"
                 className="lg:col-span-5 order-1 lg:order-2 flex flex-col items-start gap-3 md:gap-gutter-lg"
               >
-                <span className="font-label text-label-md text-primary uppercase">
-                  {hs.animasi_3d.eyebrow}
-                </span>
                 <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
                   {renderMultiline(hs.animasi_3d.title)}
                 </h2>
@@ -336,9 +338,6 @@ export default async function HomePage() {
               variant="fade-right"
               className="lg:col-span-5 flex flex-col items-start gap-3 md:gap-gutter-lg"
             >
-              <span className="font-label text-label-md text-primary uppercase">
-                {hs.produksi.eyebrow}
-              </span>
               <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
                 {renderMultiline(hs.produksi.title)}
               </h2>
@@ -394,9 +393,6 @@ export default async function HomePage() {
               variant="fade-up"
               className="max-w-2xl flex flex-col items-start gap-3 md:gap-gutter-lg py-2 md:py-gutter-xl"
             >
-              <span className="font-label text-label-md text-primary uppercase">
-                {hs.banner.eyebrow}
-              </span>
               <h2 className="font-display text-display-lg-mobile sm:text-[42px] sm:leading-[48px] md:text-display-lg text-on-surface text-balance">
                 {renderMultiline(hs.banner.title)}
               </h2>
@@ -431,9 +427,6 @@ export default async function HomePage() {
               variant="fade-left"
               className="lg:col-span-6 order-1 lg:order-2 flex flex-col items-start gap-3 md:gap-gutter-lg"
             >
-              <span className="font-label text-label-md text-primary uppercase">
-                {hs.tentang.eyebrow}
-              </span>
               <h2 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
                 {renderMultiline(hs.tentang.title)}
               </h2>
@@ -489,25 +482,20 @@ export default async function HomePage() {
               {homePortfolio.map((item, idx) => (
                 <Reveal key={item.id} variant="curtain" delay={idx * 120} className="h-full">
                   <article className="group card-motion studio-spotlight h-full flex flex-col justify-between bg-surface-container border border-outline-variant rounded-md overflow-hidden hover:border-primary hover:bg-surface">
-                    <div className="media-frame media-auto-sheen aspect-[16/10] sm:aspect-video w-full bg-surface-container-high overflow-hidden">
-                      <div
-                        className="w-full h-full animate-auto-ken-burns-card"
-                        style={{ animationDelay: `${idx * 1600}ms` }}
-                      >
-                        <SafeImage
-                          src={item.media_url}
-                          alt={item.title}
-                          className="w-full h-full object-cover"
-                          fallbackIcon="perm_media"
-                        />
-                      </div>
-                    </div>
+                    <Link
+                      href="/portofolio"
+                      className="block media-frame media-auto-sheen aspect-[16/10] sm:aspect-video w-full bg-surface-container-high overflow-hidden"
+                    >
+                      <PortfolioMedia
+                        src={item.media_url}
+                        alt={item.title}
+                        mode="card"
+                        kenBurnsDelayMs={idx * 1600}
+                      />
+                    </Link>
                     <div className="p-4 md:p-gutter-lg flex flex-col gap-3 md:gap-gutter-md flex-1 justify-between">
                       <div className="flex flex-col gap-1.5 md:gap-2">
                         <header className="flex flex-col gap-0.5 md:gap-1">
-                          <span className="font-label text-xs md:text-label-md text-primary uppercase">
-                            {item.category}
-                          </span>
                           <h3 className="font-headline text-title-md md:text-title-lg text-on-surface group-hover:text-primary transition-colors">
                             {item.title}
                           </h3>
@@ -521,7 +509,7 @@ export default async function HomePage() {
                           href="/portofolio"
                           className="inline-flex items-center gap-gutter-xs py-1.5 md:py-1 font-body text-label-lg text-primary hover:underline"
                         >
-                          <span>Lihat Detail Proyek</span>
+                          <span>{hs.portfolio_card_cta || 'Lihat Detail Proyek'}</span>
                           <span
                             className="material-symbols-outlined text-title-md arrow-nudge"
                             aria-hidden="true"

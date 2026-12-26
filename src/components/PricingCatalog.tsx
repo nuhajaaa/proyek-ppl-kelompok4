@@ -2,12 +2,15 @@
 
 import { useState } from 'react';
 import { AddToCartButton } from '@/components/AddToCartButton';
+import { CatalogGroupSwitch } from '@/components/CatalogGroupSwitch';
 import { DiscountHighlightCarousel } from '@/components/DiscountHighlightCarousel';
 import { SafeImage } from '@/components/SafeImage';
 import { Reveal, ScrollParallax } from '@/components/motion/MotionPrimitives';
 import { formatRupiah } from '@/lib/format';
 import {
   DEFAULT_SITE_SETTINGS,
+  getCatalogGroup,
+  type CatalogGroup,
   type FaqItem,
   type PagesCopyConfig,
   type ServiceItem,
@@ -25,13 +28,48 @@ interface PricingCatalogProps {
 }
 
 type FilterKey = 'all' | 'editing' | 'produksi' | '3d';
+type RentalFilterKey = 'all' | 'kamera' | 'lensa' | 'aksesoris';
 
 const FILTER_TABS: { key: FilterKey; label: string }[] = [
-  { key: 'all', label: 'Semua Paket' },
+  { key: 'all', label: 'Semua Jasa' },
   { key: 'editing', label: 'Edit Video & Feed' },
   { key: 'produksi', label: 'Foto & Video' },
   { key: '3d', label: '3D Animasi' },
 ];
+
+const RENTAL_FILTER_TABS: { key: RentalFilterKey; label: string }[] = [
+  { key: 'all', label: 'Semua Alat' },
+  { key: 'kamera', label: 'Kamera' },
+  { key: 'lensa', label: 'Lensa' },
+  { key: 'aksesoris', label: 'Gimbal & Aksesoris' },
+];
+
+function getRentalSubcategory(item: ServiceItem): Exclude<RentalFilterKey, 'all'> {
+  const haystack =
+    `${item.title} ${item.package} ${item.subtitle} ${item.short_desc} ${item.category_label}`.toLowerCase();
+
+  if (/\b(lensa|lens|sigma|tamron|tele|wide|prime|zoom)\b|\b\d{2,3}\s?mm\b/.test(haystack)) {
+    return 'lensa';
+  }
+
+  if (
+    /\b(gimbal|stabilizer|steady|stedy|brica|ronin|zhiyun|tripod|monopod|lighting|lampu|godox|aputure|led|flash|mic|mikrofon|audio|rode|saramonic|monitor|baterai|battery|aksesoris|accessory|slider|drone)\b/.test(
+      haystack
+    )
+  ) {
+    return 'aksesoris';
+  }
+
+  if (
+    /\b(kamera|camera|canon|sony|nikon|fujifilm|fuji|lumix|panasonic|blackmagic|gopro|eos|dslr|mirrorless|a6\d{3}|a7\w*|fx\d+|zv-?\w*)\b/.test(
+      haystack
+    )
+  ) {
+    return 'kamera';
+  }
+
+  return 'aksesoris';
+}
 
 function getDiscountStats(item: ServiceItem) {
   const hasDiscount =
@@ -53,13 +91,51 @@ export function PricingCatalog({
   heroBg,
   pagesCopy = DEFAULT_SITE_SETTINGS.pages_copy,
 }: PricingCatalogProps) {
+  const [catalogGroup, setCatalogGroup] = useState<CatalogGroup>('jasa');
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
+  const [activeRentalFilter, setActiveRentalFilter] = useState<RentalFilterKey>('all');
   const resolvedHeroBg = heroBg || fallbackMedia?.pricing_hero_bg || fallbackMedia?.hero_bg || '';
   const copy = pagesCopy;
 
-  const filteredSatuan = satuanServices.filter(
-    (item) => activeFilter === 'all' || item.category === activeFilter
-  );
+  const jasaFilterTabs: { key: FilterKey; label: string }[] = [
+    { key: 'all', label: copy.pricing_jasa_filter_all || 'Semua Jasa' },
+    { key: 'editing', label: copy.pricing_jasa_filter_editing || 'Edit Video & Feed' },
+    { key: 'produksi', label: copy.pricing_jasa_filter_produksi || 'Foto & Video' },
+    { key: '3d', label: copy.pricing_jasa_filter_3d || '3D Animasi' },
+  ];
+
+  const rentalFilterTabs: { key: RentalFilterKey; label: string }[] = [
+    { key: 'all', label: copy.pricing_rental_filter_all || 'Semua Alat' },
+    { key: 'kamera', label: copy.pricing_rental_filter_kamera || 'Kamera' },
+    { key: 'lensa', label: copy.pricing_rental_filter_lensa || 'Lensa' },
+    { key: 'aksesoris', label: copy.pricing_rental_filter_aksesoris || 'Gimbal & Aksesoris' },
+  ];
+
+  const allItems = [...bundlingPackages, ...satuanServices];
+  const jasaItems = allItems.filter((item) => getCatalogGroup(item) === 'jasa');
+  const bundlingItems = allItems.filter((item) => getCatalogGroup(item) === 'bundling');
+  const sewaItems = allItems.filter((item) => getCatalogGroup(item) === 'sewa-alat');
+
+  const groupDiscounts = discountHighlights
+    .filter((item) => getCatalogGroup(item) === catalogGroup)
+    .slice(0, 10);
+
+  const isJasaView = catalogGroup === 'jasa';
+  const isBundlingView = catalogGroup === 'bundling';
+  const isRentalView = catalogGroup === 'sewa-alat';
+
+  const filteredSatuan = isRentalView
+    ? sewaItems.filter(
+        (item) => activeRentalFilter === 'all' || getRentalSubcategory(item) === activeRentalFilter
+      )
+    : jasaItems.filter((item) => activeFilter === 'all' || item.category === activeFilter);
+
+  const bundlingGridClass =
+    bundlingItems.length === 1
+      ? 'max-w-lg mx-auto w-full grid-cols-1'
+      : bundlingItems.length === 2
+        ? 'max-w-4xl mx-auto w-full grid-cols-1 md:grid-cols-2'
+        : 'grid-cols-1 lg:grid-cols-3';
 
   return (
     <>
@@ -78,69 +154,96 @@ export function PricingCatalog({
           <div className="absolute inset-0 bg-gradient-to-b from-surface-container-high/78 via-surface/80 to-surface" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin py-8 md:py-section text-center flex flex-col items-center gap-3.5 md:gap-gutter-lg">
-          <h1 className="headline-kinetic font-display text-display-md-mobile md:text-display-md text-on-surface max-w-3xl text-balance">
-            {copy.pricing_title}
-          </h1>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin py-8 md:pt-14 md:pb-12 text-center flex flex-col items-center gap-4 md:gap-6">
+          <div className="flex flex-col items-center gap-2.5 md:gap-gutter-md max-w-3xl">
+            <h1 className="headline-kinetic font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
+              {copy.pricing_title}
+            </h1>
 
-          <p className="animate-hero-up delay-150 font-body text-body-sm sm:text-body-lg text-on-surface max-w-2xl text-pretty leading-relaxed">
-            {copy.pricing_subtitle}
-          </p>
-
-          {/* Category Filter Tabs — Visible 2x2 grid on mobile (no cut-off scroll), centered row on sm+ */}
-          <div
-            role="tablist"
-            aria-label="Filter kategori layanan"
-            className="animate-hero-up delay-225 w-full grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-center items-center gap-2 pt-1 sm:pt-2"
-          >
-            {FILTER_TABS.map((tab) => {
-              const selected = activeFilter === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setActiveFilter(tab.key)}
-                  className={`min-h-[42px] px-3 sm:px-gutter-lg py-2 rounded-full font-body text-xs sm:text-label-lg border transition-all duration-200 active:scale-95 text-center ${selected
-                    ? 'bg-primary text-on-primary border-primary shadow-sm'
-                    : 'bg-surface/95 backdrop-blur-sm text-on-surface-variant border-outline-variant hover:border-primary hover:text-primary hover:-translate-y-0.5'
-                    }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+            <p className="animate-hero-up delay-150 font-body text-body-sm sm:text-body-lg text-on-surface max-w-2xl text-pretty leading-relaxed">
+              {copy.pricing_subtitle}
+            </p>
           </div>
+
+          {/* Primary 3-Tab Sliding Switcher: Layanan Jasa | Paket Bundling | Sewa Alat */}
+          <CatalogGroupSwitch
+            value={catalogGroup}
+            onChange={setCatalogGroup}
+            jasaCount={jasaItems.length}
+            bundlingCount={bundlingItems.length}
+            sewaCount={sewaItems.length}
+            labels={{
+              jasa: copy.catalog_tab_jasa,
+              bundling: copy.catalog_tab_bundling,
+              'sewa-alat': copy.catalog_tab_rental,
+            }}
+            variant="hero"
+            ariaLabel="Pilih Layanan Jasa, Paket Bundling, atau Sewa Alat"
+            className="animate-hero-up delay-225 mt-1"
+          />
         </div>
       </section>
 
-      {/* Highlighted Discount Deals — Animated 3D Center-Focus Carousel */}
-      <div id="promo-diskon">
-        <DiscountHighlightCarousel
-          items={discountHighlights}
-          fallbackMedia={fallbackMedia}
-          title={copy.pricing_discount_title}
-          subtitle={copy.pricing_discount_subtitle}
-          ctaLabel={copy.pricing_discount_cta}
-        />
-      </div>
+      <div key={catalogGroup} className="tab-panel-enter">
+        {/* Highlighted Discount Deals — Animated 3D Center-Focus Carousel (filtered per group) */}
+        {groupDiscounts.length > 0 && (
+          <div id="promo-diskon">
+            <DiscountHighlightCarousel
+              key={`discounts-${catalogGroup}`}
+              items={groupDiscounts}
+              fallbackMedia={fallbackMedia}
+              title={
+                isRentalView
+                  ? copy.pricing_rental_discount_title || 'Promo Diskon Sewa Alat'
+                  : isBundlingView
+                    ? copy.pricing_bundling_discount_title || 'Promo Diskon Paket Bundling'
+                    : copy.pricing_discount_title
+              }
+              subtitle={
+                isRentalView
+                  ? copy.pricing_rental_discount_subtitle ||
+                    'Peralatan kamera, lensa, dan perlengkapan produksi pilihan dengan harga sewa spesial.'
+                  : isBundlingView
+                    ? copy.pricing_bundling_discount_subtitle ||
+                      'Paket bundling gabungan layanan kreatif pilihan dengan potongan harga spesial.'
+                    : copy.pricing_discount_subtitle
+              }
+              ctaLabel={
+                isRentalView
+                  ? copy.pricing_rental_discount_cta || 'Sewa Sekarang'
+                  : isBundlingView
+                    ? copy.pricing_bundling_discount_cta || 'Pilih Paket'
+                    : copy.pricing_discount_cta
+              }
+            />
+          </div>
+        )}
 
-      {/* Bundling Pricing Tiers (shown when bundling packages exist) */}
-      {bundlingPackages.length > 0 && (
-        <section id="paket-bundling" className="py-9 md:py-section-lg bg-surface">
-          <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-6 md:gap-gutter-xl">
-            <Reveal variant="fade-up" className="flex flex-col gap-2 text-center max-w-2xl mx-auto">
-              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
-                {copy.pricing_bundling_title}
-              </h2>
-              <p className="font-body text-body-md text-on-surface-variant">
-                {copy.pricing_bundling_subtitle}
-              </p>
-            </Reveal>
+        {/* Tab 2: Dedicated Paket Bundling Showcase */}
+        {isBundlingView && (
+          <section id="paket-bundling" className="py-9 md:py-section-lg bg-gradient-to-b from-surface-container-low via-surface to-surface-container-high bg-aurora-flow border-b border-outline-variant">
+            <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-6 md:gap-gutter-xl">
+              <Reveal variant="fade-up" className="flex flex-col gap-2 text-center max-w-2xl mx-auto">
+                <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
+                  {copy.pricing_bundling_title}
+                </h2>
+                <p className="font-body text-body-md text-on-surface-variant">
+                  {copy.pricing_bundling_subtitle}
+                </p>
+              </Reveal>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 md:gap-gutter-lg items-stretch">
-              {bundlingPackages.map((pkg, idx) => {
+              {bundlingItems.length === 0 ? (
+                <div className="p-8 rounded-md bg-surface border border-dashed border-outline-variant text-center flex flex-col items-center gap-2 max-w-xl mx-auto w-full">
+                  <span className="material-symbols-outlined text-display-md text-outline" aria-hidden="true">
+                    inventory_2
+                  </span>
+                  <p className="font-body text-body-md text-on-surface-variant">
+                    Belum ada paket bundling yang aktif saat ini.
+                  </p>
+                </div>
+              ) : (
+              <div className={`grid ${bundlingGridClass} gap-5 md:gap-gutter-lg items-stretch`}>
+                {bundlingItems.map((pkg, idx) => {
                 const { hasDiscount, percent } = getDiscountStats(pkg);
                 return (
                   <Reveal key={pkg.id} variant="fade-up" delay={idx * 90} className="h-full">
@@ -150,12 +253,6 @@ export function PricingCatalog({
                     >
                       <div className="flex flex-col gap-5 md:gap-gutter-lg">
                         <header className="flex flex-col gap-1.5">
-                          <span
-                            className={`font-label text-label-md uppercase ${pkg.is_popular ? 'text-primary' : 'text-secondary'
-                              }`}
-                          >
-                            {pkg.subtitle || 'Paket Studio'}
-                          </span>
                           <h3 className="font-headline text-headline-md text-on-surface group-hover:text-primary transition-colors">
                             {pkg.title}
                           </h3>
@@ -232,30 +329,108 @@ export function PricingCatalog({
                   </Reveal>
                 );
               })}
+              </div>
+              )}
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
-      {/* Individual A La Carte Services Breakdown */}
-      <section id="layanan-satuan" className="py-9 md:py-section-lg bg-gradient-to-b from-surface-container-low via-surface to-surface-container-high bg-aurora-flow border-y border-outline-variant">
-        <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-6 md:gap-gutter-xl">
-          <Reveal variant="fade-up" className="flex flex-col gap-1.5 max-w-2xl">
-            <span className="font-label text-label-md text-primary uppercase">
-              {copy.pricing_satuan_eyebrow}
-            </span>
-            <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
-              {copy.pricing_satuan_title}
-            </h2>
-            <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant">
-              {copy.pricing_satuan_subtitle}
-            </p>
-          </Reveal>
+        {/* Tab 1 & Tab 3: Individual Services (Layanan Jasa) or Equipment Rental (Sewa Alat) */}
+        {(isJasaView || isRentalView) && (
+          <section id="layanan-satuan" className="py-9 md:py-section-lg bg-gradient-to-b from-surface-container-low via-surface to-surface-container-high bg-aurora-flow border-y border-outline-variant">
+            <div className="max-w-7xl mx-auto px-4 sm:px-page-margin flex flex-col gap-6 md:gap-gutter-xl">
+              <Reveal
+                variant="fade-up"
+                className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 md:gap-gutter-lg"
+              >
+                <div className="flex flex-col gap-1.5 max-w-2xl">
+                  <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
+                    {isRentalView
+                      ? copy.pricing_rental_title || 'Daftar Peralatan Siap Sewa'
+                      : copy.pricing_satuan_title}
+                  </h2>
+                  <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant">
+                    {isRentalView
+                      ? copy.pricing_rental_subtitle ||
+                        'Pilih kamera, lensa, gimbal, dan peralatan produksi siap pakai dengan tarif sewa transparan.'
+                      : copy.pricing_satuan_subtitle}
+                  </p>
+                </div>
 
-          <div
-            key={activeFilter}
-            className="tab-panel-enter grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-gutter-lg items-stretch"
-          >
+                {/* Contextual Sub-Category Filter Chips placed directly above the cards they filter */}
+                {isJasaView && (
+                  <div
+                    role="tablist"
+                    aria-label="Filter kategori layanan jasa"
+                    className="w-full lg:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0"
+                  >
+                    {jasaFilterTabs.map((tab) => {
+                      const selected = activeFilter === tab.key;
+                      return (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          onClick={() => setActiveFilter(tab.key)}
+                          className={`min-h-[40px] px-3 sm:px-4 py-1.5 rounded-full font-body text-xs sm:text-label-lg border transition-all duration-200 active:scale-95 text-center whitespace-nowrap ${
+                            selected
+                              ? 'bg-primary text-on-primary border-primary shadow-[0_6px_14px_-6px_rgba(0,83,219,0.5)]'
+                              : 'bg-surface/95 text-on-surface-variant border-outline-variant hover:border-primary hover:text-primary'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {isRentalView && (
+                  <div
+                    role="tablist"
+                    aria-label="Filter kategori sewa alat"
+                    className="w-full lg:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0"
+                  >
+                    {rentalFilterTabs.map((tab) => {
+                      const selected = activeRentalFilter === tab.key;
+                      return (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          onClick={() => setActiveRentalFilter(tab.key)}
+                          className={`min-h-[40px] px-3 sm:px-4 py-1.5 rounded-full font-body text-xs sm:text-label-lg border transition-all duration-200 active:scale-95 text-center whitespace-nowrap ${
+                            selected
+                              ? 'bg-primary text-on-primary border-primary shadow-[0_6px_14px_-6px_rgba(0,83,219,0.5)]'
+                              : 'bg-surface/95 text-on-surface-variant border-outline-variant hover:border-primary hover:text-primary'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </Reveal>
+
+              {filteredSatuan.length === 0 ? (
+                <div className="p-8 rounded-md bg-surface border border-dashed border-outline-variant text-center flex flex-col items-center gap-2">
+                  <span className="material-symbols-outlined text-display-md text-outline" aria-hidden="true">
+                    {isRentalView ? 'photo_camera' : 'design_services'}
+                  </span>
+                  <p className="font-body text-body-md text-on-surface-variant">
+                    {isRentalView
+                      ? 'Belum ada peralatan sewa pada kategori ini.'
+                      : 'Belum ada layanan jasa pada kategori ini.'}
+                  </p>
+                </div>
+              ) : (
+              <div
+                key={`${catalogGroup}-${isRentalView ? activeRentalFilter : activeFilter}`}
+                className="tab-panel-enter grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-gutter-lg items-stretch"
+              >
             {filteredSatuan.map((item, idx) => {
               const { hasDiscount, percent } = getDiscountStats(item);
               return (
@@ -271,7 +446,7 @@ export function PricingCatalog({
                         className="animate-auto-icon-bob icon-box-motion material-symbols-outlined text-title-lg md:text-headline-md text-primary"
                         aria-hidden="true"
                       >
-                        {item.icon || 'movie_edit'}
+                        {item.icon || (isRentalView ? 'photo_camera' : 'movie_edit')}
                       </span>
                       <div className="flex items-center gap-2">
                         {hasDiscount && (
@@ -301,7 +476,7 @@ export function PricingCatalog({
                       )}
                       <div className="flex flex-wrap items-baseline gap-1">
                         <span className="font-headline text-title-md text-on-surface tabular-nums">
-                          Mulai {formatRupiah(item.price)}
+                          {isRentalView ? formatRupiah(item.price) : `Mulai ${formatRupiah(item.price)}`}
                         </span>
                         <span className="font-body text-xs sm:text-body-sm text-outline">
                           {item.unit_label}
@@ -313,22 +488,29 @@ export function PricingCatalog({
                       title={item.package || item.title}
                       price={item.price}
                       imageUrl={item.media_url}
-                      icon={item.icon || 'movie_edit'}
+                      icon={item.icon || (isRentalView ? 'photo_camera' : 'movie_edit')}
                       addedLabel="Masuk"
                       className="btn-motion shrink-0 min-h-[42px] md:min-h-[38px] inline-flex items-center gap-1 px-3.5 py-2 md:py-1.5 rounded bg-surface-container text-primary border border-primary/40 font-body text-label-lg hover:bg-primary hover:text-on-primary"
                     >
                       <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                         add
                       </span>
-                      <span>{copy.pricing_satuan_cta || 'Pesan'}</span>
+                      <span>
+                        {isRentalView
+                          ? copy.pricing_rental_cta || 'Sewa'
+                          : copy.pricing_satuan_cta || 'Pesan'}
+                      </span>
                     </AddToCartButton>
                   </div>
                 </article>
               );
             })}
           </div>
+          )}
         </div>
       </section>
+        )}
+      </div>
 
       {/* FAQ Section */}
       <section id="faq-harga" className="py-9 md:py-section-lg bg-surface">

@@ -8,6 +8,7 @@ import { AnimatedCounter } from '@/components/motion/MotionPrimitives';
 import { AdminSiteEditorPanel } from '@/components/admin/AdminSiteEditorPanel';
 import { AdminPortfolioPanel } from '@/components/admin/AdminPortfolioPanel';
 import { AdminMobileBottomNav } from '@/components/admin/AdminMobileBottomNav';
+import { CatalogGroupSwitch } from '@/components/CatalogGroupSwitch';
 import { StudioSelect } from '@/components/StudioSelect';
 import {
   buildWhatsAppLink,
@@ -15,17 +16,20 @@ import {
   formatRupiah,
   shortenDriveLink,
 } from '@/lib/format';
-import type {
-  AdminUserProfile,
-  FaqItem,
-  InquiryRecord,
-  InquiryStatus,
-  OrderRecord,
-  OrderWorkflowStage,
-  PortfolioItem,
-  ServiceItem,
-  SiteSettings,
-  TestimonialItem,
+import {
+  getCatalogGroup,
+  type AdminUserProfile,
+  type CatalogGroup,
+  type FaqItem,
+  type InquiryRecord,
+  type InquiryStatus,
+  type OrderRecord,
+  type OrderWorkflowStage,
+  type PortfolioItem,
+  type ServiceCategory,
+  type ServiceItem,
+  type SiteSettings,
+  type TestimonialItem,
 } from '@/types/studio';
 
 interface AdminDashboardClientProps {
@@ -72,13 +76,14 @@ const PACKAGE_TYPE_OPTIONS: { value: 'satuan' | 'bundling'; label: string }[] = 
 ];
 
 const PACKAGE_CATEGORY_OPTIONS: {
-  value: 'editing' | 'produksi' | '3d' | 'bundling';
+  value: ServiceCategory;
   label: string;
 }[] = [
   { value: 'editing', label: 'Edit Video & Feed' },
   { value: 'produksi', label: 'Foto & Video' },
   { value: '3d', label: '3D Animasi' },
   { value: 'bundling', label: 'Bundling' },
+  { value: 'sewa-alat', label: 'Sewa Alat' },
 ];
 
 const MAX_DISCOUNT_HIGHLIGHTS = 10;
@@ -132,14 +137,14 @@ export function AdminDashboardClient({
   const [refreshing, setRefreshing] = useState(false);
 
   // Add / Edit package modal
+  const [discountGroupTab, setDiscountGroupTab] = useState<CatalogGroup>('jasa');
+  const [pkgGroupFilter, setPkgGroupFilter] = useState<'all' | CatalogGroup>('all');
   const [showPkgModal, setShowPkgModal] = useState(false);
   const [editingPkg, setEditingPkg] = useState<ServiceItem | null>(null);
   const [pkgName, setPkgName] = useState('');
   const [pkgSubtitle, setPkgSubtitle] = useState('');
   const [pkgCategoryLabel, setPkgCategoryLabel] = useState('Video & Motion');
-  const [pkgCategory, setPkgCategory] = useState<'editing' | 'produksi' | '3d' | 'bundling'>(
-    'editing'
-  );
+  const [pkgCategory, setPkgCategory] = useState<ServiceCategory>('editing');
   const [pkgServiceType, setPkgServiceType] = useState<'satuan' | 'bundling'>('satuan');
   const [pkgPrice, setPkgPrice] = useState('');
   const [pkgOriginalPrice, setPkgOriginalPrice] = useState('');
@@ -326,10 +331,19 @@ export function AdminDashboardClient({
   }
 
   async function handleToggleDiscountHighlight(pkg: ServiceItem) {
-    const currentHighlights = services.filter((s) => s.is_discount_highlight && s.id !== pkg.id);
-    if (!pkg.is_discount_highlight && currentHighlights.length >= MAX_DISCOUNT_HIGHLIGHTS) {
+    const targetGroup = getCatalogGroup(pkg);
+    const groupLabel =
+      targetGroup === 'sewa-alat'
+        ? 'Sewa Alat'
+        : targetGroup === 'bundling'
+          ? 'Paket Bundling'
+          : 'Layanan Jasa';
+    const currentGroupHighlights = services.filter(
+      (s) => s.is_discount_highlight && s.id !== pkg.id && getCatalogGroup(s) === targetGroup
+    );
+    if (!pkg.is_discount_highlight && currentGroupHighlights.length >= MAX_DISCOUNT_HIGHLIGHTS) {
       window.alert(
-        `Maksimal ${MAX_DISCOUNT_HIGHLIGHTS} layanan dapat ditampilkan sebagai Highlight Diskon sekaligus. Lepas salah satu highlight terlebih dahulu.`
+        `Maksimal ${MAX_DISCOUNT_HIGHLIGHTS} item untuk Highlight Diskon ${groupLabel} sudah penuh. Lepas salah satu highlight di kategori ${groupLabel} terlebih dahulu.`
       );
       return;
     }
@@ -356,6 +370,9 @@ export function AdminDashboardClient({
     const json = await res.json();
     if (res.ok && json.service) {
       setServices((prev) => prev.map((s) => (s.id === pkg.id ? json.service : s)));
+      if (nextHighlight) {
+        setDiscountGroupTab(getCatalogGroup(json.service));
+      }
     } else {
       window.alert(json.error || 'Gagal memperbarui status diskon layanan.');
     }
@@ -425,12 +442,24 @@ export function AdminDashboardClient({
     const numericOriginal = pkgOriginalPrice.trim() ? Number(pkgOriginalPrice) : null;
 
     if (pkgIsDiscountHighlight) {
-      const otherHighlights = services.filter(
-        (s) => s.is_discount_highlight && s.id !== editingPkg?.id
+      const targetGroup = getCatalogGroup({
+        service_type: pkgServiceType,
+        category: pkgCategory,
+        category_label: pkgCategoryLabel,
+        subtitle: pkgSubtitle,
+      });
+      const groupLabel =
+        targetGroup === 'sewa-alat'
+          ? 'Sewa Alat'
+          : targetGroup === 'bundling'
+            ? 'Paket Bundling'
+            : 'Layanan Jasa';
+      const otherGroupHighlights = services.filter(
+        (s) => s.is_discount_highlight && s.id !== editingPkg?.id && getCatalogGroup(s) === targetGroup
       );
-      if (otherHighlights.length >= MAX_DISCOUNT_HIGHLIGHTS) {
+      if (otherGroupHighlights.length >= MAX_DISCOUNT_HIGHLIGHTS) {
         window.alert(
-          `Maksimal ${MAX_DISCOUNT_HIGHLIGHTS} layanan untuk Highlight Diskon sudah penuh. Lepas salah satu highlight lain terlebih dahulu.`
+          `Maksimal ${MAX_DISCOUNT_HIGHLIGHTS} item untuk Highlight Diskon ${groupLabel} sudah penuh. Lepas salah satu highlight di kategori ${groupLabel} terlebih dahulu.`
         );
         return;
       }
@@ -454,6 +483,14 @@ export function AdminDashboardClient({
             category: pkgCategory,
             category_label: pkgCategoryLabel,
             service_type: pkgServiceType,
+            unit_label:
+              pkgCategory === 'sewa-alat'
+                ? '/ hari'
+                : pkgServiceType === 'bundling'
+                  ? '/ paket'
+                  : editingPkg.unit_label === '/ hari'
+                    ? '/ layanan'
+                    : editingPkg.unit_label,
             price: numericPrice,
             original_price: numericOriginal && numericOriginal > 0 ? numericOriginal : null,
             promo_badge: pkgPromoBadge.trim(),
@@ -467,6 +504,9 @@ export function AdminDashboardClient({
         const json = await res.json();
         if (res.ok && json.service) {
           setServices((prev) => prev.map((s) => (s.id === editingPkg.id ? json.service : s)));
+          if (json.service.is_discount_highlight) {
+            setDiscountGroupTab(getCatalogGroup(json.service));
+          }
           setShowPkgModal(false);
         } else {
           window.alert(json.error || 'Gagal memperbarui layanan.');
@@ -496,6 +536,9 @@ export function AdminDashboardClient({
         const json = await res.json();
         if (res.ok && json.service) {
           setServices((prev) => [json.service, ...prev]);
+          if (json.service.is_discount_highlight) {
+            setDiscountGroupTab(getCatalogGroup(json.service));
+          }
           setShowPkgModal(false);
           setActiveTab('packages');
         } else {
@@ -758,33 +801,18 @@ export function AdminDashboardClient({
 
         {/* Bottom Studio Shortcut & Profile */}
         <div className="p-gutter-lg border-t border-outline-variant flex flex-col gap-gutter-md bg-gradient-to-b from-surface to-surface-container">
-          <div className="flex flex-col gap-2">
-            <Link
-              href="/"
-              className="group btn-motion flex items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded border border-outline-variant bg-surface text-primary font-body text-label-lg hover:border-primary hover:bg-surface-container-low"
+          <Link
+            href="/"
+            className="group btn-motion flex items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded border border-outline-variant bg-surface text-primary font-body text-label-lg hover:border-primary hover:bg-surface-container-low"
+          >
+            <span>Lihat Website Publik</span>
+            <span
+              className="material-symbols-outlined text-title-md arrow-nudge"
+              aria-hidden="true"
             >
-              <span>Lihat Website Publik</span>
-              <span
-                className="material-symbols-outlined text-title-md arrow-nudge"
-                aria-hidden="true"
-              >
-                open_in_new
-              </span>
-            </Link>
-            <Link
-              href="/checkout"
-              prefetch={false}
-              className="sm:hidden group btn-motion flex items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded border border-primary bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container hover:text-on-primary-container"
-            >
-              <span>Buka Checkout WA</span>
-              <span
-                className="material-symbols-outlined text-title-md arrow-nudge"
-                aria-hidden="true"
-              >
-                receipt_long
-              </span>
-            </Link>
-          </div>
+              open_in_new
+            </span>
+          </Link>
 
           <div className="flex items-center justify-between gap-2">
             <button
@@ -943,24 +971,13 @@ export function AdminDashboardClient({
             <button
               type="button"
               onClick={openNewPackageModal}
-              className="btn-motion min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-surface text-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-surface-container-high truncate"
+              className="btn-motion btn-auto-sheen min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-primary text-on-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container truncate"
             >
               <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
                 add
               </span>
               <span className="truncate">Tambah Paket</span>
             </button>
-
-            <Link
-              href="/checkout"
-              prefetch={false}
-              className="btn-motion btn-auto-sheen min-h-[40px] inline-flex items-center justify-center gap-1.5 bg-primary text-on-primary font-body text-label-lg px-gutter-md py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container truncate"
-            >
-              <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
-                receipt_long
-              </span>
-              <span className="truncate">Checkout WA</span>
-            </Link>
           </div>
         </header>
 
@@ -1378,7 +1395,7 @@ export function AdminDashboardClient({
                                 {inq.first_name} {inq.last_name}
                                 {inq.brand_name ? ` · ${inq.brand_name}` : ''}
                               </span>
-                              <span className="font-label text-label-sm text-primary uppercase shrink-0">
+                              <span className="font-body text-xs text-outline shrink-0">
                                 {inq.service_label}
                               </span>
                             </div>
@@ -1416,14 +1433,9 @@ export function AdminDashboardClient({
                   {/* Service Popularity Breakdown */}
                   <section className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col justify-between gap-4 sm:gap-gutter-lg h-full min-w-0">
                     <div className="flex flex-col gap-gutter-md">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="font-headline text-title-lg text-on-surface">
-                          Permintaan Layanan Teratas
-                        </h2>
-                        <span className="font-label text-label-sm text-outline uppercase">
-                          Realtime
-                        </span>
-                      </div>
+                      <h2 className="font-headline text-title-lg text-on-surface">
+                        Permintaan Layanan Teratas
+                      </h2>
 
                       <div className="flex flex-col gap-gutter-md">
                         {serviceBreakdown.map((item, bIdx) => (
@@ -1473,116 +1485,133 @@ export function AdminDashboardClient({
           {/* PACKAGES TAB */}
           {activeTab === 'packages' && (
             <section key="packages" className={`${tabTransitionClass} flex flex-col gap-gutter-lg`}>
-              {/* Highlighted Discount Deals Manager (up to 10 items) */}
-              <div className="bg-gradient-to-b from-surface-container-high/50 via-surface to-surface border-2 border-primary/40 rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md">
-                <div className="flex flex-wrap items-start sm:items-center justify-between gap-2">
-                  <div className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-primary uppercase tabular-nums">
-                      {services.filter((s) => s.is_discount_highlight).length} /{' '}
-                      {MAX_DISCOUNT_HIGHLIGHTS} Slot Terisi
-                    </span>
-                    <h2 className="font-headline text-title-lg text-on-surface">
-                      Highlight Harga Sedang Diskon (Halaman Paket &amp; Harga)
-                    </h2>
-                    <p className="font-body text-body-sm text-on-surface-variant">
-                      Pilih hingga {MAX_DISCOUNT_HIGHLIGHTS} layanan untuk disorot sebagai promo
-                      diskon di bagian atas halaman Paket &amp; Harga, lalu edit harga jual &amp;
-                      harga coretnya.
-                    </p>
-                  </div>
-                </div>
+              {/* Highlighted Discount Deals Manager — Separated by Tab (Layanan Jasa | Paket Bundling | Sewa Alat) */}
+              {(() => {
+                const groupDiscountDeals = services
+                  .filter(
+                    (s) => s.is_discount_highlight && getCatalogGroup(s) === discountGroupTab
+                  )
+                  .slice(0, MAX_DISCOUNT_HIGHLIGHTS);
+                const emptyDiscountCopy =
+                  discountGroupTab === 'sewa-alat'
+                    ? 'Belum ada peralatan sewa yang disorot sebagai Highlight Diskon.'
+                    : discountGroupTab === 'bundling'
+                      ? 'Belum ada paket bundling yang disorot sebagai Highlight Diskon.'
+                      : 'Belum ada layanan jasa yang disorot sebagai Highlight Diskon.';
 
-                {services.filter((s) => s.is_discount_highlight).length === 0 ? (
-                  <p className="p-4 rounded bg-surface-container-low border border-dashed border-outline-variant font-body text-body-sm text-outline text-center">
-                    Belum ada layanan yang disorot sebagai Highlight Diskon. Klik tombol{' '}
-                    <strong>Jadikan Diskon</strong> pada katalog di bawah untuk menambahkan.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
-                    {services
-                      .filter((s) => s.is_discount_highlight)
-                      .slice(0, MAX_DISCOUNT_HIGHLIGHTS)
-                      .map((deal, dIdx) => {
-                        const hasDisc =
-                          typeof deal.original_price === 'number' &&
-                          deal.original_price > deal.price;
-                        const pct =
-                          hasDisc && deal.original_price
-                            ? Math.round(
-                              ((deal.original_price - deal.price) / deal.original_price) * 100
-                            )
-                            : 0;
-                        return (
-                          <article
-                            key={deal.id}
-                            style={{ animationDelay: `${dIdx * 80}ms` }}
-                            className="animate-hero-scale card-motion-sm studio-spotlight p-4 rounded-md bg-surface border border-primary/40 hover:border-primary flex flex-col justify-between gap-3 h-full"
-                          >
-                            <div className="flex flex-col gap-1.5">
-                              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                <span className="font-label text-label-sm text-primary uppercase">
-                                  {deal.category_label}
-                                </span>
-                                <div className="flex items-center gap-1.5">
-                                  {!deal.is_active && (
-                                    <span className="font-label text-label-sm text-outline">
-                                      Nonaktif
+                return (
+                  <div className="bg-gradient-to-b from-surface-container-high/50 via-surface to-surface border-2 border-primary/40 rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                      <div className="flex flex-col gap-1">
+                        <h2 className="font-headline text-title-lg text-on-surface">
+                          Highlight Harga Sedang Diskon (Halaman Paket &amp; Harga)
+                        </h2>
+                        <p className="font-body text-body-sm text-on-surface-variant">
+                          Dipisahkan sesuai tab website utama (maks. {MAX_DISCOUNT_HIGHLIGHTS} item
+                          per kategori) agar promo Layanan Jasa, Paket Bundling, dan Sewa Alat tidak
+                          tercampur.
+                        </p>
+                      </div>
+
+                      <div className="w-full lg:w-[440px] shrink-0">
+                        <CatalogGroupSwitch
+                          value={discountGroupTab}
+                          onChange={setDiscountGroupTab}
+                          labels={{
+                            jasa: settings.pages_copy.catalog_tab_jasa,
+                            bundling: settings.pages_copy.catalog_tab_bundling,
+                            'sewa-alat': settings.pages_copy.catalog_tab_rental,
+                          }}
+                          variant="card"
+                          ariaLabel="Pilih kategori Highlight Harga Sedang Diskon"
+                        />
+                      </div>
+                    </div>
+
+                    {groupDiscountDeals.length === 0 ? (
+                      <p
+                        key={`empty-${discountGroupTab}`}
+                        className="tab-panel-enter p-4 rounded bg-surface-container-low border border-dashed border-outline-variant font-body text-body-sm text-outline text-center"
+                      >
+                        {emptyDiscountCopy} Klik tombol <strong>Jadikan Diskon</strong> pada katalog
+                        di bawah untuk menambahkan.
+                      </p>
+                    ) : (
+                      <div
+                        key={discountGroupTab}
+                        className="tab-panel-enter grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch"
+                      >
+                        {groupDiscountDeals.map((deal, dIdx) => {
+                          const hasDisc =
+                            typeof deal.original_price === 'number' &&
+                            deal.original_price > deal.price;
+                          const pct =
+                            hasDisc && deal.original_price
+                              ? Math.round(
+                                  ((deal.original_price - deal.price) / deal.original_price) * 100
+                                )
+                              : 0;
+                          return (
+                            <article
+                              key={deal.id}
+                              style={{ animationDelay: `${dIdx * 80}ms` }}
+                              className="animate-hero-scale card-motion-sm studio-spotlight p-4 rounded-md bg-surface border border-primary/40 hover:border-primary flex flex-col justify-between gap-3 h-full"
+                            >
+                              <div className="flex flex-col gap-1.5">
+                                <h3 className="font-headline text-title-md text-on-surface">
+                                  {deal.title}
+                                </h3>
+                                <div className="flex flex-wrap items-baseline gap-2">
+                                  <span className="font-headline text-title-lg text-primary tabular-nums">
+                                    {formatRupiah(deal.price)}
+                                  </span>
+                                  {hasDisc && deal.original_price && (
+                                    <span className="font-body text-body-sm text-outline line-through tabular-nums">
+                                      {formatRupiah(deal.original_price)}
                                     </span>
                                   )}
                                   {hasDisc && (
-                                    <span className="font-label text-label-sm text-primary tabular-nums">
+                                    <span className="font-body text-xs text-primary tabular-nums">
                                       -{pct}%
                                     </span>
                                   )}
                                 </div>
                               </div>
-                              <h3 className="font-headline text-title-md text-on-surface">
-                                {deal.title}
-                              </h3>
-                              <div className="flex flex-wrap items-baseline gap-2">
-                                <span className="font-headline text-title-lg text-primary tabular-nums">
-                                  {formatRupiah(deal.price)}
-                                </span>
-                                {hasDisc && deal.original_price && (
-                                  <span className="font-body text-body-sm text-outline line-through tabular-nums">
-                                    {formatRupiah(deal.original_price)}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
 
-                            <div className="flex items-center gap-2 pt-2 border-t border-outline-variant">
-                              <button
-                                type="button"
-                                onClick={() => openEditPackageModal(deal)}
-                                className="flex-1 min-h-[36px] px-3 py-1.5 rounded bg-primary text-on-primary font-body text-body-sm hover:bg-primary-container hover:text-on-primary-container"
-                              >
-                                Edit Promo
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleToggleDiscountHighlight(deal)}
-                                className="min-h-[36px] px-3 py-1.5 rounded border border-outline-variant bg-surface text-on-surface-variant font-body text-body-sm hover:border-error hover:text-error"
-                              >
-                                Lepas
-                              </button>
-                            </div>
-                          </article>
-                        );
-                      })}
+                              <div className="flex items-center gap-2 pt-2 border-t border-outline-variant">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditPackageModal(deal)}
+                                  className="flex-1 min-h-[36px] px-3 py-1.5 rounded bg-primary text-on-primary font-body text-body-sm hover:bg-primary-container hover:text-on-primary-container"
+                                >
+                                  Edit Promo
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleDiscountHighlight(deal)}
+                                  className="min-h-[36px] px-3 py-1.5 rounded border border-outline-variant bg-surface text-on-surface-variant font-body text-body-sm hover:border-error hover:text-error"
+                                >
+                                  Lepas
+                                </button>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+                );
+              })()}
 
               <div className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-5 sm:gap-gutter-lg">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md">
                   <div className="flex flex-col gap-1">
                     <h2 className="font-headline text-title-lg text-on-surface">
-                      Katalog Layanan &amp; Paket Harga
+                      Katalog Layanan Jasa &amp; Sewa Alat
                     </h2>
                     <p className="font-body text-body-sm text-on-surface-variant">
-                      Aktifkan, edit harga/diskon, atau tambahkan layanan yang tampil di halaman
-                      Paket &amp; Harga serta Checkout WhatsApp.
+                      Aktifkan, edit harga/diskon, atau tambahkan layanan jasa maupun sewa alat
+                      yang tampil di halaman Paket &amp; Harga serta Checkout WhatsApp.
                     </p>
                   </div>
                   <button
@@ -1593,12 +1622,89 @@ export function AdminDashboardClient({
                     <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                       add
                     </span>
-                    <span>Tambah Layanan / Paket</span>
+                    <span>Tambah Layanan / Alat</span>
                   </button>
                 </div>
 
+                {/* Sliding 4-Segment Group Filter: Semua | Layanan Jasa | Paket Bundling | Sewa Alat */}
+                <div
+                  role="tablist"
+                  aria-label="Filter katalog berdasarkan kategori"
+                  className="relative grid grid-cols-4 w-full sm:w-auto sm:self-start sm:min-w-[520px] p-1 rounded-xl bg-surface-container-low border border-outline-variant select-none"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-1 grid grid-cols-4"
+                  >
+                    <span
+                      style={{
+                        transform:
+                          pkgGroupFilter === 'all'
+                            ? 'translate3d(0%, 0, 0)'
+                            : pkgGroupFilter === 'jasa'
+                              ? 'translate3d(100%, 0, 0)'
+                              : pkgGroupFilter === 'bundling'
+                                ? 'translate3d(200%, 0, 0)'
+                                : 'translate3d(300%, 0, 0)',
+                      }}
+                      className="h-full w-full rounded-lg bg-primary shadow-[0_6px_14px_-6px_rgba(0,83,219,0.5)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+                    />
+                  </div>
+                  {(
+                    [
+                      { key: 'all', label: 'Semua', shortLabel: 'Semua', count: services.length },
+                      {
+                        key: 'jasa',
+                        label: 'Layanan Jasa',
+                        shortLabel: 'Jasa',
+                        count: services.filter((s) => getCatalogGroup(s) === 'jasa').length,
+                      },
+                      {
+                        key: 'bundling',
+                        label: 'Paket Bundling',
+                        shortLabel: 'Bundling',
+                        count: services.filter((s) => getCatalogGroup(s) === 'bundling').length,
+                      },
+                      {
+                        key: 'sewa-alat',
+                        label: 'Sewa Alat',
+                        shortLabel: 'Sewa',
+                        count: services.filter((s) => getCatalogGroup(s) === 'sewa-alat').length,
+                      },
+                    ] as const
+                  ).map((tab) => {
+                    const active = pkgGroupFilter === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => {
+                          setPkgGroupFilter(tab.key);
+                          if (tab.key !== 'all') {
+                            setDiscountGroupTab(tab.key);
+                          }
+                        }}
+                        className={`relative z-10 min-h-[38px] px-1.5 sm:px-3 py-1.5 rounded-lg inline-flex items-center justify-center gap-1 sm:gap-1.5 font-body text-[11px] sm:text-body-sm font-medium transition-colors duration-200 ${
+                          active
+                            ? 'text-on-primary'
+                            : 'text-on-surface-variant hover:text-primary'
+                        }`}
+                      >
+                        <span className="sm:hidden truncate">{tab.shortLabel}</span>
+                        <span className="hidden sm:inline whitespace-nowrap">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-gutter-md items-stretch">
-                  {services.map((pkg, pIdx) => {
+                  {services
+                    .filter((pkg) =>
+                      pkgGroupFilter === 'all' ? true : getCatalogGroup(pkg) === pkgGroupFilter
+                    )
+                    .map((pkg, pIdx) => {
                     const hasDisc =
                       typeof pkg.original_price === 'number' && pkg.original_price > pkg.price;
                     return (
@@ -1611,26 +1717,6 @@ export function AdminDashboardClient({
                           }`}
                       >
                         <div className="flex flex-col gap-gutter-xs">
-                          <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <span className="font-label text-label-sm text-primary uppercase">
-                              {pkg.category_label} ·{' '}
-                              {pkg.service_type === 'bundling' ? 'Bundling' : 'Satuan'}
-                            </span>
-                            <div className="flex items-center gap-2">
-                              {pkg.is_discount_highlight && (
-                                <span className="font-label text-label-sm text-primary uppercase">
-                                  Diskon
-                                </span>
-                              )}
-                              <span
-                                className={`font-label text-label-sm ${
-                                  pkg.is_active ? 'text-primary' : 'text-outline'
-                                }`}
-                              >
-                                {pkg.is_active ? 'Aktif' : 'Nonaktif'}
-                              </span>
-                            </div>
-                          </div>
                           <h3 className="font-headline text-title-lg text-on-surface">
                             {pkg.title}
                           </h3>
@@ -1741,7 +1827,7 @@ export function AdminDashboardClient({
                       >
                         <div className="flex flex-col gap-gutter-xs min-w-0">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-label text-label-sm text-primary uppercase">
+                            <span className="font-body text-xs text-outline">
                               {inq.service_label}
                             </span>
                             <StudioSelect
@@ -1805,6 +1891,7 @@ export function AdminDashboardClient({
             <div key="site-editor" className={tabTransitionClass}>
               <AdminSiteEditorPanel
                 settings={settings}
+                services={services}
                 orders={orders}
                 testimonials={testimonials}
                 faqs={faqs}
@@ -2051,7 +2138,16 @@ export function AdminDashboardClient({
                     value={pkgServiceType}
                     options={PACKAGE_TYPE_OPTIONS}
                     ariaLabel="Tipe layanan"
-                    onChange={(val) => setPkgServiceType(val)}
+                    onChange={(val) => {
+                      setPkgServiceType(val);
+                      if (val === 'bundling') {
+                        setPkgCategory('bundling');
+                        setPkgCategoryLabel('Bundling');
+                      } else if (pkgCategory === 'bundling') {
+                        setPkgCategory('editing');
+                        setPkgCategoryLabel('Video & Motion');
+                      }
+                    }}
                     className="w-full min-w-0 min-h-[42px] px-3 sm:px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
                   />
                 </div>
@@ -2064,13 +2160,22 @@ export function AdminDashboardClient({
                     ariaLabel="Kategori layanan"
                     onChange={(val) => {
                       setPkgCategory(val);
-                      const labels = {
+                      const labels: Record<ServiceCategory, string> = {
                         editing: 'Video & Motion',
                         produksi: 'Foto & Feed',
                         '3d': '3D Animasi',
                         bundling: 'Bundling',
+                        'sewa-alat': 'Sewa Alat',
                       };
                       setPkgCategoryLabel(labels[val]);
+                      if (val === 'bundling') {
+                        setPkgServiceType('bundling');
+                      } else if (pkgServiceType === 'bundling') {
+                        setPkgServiceType('satuan');
+                      }
+                      if (val === 'sewa-alat' && pkgEstimate === '2–3 Hari Kerja') {
+                        setPkgEstimate('1 Hari');
+                      }
                     }}
                     className="w-full min-w-0 min-h-[42px] px-3 sm:px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
                   />
@@ -2128,7 +2233,7 @@ export function AdminDashboardClient({
                   />
                   <span className="font-body text-body-sm text-on-surface">
                     Tampilkan di <strong>Highlight Harga Sedang Diskon</strong> (maks.{' '}
-                    {MAX_DISCOUNT_HIGHLIGHTS} layanan di bagian atas halaman Paket &amp; Harga)
+                    {MAX_DISCOUNT_HIGHLIGHTS} item per kategori di halaman Paket &amp; Harga)
                   </span>
                 </label>
 
@@ -2210,12 +2315,9 @@ export function AdminDashboardClient({
             className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-md w-full p-4 sm:p-gutter-lg flex flex-col gap-4 sm:gap-gutter-md max-h-[90dvh] overflow-y-auto shadow-xl"
           >
             <div className="flex items-center justify-between gap-3 border-b border-outline-variant pb-3">
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="font-label text-label-sm text-primary uppercase">Akun Admin</span>
-                <h3 className="font-headline text-title-lg text-on-surface">
-                  Edit Foto &amp; Profil Admin
-                </h3>
-              </div>
+              <h3 className="font-headline text-title-lg text-on-surface">
+                Edit Foto &amp; Profil Admin
+              </h3>
               <button
                 type="button"
                 onClick={() => setShowProfileModal(false)}

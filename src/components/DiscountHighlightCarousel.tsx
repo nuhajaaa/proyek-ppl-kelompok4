@@ -149,7 +149,7 @@ export function DiscountHighlightCarousel({
               type="button"
               onClick={goPrev}
               aria-label="Promo sebelumnya"
-              className="hidden sm:inline-flex btn-motion absolute left-1 md:left-4 lg:left-6 z-40 w-11 h-11 md:w-12 md:h-12 rounded-full bg-primary text-on-primary border border-primary items-center justify-center shadow-[0_12px_28px_-10px_rgba(0,83,219,0.55)] hover:bg-primary-container hover:text-on-primary-container"
+              className="hidden sm:inline-flex btn-motion absolute left-1 md:left-4 lg:left-6 z-40 w-11 h-11 md:w-12 md:h-12 rounded-full bg-surface text-on-surface border border-outline-variant items-center justify-center shadow-[0_12px_28px_-12px_rgba(15,23,42,0.2)] hover:border-primary hover:text-primary"
             >
               <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
                 chevron_left
@@ -321,7 +321,7 @@ export function DiscountHighlightCarousel({
               type="button"
               onClick={goPrev}
               aria-label="Promo sebelumnya"
-              className="sm:hidden inline-flex w-10 h-10 rounded-full bg-primary text-on-primary border border-primary items-center justify-center shadow-sm active:scale-95 transition-transform"
+              className="sm:hidden inline-flex w-10 h-10 rounded-full bg-surface text-on-surface border border-outline-variant items-center justify-center shadow-sm hover:border-primary hover:text-primary active:scale-95 transition-all"
             >
               <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                 chevron_left

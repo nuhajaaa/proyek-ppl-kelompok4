@@ -1,20 +1,26 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { SafeImage } from '@/components/SafeImage';
 import { StudioSelect } from '@/components/StudioSelect';
+import {
+  EditorField,
+  EditorImageField,
+  EditorSectionCard,
+} from '@/components/admin/EditorPrimitives';
 import { focusErrorTarget } from '@/lib/form-focus';
 import {
   computePortfolioMetrics,
   DEFAULT_SITE_SETTINGS,
+  getCatalogGroup,
+  type CatalogGroup,
   type FaqItem,
   type FontPair,
   type HomeSectionTextBlock,
   type OrderRecord,
   type PagesCopyConfig,
   type RadiusStyle,
-  type SiteMediaConfig,
+  type ServiceItem,
   type SiteSettings,
   type TestimonialItem,
   type ThemePreset,
@@ -22,6 +28,7 @@ import {
 
 interface AdminSiteEditorPanelProps {
   settings: SiteSettings;
+  services: ServiceItem[];
   orders: OrderRecord[];
   testimonials: TestimonialItem[];
   faqs: FaqItem[];
@@ -29,73 +36,103 @@ interface AdminSiteEditorPanelProps {
   onUpdated: (next: SiteSettings) => void;
 }
 
-type EditorSubTab = 'media' | 'home-text' | 'subpages' | 'identity' | 'theme';
-type SubpageView = 'pricing' | 'portfolio' | 'checkout';
+type EditorPageTab = 'home' | 'pricing' | 'portfolio' | 'checkout' | 'global' | 'theme';
 
-const MEDIA_SLOTS: {
-  key: keyof SiteMediaConfig;
-  title: string;
-  location: string;
+const PAGE_TABS: {
+  id: EditorPageTab;
+  label: string;
+  shortLabel: string;
   icon: string;
+  routeHref?: string;
+  routeLabel?: string;
+  summary: string;
 }[] = [
-    {
-      key: 'hero_bg',
-      title: 'Latar Belakang Hero Utama',
-      location: 'Beranda · Bagian Atas (#beranda)',
-      icon: 'wallpaper',
-    },
-    {
-      key: 'edit_video_img',
-      title: 'Foto Seksi Edit Video & Edit Feed',
-      location: 'Beranda · Seksi 01 (#edit-video)',
-      icon: 'movie_edit',
-    },
-    {
-      key: 'animasi_3d_img',
-      title: 'Foto Seksi 3D Animasi Logo & Teks',
-      location: 'Beranda · Seksi 03 (#animasi-3d)',
-      icon: 'view_in_ar',
-    },
-    {
-      key: 'produksi_img',
-      title: 'Foto Seksi Videographer & Photographer',
-      location: 'Beranda · Seksi 04 (#produksi)',
-      icon: 'videocam',
-    },
-    {
-      key: 'banner_img',
-      title: 'Foto Latar Banner Pendekatan Kreatif',
-      location: 'Beranda · Seksi 05 (Banner Penuh)',
-      icon: 'panorama',
-    },
-    {
-      key: 'tentang_img',
-      title: 'Foto Tim / Seksi Tentang ANINDITA',
-      location: 'Beranda · Seksi 06 (#tentang)',
-      icon: 'groups',
-    },
-    {
-      key: 'pricing_hero_bg',
-      title: 'Latar Belakang Hero Paket & Harga',
-      location: 'Tab Paket & Harga (/paket-harga)',
-      icon: 'sell',
-    },
-    {
-      key: 'portfolio_hero_bg',
-      title: 'Latar Belakang Hero Portofolio',
-      location: 'Tab Portofolio & Testimoni (/portofolio)',
-      icon: 'perm_media',
-    },
-    {
-      key: 'checkout_hero_bg',
-      title: 'Latar Belakang Hero Checkout',
-      location: 'Tab Checkout WhatsApp (/checkout)',
-      icon: 'shopping_bag',
-    },
-  ];
+  {
+    id: 'home',
+    label: 'Beranda',
+    shortLabel: 'Beranda',
+    icon: 'home',
+    routeHref: '/',
+    routeLabel: '/',
+    summary:
+      'Tata letak kolom di bawah mengikuti posisi asli halaman Beranda dari atas ke bawah (kiri/kanan foto dan teks persis seperti website utama).',
+  },
+  {
+    id: 'pricing',
+    label: 'Paket & Harga',
+    shortLabel: 'Paket',
+    icon: 'sell',
+    routeHref: '/paket-harga',
+    routeLabel: '/paket-harga',
+    summary:
+      'Tata letak mengikuti halaman Paket & Harga: Hero + Switcher 3 Tab di atas, lalu masing-masing tab (Jasa, Bundling, Sewa Alat), FAQ, & Footer.',
+  },
+  {
+    id: 'portfolio',
+    label: 'Portofolio',
+    shortLabel: 'Porto',
+    icon: 'photo_library',
+    routeHref: '/portofolio',
+    routeLabel: '/portofolio',
+    summary:
+      'Tata letak mengikuti halaman Portofolio: Hero + 3 Kartu Statistik Realtime, Header Studi Kasus + 4 Pil Filter, Testimoni, & Footer.',
+  },
+  {
+    id: 'checkout',
+    label: 'Checkout',
+    shortLabel: 'Checkout',
+    icon: 'shopping_bag',
+    routeHref: '/checkout',
+    routeLabel: '/checkout',
+    summary:
+      'Tata letak 2 kolom persis seperti halaman Checkout: Kiri (Katalog, Keranjang, Form Brief) dan Kanan (Ringkasan Pesanan, DP & Tombol WA).',
+  },
+  {
+    id: 'global',
+    label: 'Header, Footer & Kontak',
+    shortLabel: 'Global',
+    icon: 'tune',
+    summary:
+      'Tata letak persis seperti Bar Header atas (Logo kiri · 4 Menu tengah · Tombol kanan) dan Footer 2 kolom di bagian bawah semua halaman.',
+  },
+  {
+    id: 'theme',
+    label: 'Tema & Visibilitas',
+    shortLabel: 'Tema',
+    icon: 'palette',
+    summary:
+      'Atur palet warna, pasangan font, bentuk sudut kartu/tombol, serta saklar tampil/sembunyikan seksi dan menu halaman.',
+  },
+];
+
+const QUICK_NAV_SLOTS = [
+  'Pill 1',
+  'Pill 2',
+  'Pill 3',
+  'Pill 4',
+  'Pill 5',
+  'Pill 6',
+  'Pill 7',
+];
+
+const DEFAULT_OPEN_SECTIONS: Record<string, boolean> = {
+  'home-hero': true,
+  'home-edit-video': true,
+  'pricing-hero': true,
+  'pricing-jasa': true,
+  'portfolio-hero': true,
+  'portfolio-cases': true,
+  'checkout-hero': true,
+  'checkout-workspace': true,
+  'global-header': true,
+  'global-footer': true,
+  'theme-style': true,
+  'theme-visibility': true,
+};
 
 export function AdminSiteEditorPanel({
   settings,
+  services,
   orders,
   testimonials,
   faqs,
@@ -103,9 +140,20 @@ export function AdminSiteEditorPanel({
   onUpdated,
 }: AdminSiteEditorPanelProps) {
   const router = useRouter();
-  const [subTab, setSubTab] = useState<EditorSubTab>('media');
-  const [subpageView, setSubpageView] = useState<SubpageView>('pricing');
-  const [form, setForm] = useState<SiteSettings>(settings);
+  const [activeTab, setActiveTab] = useState<EditorPageTab>('home');
+  const [checkoutCatalogPreviewTab, setCheckoutCatalogPreviewTab] = useState<CatalogGroup>('jasa');
+  const [sectionSearch, setSectionSearch] = useState('');
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(DEFAULT_OPEN_SECTIONS);
+
+  const [form, setForm] = useState<SiteSettings>(() => ({
+    ...settings,
+    pages_copy: {
+      ...settings.pages_copy,
+      checkout_footer_subtitle:
+        settings.pages_copy.checkout_footer_subtitle?.trim() ||
+        settings.home_sections.footer.subtitle,
+    },
+  }));
   const [marqueeText, setMarqueeText] = useState(settings.marquee_tools.join(', '));
   const [deadlineOptionsText, setDeadlineOptionsText] = useState(
     settings.pages_copy.checkout_deadline_options.join('\n')
@@ -132,6 +180,74 @@ export function AdminSiteEditorPanel({
     form.pages_copy.portfolio_metric_3_label,
   ]);
 
+  const hasJasaDiscount = services.some(
+    (s) => s.is_active && s.is_discount_highlight && getCatalogGroup(s) === 'jasa'
+  );
+  const hasBundlingDiscount = services.some(
+    (s) => s.is_active && s.is_discount_highlight && getCatalogGroup(s) === 'bundling'
+  );
+  const hasRentalDiscount = services.some(
+    (s) => s.is_active && s.is_discount_highlight && getCatalogGroup(s) === 'sewa-alat'
+  );
+
+  const hasUnsavedChanges = useMemo(() => {
+    const draftMarquee = marqueeText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const draftDeadlines = deadlineOptionsText
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const baseline: SiteSettings = {
+      ...settings,
+      pages_copy: {
+        ...settings.pages_copy,
+        checkout_footer_subtitle:
+          settings.pages_copy.checkout_footer_subtitle?.trim() ||
+          settings.home_sections.footer.subtitle,
+      },
+    };
+    const normalizedDraft: SiteSettings = {
+      ...form,
+      marquee_tools: draftMarquee.length > 0 ? draftMarquee : settings.marquee_tools,
+      pages_copy: {
+        ...form.pages_copy,
+        checkout_deadline_options:
+          draftDeadlines.length > 0
+            ? draftDeadlines
+            : settings.pages_copy.checkout_deadline_options,
+      },
+    };
+    return JSON.stringify(normalizedDraft) !== JSON.stringify(baseline);
+  }, [form, marqueeText, deadlineOptionsText, settings]);
+
+  const currentTabMeta = PAGE_TABS.find((t) => t.id === activeTab) ?? PAGE_TABS[0];
+
+  function toggleCard(id: string) {
+    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
+  function setAllCardsInTab(ids: string[], nextOpen: boolean) {
+    setOpenSections((prev) => {
+      const updated = { ...prev };
+      for (const id of ids) updated[id] = nextOpen;
+      return updated;
+    });
+  }
+
+  function matchesSearch(keywords: string): boolean {
+    const q = sectionSearch.trim().toLowerCase();
+    if (!q) return true;
+    return keywords.toLowerCase().includes(q);
+  }
+
+  function isSectionOpen(id: string): boolean {
+    if (sectionSearch.trim().length > 0) return true;
+    return Boolean(openSections[id]);
+  }
+
   function updatePageCopy<K extends keyof PagesCopyConfig>(key: K, value: PagesCopyConfig[K]) {
     setForm((p) => ({
       ...p,
@@ -141,6 +257,76 @@ export function AdminSiteEditorPanel({
       },
     }));
   }
+
+  function updateHomeField<K extends keyof SiteSettings['home_sections']>(
+    key: K,
+    value: SiteSettings['home_sections'][K]
+  ) {
+    setForm((p) => ({
+      ...p,
+      home_sections: {
+        ...p.home_sections,
+        [key]: value,
+      },
+    }));
+  }
+
+  function updateSectionBlock(
+    key: 'edit_video' | 'animasi_3d' | 'produksi' | 'banner',
+    field: keyof HomeSectionTextBlock,
+    value: string
+  ) {
+    setForm((prev) => ({
+      ...prev,
+      home_sections: {
+        ...prev.home_sections,
+        [key]: {
+          ...prev.home_sections[key],
+          [field]: value,
+        },
+      },
+    }));
+  }
+
+  function updateMedia(key: keyof SiteSettings['media'], value: string) {
+    setForm((prev) => ({
+      ...prev,
+      media: {
+        ...prev.media,
+        [key]: value,
+      },
+    }));
+  }
+
+  function updateQuickNavLabel(index: number, value: string) {
+    setForm((prev) => {
+      const next = [
+        ...(prev.home_sections.quick_nav_labels ??
+          DEFAULT_SITE_SETTINGS.home_sections.quick_nav_labels),
+      ];
+      while (next.length < 7) {
+        next.push(DEFAULT_SITE_SETTINGS.home_sections.quick_nav_labels[next.length] ?? 'Layanan');
+      }
+      next[index] = value;
+      return {
+        ...prev,
+        home_sections: {
+          ...prev.home_sections,
+          quick_nav_labels: next,
+        },
+      };
+    });
+  }
+
+  const toggleSectionVisibility = (key: keyof SiteSettings['sections']) => {
+    setForm((prev) => ({
+      ...prev,
+      sections: {
+        ...prev.sections,
+        [key]: !prev.sections[key],
+      },
+    }));
+  };
 
   function startEditFaq(item: FaqItem) {
     setEditingFaqId(item.id);
@@ -158,19 +344,13 @@ export function AdminSiteEditorPanel({
     setFaqErrorField(null);
     if (faqQuestion.trim().length < 5) {
       setFaqErrorField('question');
-      setFeedback({
-        type: 'error',
-        text: 'Pertanyaan FAQ minimal 5 karakter.',
-      });
+      setFeedback({ type: 'error', text: 'Pertanyaan FAQ minimal 5 karakter.' });
       requestAnimationFrame(() => focusErrorTarget(faqQuestionRef.current));
       return;
     }
     if (faqAnswer.trim().length < 5) {
       setFaqErrorField('answer');
-      setFeedback({
-        type: 'error',
-        text: 'Jawaban FAQ minimal 5 karakter.',
-      });
+      setFeedback({ type: 'error', text: 'Jawaban FAQ minimal 5 karakter.' });
       requestAnimationFrame(() => focusErrorTarget(faqAnswerRef.current));
       return;
     }
@@ -278,7 +458,7 @@ export function AdminSiteEditorPanel({
       onUrl(json.url);
       setFeedback({
         type: 'success',
-        text: 'Foto berhasil diunggah ke Supabase Storage. Klik "Simpan Semua Perubahan" agar diterapkan ke website.',
+        text: 'Foto berhasil diunggah ke Supabase Storage. Klik "Simpan Perubahan" di bawah agar aktif di website.',
       });
     } catch {
       setFeedback({ type: 'error', text: 'Terjadi kesalahan jaringan saat mengunggah foto.' });
@@ -306,6 +486,13 @@ export function AdminSiteEditorPanel({
     const payload: SiteSettings = {
       ...form,
       marquee_tools: tools.length > 0 ? tools : settings.marquee_tools,
+      home_sections: {
+        ...form.home_sections,
+        quick_nav_labels:
+          form.home_sections.quick_nav_labels.map((s) => s.trim()).filter(Boolean).length > 0
+            ? form.home_sections.quick_nav_labels.map((s) => s.trim()).filter(Boolean)
+            : DEFAULT_SITE_SETTINGS.home_sections.quick_nav_labels,
+      },
       pages_copy: {
         ...form.pages_copy,
         checkout_deadline_options:
@@ -336,7 +523,7 @@ export function AdminSiteEditorPanel({
       onUpdated(json.settings);
       setFeedback({
         type: 'success',
-        text: 'Semua aset teks, foto, dan pengaturan tampilan website ANINDITA berhasil disimpan ke Supabase.',
+        text: 'Seluruh perubahan teks, foto, tombol, dan pengaturan website berhasil disimpan & langsung aktif.',
       });
       router.refresh();
     } catch {
@@ -379,83 +566,146 @@ export function AdminSiteEditorPanel({
     }
   }
 
-  function updateSectionBlock(
-    key: 'edit_video' | 'animasi_3d' | 'produksi' | 'banner',
-    field: keyof HomeSectionTextBlock,
-    value: string
-  ) {
-    setForm((prev) => ({
-      ...prev,
-      home_sections: {
-        ...prev.home_sections,
-        [key]: {
-          ...prev.home_sections[key],
-          [field]: value,
-        },
-      },
-    }));
-  }
-
-  const toggleSection = (key: keyof SiteSettings['sections']) => {
-    setForm((prev) => ({
-      ...prev,
-      sections: {
-        ...prev.sections,
-        [key]: !prev.sections[key],
-      },
-    }));
+  const TAB_CARD_IDS: Record<EditorPageTab, string[]> = {
+    home: [
+      'home-hero',
+      'home-edit-video',
+      'home-services',
+      'home-3d',
+      'home-produksi',
+      'home-banner',
+      'home-tentang',
+      'home-portfolio',
+    ],
+    pricing: [
+      'pricing-hero',
+      'pricing-jasa',
+      'pricing-bundling',
+      'pricing-rental',
+      'pricing-faq',
+      'pricing-footer',
+    ],
+    portfolio: ['portfolio-hero', 'portfolio-cases', 'portfolio-testimonials', 'portfolio-footer'],
+    checkout: ['checkout-hero', 'checkout-workspace', 'checkout-footer'],
+    global: ['global-header', 'global-footer', 'global-capacity'],
+    theme: ['theme-style', 'theme-visibility'],
   };
 
-  const subTabs: { id: EditorSubTab; label: string; icon: string }[] = [
-    { id: 'media', label: 'Foto & Aset Media', icon: 'photo_library' },
-    { id: 'home-text', label: 'Teks Website Utama', icon: 'edit_note' },
-    { id: 'subpages', label: 'Teks & Data 3 Tab', icon: 'web' },
-    { id: 'identity', label: 'Identitas & Kontak', icon: 'badge' },
-    { id: 'theme', label: 'Tema & Visibilitas', icon: 'palette' },
-  ];
+  const tabCardIds = TAB_CARD_IDS[activeTab];
+  const allOpenInCurrentTab = tabCardIds.every((id) => Boolean(openSections[id]));
 
   return (
-    <form onSubmit={handleSave} className="flex flex-col gap-5 sm:gap-gutter-lg min-w-0">
-      {/* Sticky Sub-tab Navigation Bar (Horizontally scrollable on mobile, hugs sleek 56px mobile header) */}
-      <div className="sticky top-[62px] sm:top-[84px] z-20 bg-surface/95 backdrop-blur-md border border-outline-variant rounded-md p-1.5 sm:p-2 flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar shadow-[0_10px_24px_-18px_rgba(0,83,219,0.22)]">
-        {subTabs.map((t) => {
-          const active = subTab === t.id;
+    <form onSubmit={handleSave} className="flex flex-col gap-4 sm:gap-5 min-w-0">
+      {/* Sticky Page-Mirrored Navigation Bar */}
+      <div className="sticky top-[62px] sm:top-[84px] z-20 bg-surface/95 backdrop-blur-md border border-outline-variant rounded-md p-1.5 sm:p-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-[0_10px_24px_-18px_rgba(0,83,219,0.22)]">
+        {PAGE_TABS.map((t) => {
+          const active = activeTab === t.id;
           return (
             <button
               key={t.id}
               type="button"
-              onClick={() => setSubTab(t.id)}
-              className={`group shrink-0 min-h-[40px] inline-flex items-center gap-gutter-xs px-3 sm:px-gutter-md py-2 rounded font-body text-body-sm sm:text-label-lg transition-all duration-200 active:scale-95 ${active
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'bg-surface text-on-surface-variant hover:bg-surface-container hover:text-primary'
-                }`}
+              onClick={() => {
+                setActiveTab(t.id);
+                setSectionSearch('');
+              }}
+              className={`group shrink-0 min-h-[40px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded font-body text-xs sm:text-label-lg transition-all duration-200 active:scale-95 ${
+                active
+                  ? 'bg-primary text-on-primary shadow-[0_6px_14px_-6px_rgba(0,83,219,0.55)]'
+                  : 'bg-surface text-on-surface-variant hover:bg-surface-container hover:text-primary'
+              }`}
             >
               <span
-                className="material-symbols-outlined text-title-md transition-transform duration-200 group-hover:scale-110"
+                className="material-symbols-outlined text-[18px] sm:text-title-md transition-transform duration-200 group-hover:scale-110"
                 aria-hidden="true"
               >
                 {t.icon}
               </span>
-              <span>{t.label}</span>
+              <span className="sm:hidden whitespace-nowrap">{t.shortLabel}</span>
+              <span className="hidden sm:inline whitespace-nowrap">{t.label}</span>
             </button>
           );
         })}
+      </div>
+
+      {/* Page Overview Banner + Search + Expand/Collapse All */}
+      <div className="bg-surface border border-outline-variant rounded-md p-4 sm:p-5 flex flex-col gap-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="shrink-0 w-10 h-10 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center shadow-[0_6px_14px_-6px_rgba(0,83,219,0.5)]">
+              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                {currentTabMeta.icon}
+              </span>
+            </span>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <h2 className="font-headline text-title-lg text-on-surface">
+                Editor {currentTabMeta.label}
+              </h2>
+              <p className="font-body text-xs sm:text-body-sm text-on-surface-variant leading-relaxed">
+                {currentTabMeta.summary}
+              </p>
+            </div>
+          </div>
+
+          {currentTabMeta.routeHref && (
+            <a
+              href={currentTabMeta.routeHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded border border-primary/40 bg-surface-container-low text-primary font-body text-xs sm:text-label-lg hover:bg-primary hover:text-on-primary transition-colors"
+            >
+              <span>Buka Halaman</span>
+              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                open_in_new
+              </span>
+            </a>
+          )}
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-3 border-t border-outline-variant/70">
+          <div className="relative flex-1 max-w-md">
+            <span
+              className="material-symbols-outlined text-[18px] text-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            >
+              search
+            </span>
+            <input
+              type="search"
+              value={sectionSearch}
+              onChange={(e) => setSectionSearch(e.target.value)}
+              placeholder={`Cari bagian di ${currentTabMeta.label} (misal: hero, tombol, filter, foto)...`}
+              className="w-full min-h-[38px] pl-9 pr-3 py-1.5 bg-surface-container-low border border-outline-variant rounded font-body text-xs sm:text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setAllCardsInTab(tabCardIds, !allOpenInCurrentTab)}
+            className="shrink-0 min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface text-on-surface-variant hover:border-primary hover:text-primary font-body text-xs sm:text-body-sm transition-colors"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              {allOpenInCurrentTab ? 'unfold_less' : 'unfold_more'}
+            </span>
+            <span>{allOpenInCurrentTab ? 'Ringkas Semua Seksi' : 'Buka Semua Seksi'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Feedback Banner */}
       {feedback && (
         <div
           role="status"
-          className={`animate-hero-down p-gutter-md rounded-md border flex items-center justify-between gap-gutter-md ${feedback.type === 'success'
-            ? 'bg-primary-container border-primary text-on-primary-container'
-            : 'bg-error/10 border-error text-error'
-            }`}
+          className={`animate-hero-down p-3.5 sm:p-4 rounded-md border flex items-center justify-between gap-3 ${
+            feedback.type === 'success'
+              ? 'bg-primary-container border-primary text-on-primary-container'
+              : 'bg-error/10 border-error text-error'
+          }`}
         >
-          <div className="flex items-center gap-gutter-sm">
-            <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
+          <div className="flex items-center gap-2.5">
+            <span className="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">
               {feedback.type === 'success' ? 'check_circle' : 'error'}
             </span>
-            <span className="font-body text-body-md">{feedback.text}</span>
+            <span className="font-body text-body-sm sm:text-body-md">{feedback.text}</span>
           </div>
           <button
             type="button"
@@ -468,1046 +718,1008 @@ export function AdminSiteEditorPanel({
       )}
 
       {/* ================================================================= */}
-      {/* SUB-TAB 1: FOTO & ASET MEDIA WEBSITE UTAMA                        */}
+      {/* TAB 1: BERANDA (/) — TATA LETAK 1:1 PERSIS WEBSITE UTAMA          */}
       {/* ================================================================= */}
-      {subTab === 'media' && (
-        <div key="media" className="tab-panel-enter flex flex-col gap-gutter-lg">
-          {/* Logo Studio Card */}
-          <article className="card-motion-sm studio-spotlight bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
-            <div className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-md">
-              <span className="font-label text-label-md text-primary uppercase">
-                Aset Brand · Header &amp; Footer
-              </span>
-              <h2 className="font-headline text-title-lg text-on-surface">Logo Utama Studio</h2>
-              <p className="font-body text-body-sm text-on-surface-variant">
-                Unggah file PNG/SVG/WebP logo baru ke Supabase Storage atau tempel tautan gambar.
-              </p>
-            </div>
+      {activeTab === 'home' && (
+        <div key="home" className="tab-panel-enter flex flex-col gap-3.5">
+          {/* 01: Hero — Background -> 7 Pills -> Centered Title -> Subtitle -> [CTA1 | CTA2] -> Gulir -> Tools Strip */}
+          {matchesSearch(
+            'hero utama latar belakang foto judul subjudul tombol mulai proyek portofolio gulir pill navigasi cepat running text software tools'
+          ) && (
+            <EditorSectionCard
+              step="01"
+              title="Hero Utama, Pill Navigasi Cepat & Running Text Tools"
+              location="Beranda · Bagian Paling Atas (#beranda)"
+              icon="wallpaper"
+              previewText={form.hero_title}
+              previewImage={form.media.hero_bg}
+              open={isSectionOpen('home-hero')}
+              onToggle={() => toggleCard('home-hero')}
+            >
+              {/* Background photo */}
+              <EditorImageField
+                label="Foto Latar Belakang Hero Utama"
+                hint="Tampil di belakang seluruh teks Hero di bagian paling atas Beranda."
+                src={form.media.hero_bg}
+                onUrlChange={(url) => updateMedia('hero_bg', url)}
+                onUploadFile={(e) =>
+                  uploadAsset(e, 'website', 'hero_bg', (url) => updateMedia('hero_bg', url))
+                }
+                uploading={uploadingKey === 'hero_bg'}
+                fallbackIcon="wallpaper"
+              />
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-center">
-              <div className="md:col-span-4 p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant flex items-center justify-center min-h-28">
-                <img
-                  src={form.logo_url || '/images/anindita-logo-blue.png'}
-                  alt="Preview Logo ANINDITA"
-                  style={{ height: `${Math.max(20, Math.min(64, form.logo_height))}px` }}
-                  className="w-auto object-contain"
-                />
-              </div>
-
-              <div className="md:col-span-8 flex flex-col gap-gutter-md">
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-outline uppercase">URL Logo</span>
-                  <input
-                    type="text"
-                    value={form.logo_url}
-                    onChange={(e) => setForm((p) => ({ ...p, logo_url: e.target.value }))}
-                    className="px-gutter-md py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm text-on-surface focus:border-primary focus:outline-none"
-                  />
-                </label>
-
-                <div className="flex flex-wrap items-end gap-gutter-md">
-                  <label className="inline-flex items-center gap-gutter-xs bg-primary text-on-primary px-gutter-md py-2 rounded border border-primary font-body text-label-lg cursor-pointer hover:bg-primary-container hover:text-on-primary-container transition-colors">
-                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                      upload
-                    </span>
-                    <span>
-                      {uploadingKey === 'logo' ? 'Mengunggah...' : 'Unggah Logo Baru'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      disabled={uploadingKey !== null}
-                      onChange={(e) =>
-                        uploadAsset(e, 'brand', 'logo', (url) =>
-                          setForm((p) => ({ ...p, logo_url: url }))
-                        )
-                      }
-                      className="hidden"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Tinggi Logo (px)
-                    </span>
-                    <input
-                      type="number"
-                      min={20}
-                      max={64}
-                      value={form.logo_height}
-                      onChange={(e) =>
-                        setForm((p) => ({
-                          ...p,
-                          logo_height: Math.max(20, Math.min(64, Number(e.target.value) || 32)),
-                        }))
-                      }
-                      className="w-28 px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm tabular-nums"
-                    />
-                  </label>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setForm((p) => ({
-                        ...p,
-                        logo_url: DEFAULT_SITE_SETTINGS.logo_url,
-                        logo_height: DEFAULT_SITE_SETTINGS.logo_height,
-                      }))
-                    }
-                    className="px-3 py-2 rounded border border-outline-variant bg-surface text-body-sm text-on-surface-variant hover:border-primary hover:text-primary"
-                  >
-                    Logo Default
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          {/* All Website & Subpage Photo Slots */}
-          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-lg">
-            <div className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-md">
-              <span className="font-label text-label-md text-primary uppercase">
-                Galeri Foto Website &amp; Latar Belakang Tab
-              </span>
-              <h2 className="font-headline text-title-lg text-on-surface">
-                Ubah Foto Beranda &amp; Latar Belakang Semua Tab
-              </h2>
-              <p className="font-body text-body-sm text-on-surface-variant">
-                Unggah gambar dari komputer Anda (tersimpan otomatis di Supabase Storage) atau
-                ganti URL gambar untuk Beranda, Paket &amp; Harga, Portofolio, dan Checkout.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
-              {MEDIA_SLOTS.map((slot, sIdx) => {
-                const currentUrl = form.media[slot.key];
-                const isUploading = uploadingKey === slot.key;
-                return (
-                  <div
-                    key={slot.key}
-                    style={{ animationDelay: `${sIdx * 65}ms` }}
-                    className="animate-hero-up card-motion-sm studio-spotlight rounded-md border border-outline-variant hover:border-primary/60 bg-surface-container-low hover:bg-surface overflow-hidden flex flex-col justify-between"
-                  >
-                    <div className="media-frame media-auto-sheen aspect-video w-full bg-surface-container-high overflow-hidden relative">
-                      <div
-                        className="w-full h-full animate-auto-ken-burns-card"
-                        style={{ animationDelay: `${sIdx * 1000}ms` }}
-                      >
-                        <SafeImage
-                          src={currentUrl}
-                          alt={slot.title}
-                          className="w-full h-full object-cover"
-                          fallbackIcon={slot.icon}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="p-gutter-md flex flex-col gap-gutter-sm">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="font-label text-label-sm text-primary uppercase">
-                          {slot.location}
-                        </span>
-                        <h3 className="font-headline text-title-md text-on-surface">
-                          {slot.title}
-                        </h3>
-                      </div>
-
+              {/* Visual Mirror of Hero Canvas (exact top-to-bottom centered order!) */}
+              <div className="p-4 sm:p-5 rounded-md bg-gradient-to-b from-surface-container-high/45 via-surface to-surface border border-primary/20 flex flex-col items-center gap-4">
+                {/* 1. Top Pill Bar */}
+                <div className="w-full p-3 rounded-xl bg-surface/95 border border-outline-variant flex flex-col gap-2">
+                  <span className="font-body text-xs font-semibold text-on-surface">
+                    Baris Atas Hero · 7 Pill Navigasi Cepat (Running Text di Mobile)
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+                    {QUICK_NAV_SLOTS.map((slotLabel, idx) => (
                       <input
+                        key={slotLabel}
                         type="text"
-                        aria-label={`URL ${slot.title}`}
-                        value={currentUrl}
-                        onChange={(e) =>
-                          setForm((p) => ({
-                            ...p,
-                            media: { ...p.media, [slot.key]: e.target.value },
-                          }))
+                        aria-label={slotLabel}
+                        value={
+                          form.home_sections.quick_nav_labels?.[idx] ??
+                          DEFAULT_SITE_SETTINGS.home_sections.quick_nav_labels[idx] ??
+                          ''
                         }
-                        placeholder="https://..."
-                        className="w-full px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface focus:border-primary focus:outline-none"
+                        onChange={(e) => updateQuickNavLabel(idx, e.target.value)}
+                        className="w-full px-2.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-body text-xs text-center text-on-surface focus:border-primary focus:outline-none"
                       />
+                    ))}
+                  </div>
+                </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <label className="btn-motion inline-flex items-center gap-1.5 bg-primary text-on-primary px-3 py-1.5 rounded border border-primary font-body text-label-lg cursor-pointer hover:bg-primary-container hover:text-on-primary-container">
-                          <span
-                            className={`material-symbols-outlined text-title-md ${isUploading ? 'animate-spin' : ''
-                              }`}
-                            aria-hidden="true"
-                          >
-                            cloud_upload
-                          </span>
-                          <span>{isUploading ? 'Mengunggah...' : 'Unggah Foto Baru'}</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            disabled={uploadingKey !== null}
-                            onChange={(e) =>
-                              uploadAsset(e, 'website', slot.key, (url) =>
-                                setForm((p) => ({
-                                  ...p,
-                                  media: { ...p.media, [slot.key]: url },
-                                }))
-                              )
-                            }
-                            className="hidden"
-                          />
-                        </label>
+                {/* 2. Centered Big Headline + Subtitle */}
+                <div className="w-full max-w-2xl flex flex-col gap-3">
+                  <EditorField
+                    label="Judul Utama Hero (Tengah Besar)"
+                    kind="judul"
+                    hint="Tekan Enter untuk memisah menjadi 2 baris seperti di website."
+                    multiline
+                    rows={2}
+                    required
+                    value={form.hero_title}
+                    onChange={(v) => setForm((p) => ({ ...p, hero_title: v }))}
+                  />
+                  <EditorField
+                    label="Penjelasan / Subjudul Hero (Tepat di Bawah Judul)"
+                    kind="penjelasan"
+                    multiline
+                    rows={3}
+                    required
+                    value={form.hero_subtitle}
+                    onChange={(v) => setForm((p) => ({ ...p, hero_subtitle: v }))}
+                  />
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setForm((p) => ({
-                              ...p,
-                              media: {
-                                ...p.media,
-                                [slot.key]: DEFAULT_SITE_SETTINGS.media[slot.key],
-                              },
-                            }))
-                          }
-                          className="font-body text-body-sm text-outline hover:text-primary hover:underline"
-                        >
-                          Reset Foto Ini
-                        </button>
-                      </div>
+                  {/* 3. Side-by-side CTA buttons (exact left blue | right white placement) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="p-2.5 rounded bg-primary/5 border border-primary/30">
+                      <EditorField
+                        label="Tombol Kiri (Biru Utama)"
+                        kind="tombol"
+                        required
+                        value={form.hero_cta}
+                        onChange={(v) => setForm((p) => ({ ...p, hero_cta: v }))}
+                      />
+                    </div>
+                    <div className="p-2.5 rounded bg-surface border border-outline-variant">
+                      <EditorField
+                        label="Tombol Kanan (Putih Sekunder)"
+                        kind="tombol"
+                        value={form.hero_secondary_cta}
+                        onChange={(v) => setForm((p) => ({ ...p, hero_secondary_cta: v }))}
+                      />
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          </article>
-        </div>
-      )}
+                </div>
 
-      {/* ================================================================= */}
-      {/* SUB-TAB 2: SEMUA TEKS WEBSITE UTAMA (BERANDA + HEADER + FOOTER)   */}
-      {/* ================================================================= */}
-      {subTab === 'home-text' && (
-        <div key="home-text" className="tab-panel-enter flex flex-col gap-gutter-lg">
-          {/* Header & Hero */}
-          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
-            <div className="border-b border-outline-variant pb-gutter-sm">
-              <span className="font-label text-label-md text-primary uppercase">
-                01 · Header &amp; Hero Utama
-              </span>
-              <h2 className="font-headline text-title-lg text-on-surface">
-                Judul Utama, Subjudul, Tombol CTA &amp; Daftar Software
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Judul Utama Hero (Enter = baris baru)
-                </span>
-                <textarea
-                  rows={2}
-                  required
-                  value={form.hero_title}
-                  onChange={(e) => setForm((p) => ({ ...p, hero_title: e.target.value }))}
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Teks Tombol Header Kanan
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={form.home_sections.header_cta_label}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: { ...p.home_sections, header_cta_label: e.target.value },
-                    }))
-                  }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
-
-              <label className="md:col-span-2 flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Subjudul Hero
-                </span>
-                <textarea
-                  rows={2}
-                  required
-                  value={form.hero_subtitle}
-                  onChange={(e) => setForm((p) => ({ ...p, hero_subtitle: e.target.value }))}
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Tombol Hero Utama
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={form.hero_cta}
-                  onChange={(e) => setForm((p) => ({ ...p, hero_cta: e.target.value }))}
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Tombol Hero Sekunder
-                </span>
-                <input
-                  type="text"
-                  value={form.hero_secondary_cta}
-                  onChange={(e) => setForm((p) => ({ ...p, hero_secondary_cta: e.target.value }))}
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Label Scroll Cue
-                </span>
-                <input
-                  type="text"
-                  value={form.home_sections.hero_scroll_label}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: { ...p.home_sections, hero_scroll_label: e.target.value },
-                    }))
-                  }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Strip Software &amp; Keahlian (pisahkan koma)
-                </span>
-                <input
-                  type="text"
-                  value={marqueeText}
-                  onChange={(e) => setMarqueeText(e.target.value)}
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
-            </div>
-          </article>
-
-          {/* 4 Split & Banner Sections */}
-          {(
-            [
-              {
-                key: 'edit_video',
-                num: '02',
-                heading: 'Seksi Edit Video & Edit Feed',
-              },
-              {
-                key: 'animasi_3d',
-                num: '04',
-                heading: 'Seksi 3D Animasi Logo & Teks',
-              },
-              {
-                key: 'produksi',
-                num: '05',
-                heading: 'Seksi Videographer & Photographer',
-              },
-              {
-                key: 'banner',
-                num: '06',
-                heading: 'Banner Pendekatan Kreatif',
-              },
-            ] as const
-          ).map((sec) => {
-            const block = form.home_sections[sec.key];
-            return (
-              <article
-                key={sec.key}
-                className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md"
-              >
-                <div className="border-b border-outline-variant pb-gutter-sm">
-                  <span className="font-label text-label-md text-primary uppercase">
-                    {sec.num} · Konten Beranda
+                {/* 4. Scroll Cue at bottom center of Hero */}
+                <div className="w-full max-w-xs pt-1 flex flex-col items-center gap-1">
+                  <EditorField
+                    label="Teks Panah Gulir Bawah"
+                    value={form.home_sections.hero_scroll_label}
+                    onChange={(v) => updateHomeField('hero_scroll_label', v)}
+                  />
+                  <span
+                    className="material-symbols-outlined text-title-md text-outline"
+                    aria-hidden="true"
+                  >
+                    keyboard_arrow_down
                   </span>
-                  <h2 className="font-headline text-title-lg text-on-surface">{sec.heading}</h2>
+                </div>
+              </div>
+
+              {/* 5. Tools Marquee Strip directly below Hero */}
+              <div className="p-3.5 rounded bg-surface border border-outline-variant">
+                <EditorField
+                  label="Strip Running Text Software / Tools (Tepat di Bawah Hero)"
+                  kind="data"
+                  hint="Pisahkan dengan koma — berjalan otomatis dari kanan ke kiri."
+                  value={marqueeText}
+                  onChange={setMarqueeText}
+                />
+              </div>
+            </EditorSectionCard>
+          )}
+
+          {/* 02: Edit Video & Feed — EXACT 2-COLUMN MIRROR: Text Left (5) | Photo Right (7) */}
+          {matchesSearch('edit video feed seksi 1 foto judul penjelasan tombol eksplorasi') && (
+            <EditorSectionCard
+              step="02"
+              title="Seksi Edit Video & Edit Feed (Teks Kiri · Foto Kanan)"
+              location="Beranda · Seksi 01 (#edit-video)"
+              icon="movie_edit"
+              previewText={form.home_sections.edit_video.title}
+              previewImage={form.media.edit_video_img}
+              open={isSectionOpen('home-edit-video')}
+              onToggle={() => toggleCard('home-edit-video')}
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <div className="lg:col-span-6 p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3.5">
+                  <EditorField
+                    label="Judul Seksi"
+                    kind="judul"
+                    multiline
+                    rows={2}
+                    required
+                    value={form.home_sections.edit_video.title}
+                    onChange={(v) => updateSectionBlock('edit_video', 'title', v)}
+                  />
+                  <EditorField
+                    label="Penjelasan Seksi"
+                    kind="penjelasan"
+                    multiline
+                    rows={4}
+                    value={form.home_sections.edit_video.description}
+                    onChange={(v) => updateSectionBlock('edit_video', 'description', v)}
+                  />
+                  <EditorField
+                    label="Tombol Aksi (CTA)"
+                    kind="tombol"
+                    value={form.home_sections.edit_video.cta_label}
+                    onChange={(v) => updateSectionBlock('edit_video', 'cta_label', v)}
+                  />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Label Atas (Eyebrow)
-                    </span>
-                    <input
-                      type="text"
-                      value={block.eyebrow}
-                      onChange={(e) => updateSectionBlock(sec.key, 'eyebrow', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Teks Tombol CTA
-                    </span>
-                    <input
-                      type="text"
-                      value={block.cta_label}
-                      onChange={(e) => updateSectionBlock(sec.key, 'cta_label', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                    />
-                  </label>
-
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Seksi (Enter = baris baru)
-                    </span>
-                    <textarea
-                      rows={2}
-                      required
-                      value={block.title}
-                      onChange={(e) => updateSectionBlock(sec.key, 'title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                    />
-                  </label>
-
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Deskripsi Paragraf
-                    </span>
-                    <textarea
-                      rows={3}
-                      value={block.description}
-                      onChange={(e) => updateSectionBlock(sec.key, 'description', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                    />
-                  </label>
+                <div className="lg:col-span-6">
+                  <EditorImageField
+                    label="Foto Kanan — Edit Video & Edit Feed"
+                    src={form.media.edit_video_img}
+                    onUrlChange={(url) => updateMedia('edit_video_img', url)}
+                    onUploadFile={(e) =>
+                      uploadAsset(e, 'website', 'edit_video_img', (url) =>
+                        updateMedia('edit_video_img', url)
+                      )
+                    }
+                    uploading={uploadingKey === 'edit_video_img'}
+                    fallbackIcon="movie_edit"
+                    aspectClass="aspect-[4/3]"
+                    stacked
+                  />
                 </div>
-              </article>
-            );
-          })}
+              </div>
+            </EditorSectionCard>
+          )}
 
-          {/* Section 03 Services Intro + Section 07 Tentang + Section 08 Portfolio Intro + Footer */}
-          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
-            <div className="border-b border-outline-variant pb-gutter-sm">
-              <span className="font-label text-label-md text-primary uppercase">
-                03 · Intro Bagian Layanan Kreatif
-              </span>
-              <h2 className="font-headline text-title-lg text-on-surface">
-                Judul &amp; Deskripsi Grid 6 Layanan
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 gap-gutter-md">
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">Judul Seksi</span>
-                <input
-                  type="text"
+          {/* 03: Grid Layanan Kreatif — Centered Title/Desc Only (No section button on live website) */}
+          {matchesSearch('layanan kreatif lengkap grid kartu judul penjelasan') && (
+            <EditorSectionCard
+              step="03"
+              title="Seksi Grid Layanan Kreatif"
+              location="Beranda · Seksi 02 (#layanan)"
+              icon="grid_view"
+              previewText={form.home_sections.services_intro.title}
+              open={isSectionOpen('home-services')}
+              onToggle={() => toggleCard('home-services')}
+            >
+              <div className="max-w-2xl mx-auto w-full flex flex-col gap-3.5">
+                <EditorField
+                  label="Judul Seksi (Tengah)"
+                  kind="judul"
                   required
                   value={form.home_sections.services_intro.title}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: {
-                        ...p.home_sections,
-                        services_intro: { ...p.home_sections.services_intro, title: e.target.value },
-                      },
-                    }))
+                  onChange={(v) =>
+                    updateHomeField('services_intro', {
+                      ...form.home_sections.services_intro,
+                      title: v,
+                    })
                   }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
                 />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">Deskripsi</span>
-                <textarea
+                <EditorField
+                  label="Penjelasan Singkat (Tepat di Bawah Judul)"
+                  kind="penjelasan"
+                  multiline
                   rows={2}
                   value={form.home_sections.services_intro.description}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: {
-                        ...p.home_sections,
-                        services_intro: {
-                          ...p.home_sections.services_intro,
-                          description: e.target.value,
-                        },
-                      },
-                    }))
+                  onChange={(v) =>
+                    updateHomeField('services_intro', {
+                      ...form.home_sections.services_intro,
+                      description: v,
+                    })
                   }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
                 />
-              </label>
-            </div>
-          </article>
+              </div>
+            </EditorSectionCard>
+          )}
 
-          {/* Tentang ANINDITA */}
-          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
-            <div className="border-b border-outline-variant pb-gutter-sm">
-              <span className="font-label text-label-md text-primary uppercase">
-                07 · Tentang ANINDITA
-              </span>
-              <h2 className="font-headline text-title-lg text-on-surface">
-                Profil Studio &amp; Tombol Aksi
-              </h2>
-            </div>
+          {/* 04: 3D Animasi — EXACT 2-COLUMN MIRROR: Photo Left (7) | Text Right (5) */}
+          {matchesSearch('3d animasi logo teks motion foto badge judul penjelasan tombol') && (
+            <EditorSectionCard
+              step="04"
+              title="Seksi 3D Animasi Logo & Teks (Foto Kiri · Teks Kanan)"
+              location="Beranda · Seksi 03 (#animasi-3d)"
+              icon="view_in_ar"
+              previewText={form.home_sections.animasi_3d.title}
+              previewImage={form.media.animasi_3d_img}
+              open={isSectionOpen('home-3d')}
+              onToggle={() => toggleCard('home-3d')}
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <div className="lg:col-span-6">
+                  <EditorImageField
+                    label="Foto Kiri — 3D Animasi Logo & Teks"
+                    src={form.media.animasi_3d_img}
+                    onUrlChange={(url) => updateMedia('animasi_3d_img', url)}
+                    onUploadFile={(e) =>
+                      uploadAsset(e, 'website', 'animasi_3d_img', (url) =>
+                        updateMedia('animasi_3d_img', url)
+                      )
+                    }
+                    uploading={uploadingKey === 'animasi_3d_img'}
+                    fallbackIcon="view_in_ar"
+                    aspectClass="aspect-[4/3]"
+                    stacked
+                  />
+                </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">Label Atas</span>
-                <input
-                  type="text"
-                  value={form.home_sections.tentang.eyebrow}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: {
-                        ...p.home_sections,
-                        tentang: { ...p.home_sections.tentang, eyebrow: e.target.value },
-                      },
-                    }))
-                  }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
+                <div className="lg:col-span-6 p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3.5">
+                  <EditorField
+                    label="Judul Seksi"
+                    kind="judul"
+                    multiline
+                    rows={2}
+                    required
+                    value={form.home_sections.animasi_3d.title}
+                    onChange={(v) => updateSectionBlock('animasi_3d', 'title', v)}
+                  />
+                  <EditorField
+                    label="Penjelasan Seksi"
+                    kind="penjelasan"
+                    multiline
+                    rows={4}
+                    value={form.home_sections.animasi_3d.description}
+                    onChange={(v) => updateSectionBlock('animasi_3d', 'description', v)}
+                  />
+                  <EditorField
+                    label="Tombol Aksi (CTA)"
+                    kind="tombol"
+                    value={form.home_sections.animasi_3d.cta_label}
+                    onChange={(v) => updateSectionBlock('animasi_3d', 'cta_label', v)}
+                  />
+                </div>
+              </div>
+            </EditorSectionCard>
+          )}
 
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">Judul Seksi</span>
-                <input
-                  type="text"
+          {/* 05: Videographer & Photographer — EXACT 2-COLUMN MIRROR: Text Left | Photo Right */}
+          {matchesSearch('videographer photographer produksi visual foto badge judul penjelasan tombol') && (
+            <EditorSectionCard
+              step="05"
+              title="Seksi Videographer & Photographer (Teks Kiri · Foto Kanan)"
+              location="Beranda · Seksi 04 (#produksi)"
+              icon="videocam"
+              previewText={form.home_sections.produksi.title}
+              previewImage={form.media.produksi_img}
+              open={isSectionOpen('home-produksi')}
+              onToggle={() => toggleCard('home-produksi')}
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <div className="lg:col-span-6 p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3.5">
+                  <EditorField
+                    label="Judul Seksi"
+                    kind="judul"
+                    multiline
+                    rows={2}
+                    required
+                    value={form.home_sections.produksi.title}
+                    onChange={(v) => updateSectionBlock('produksi', 'title', v)}
+                  />
+                  <EditorField
+                    label="Penjelasan Seksi"
+                    kind="penjelasan"
+                    multiline
+                    rows={4}
+                    value={form.home_sections.produksi.description}
+                    onChange={(v) => updateSectionBlock('produksi', 'description', v)}
+                  />
+                  <EditorField
+                    label="Tombol Aksi (CTA)"
+                    kind="tombol"
+                    value={form.home_sections.produksi.cta_label}
+                    onChange={(v) => updateSectionBlock('produksi', 'cta_label', v)}
+                  />
+                </div>
+
+                <div className="lg:col-span-6">
+                  <EditorImageField
+                    label="Foto Kanan — Videographer & Photographer"
+                    src={form.media.produksi_img}
+                    onUrlChange={(url) => updateMedia('produksi_img', url)}
+                    onUploadFile={(e) =>
+                      uploadAsset(e, 'website', 'produksi_img', (url) =>
+                        updateMedia('produksi_img', url)
+                      )
+                    }
+                    uploading={uploadingKey === 'produksi_img'}
+                    fallbackIcon="videocam"
+                    aspectClass="aspect-[4/3]"
+                    stacked
+                  />
+                </div>
+              </div>
+            </EditorSectionCard>
+          )}
+
+          {/* 06: Banner Lebar — Background Photo + Left-Aligned Text Stack */}
+          {matchesSearch('banner pendekatan kreatif parallax latar foto badge judul penjelasan tombol diskusikan') && (
+            <EditorSectionCard
+              step="06"
+              title="Banner Lebar Pendekatan Kreatif"
+              location="Beranda · Seksi 05 (Banner Penuh)"
+              icon="panorama"
+              previewText={form.home_sections.banner.title}
+              previewImage={form.media.banner_img}
+              open={isSectionOpen('home-banner')}
+              onToggle={() => toggleCard('home-banner')}
+            >
+              <EditorImageField
+                label="Foto Latar Belakang Banner Penuh"
+                src={form.media.banner_img}
+                onUrlChange={(url) => updateMedia('banner_img', url)}
+                onUploadFile={(e) =>
+                  uploadAsset(e, 'website', 'banner_img', (url) => updateMedia('banner_img', url))
+                }
+                uploading={uploadingKey === 'banner_img'}
+                fallbackIcon="panorama"
+              />
+              <div className="p-4 rounded-md bg-surface border border-outline-variant max-w-2xl flex flex-col gap-3.5">
+                <EditorField
+                  label="Judul Utama Banner"
+                  kind="judul"
+                  multiline
+                  rows={2}
                   required
-                  value={form.home_sections.tentang.title}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: {
-                        ...p.home_sections,
-                        tentang: { ...p.home_sections.tentang, title: e.target.value },
-                      },
-                    }))
-                  }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
+                  value={form.home_sections.banner.title}
+                  onChange={(v) => updateSectionBlock('banner', 'title', v)}
                 />
-              </label>
-
-              <label className="md:col-span-2 flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">Deskripsi</span>
-                <textarea
+                <EditorField
+                  label="Penjelasan Banner"
+                  kind="penjelasan"
+                  multiline
                   rows={3}
-                  value={form.home_sections.tentang.description}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: {
-                        ...p.home_sections,
-                        tentang: { ...p.home_sections.tentang, description: e.target.value },
-                      },
-                    }))
-                  }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
+                  value={form.home_sections.banner.description}
+                  onChange={(v) => updateSectionBlock('banner', 'description', v)}
                 />
-              </label>
+                <div className="max-w-xs">
+                  <EditorField
+                    label="Tombol Aksi Banner"
+                    kind="tombol"
+                    value={form.home_sections.banner.cta_label}
+                    onChange={(v) => updateSectionBlock('banner', 'cta_label', v)}
+                  />
+                </div>
+              </div>
+            </EditorSectionCard>
+          )}
 
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Tombol Utama
-                </span>
-                <input
-                  type="text"
-                  value={form.home_sections.tentang.cta_primary}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: {
-                        ...p.home_sections,
-                        tentang: { ...p.home_sections.tentang, cta_primary: e.target.value },
-                      },
-                    }))
-                  }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
+          {/* 07: Tentang ANINDITA — EXACT 2-COLUMN MIRROR: Photo Left | Text + 2 Buttons Right */}
+          {matchesSearch('tentang anindita tim studio profil foto badge judul penjelasan tombol paket karya') && (
+            <EditorSectionCard
+              step="07"
+              title="Seksi Tentang ANINDITA (Foto Kiri · Teks Kanan)"
+              location="Beranda · Seksi 06 (#tentang)"
+              icon="groups"
+              previewText={form.home_sections.tentang.title}
+              previewImage={form.media.tentang_img}
+              open={isSectionOpen('home-tentang')}
+              onToggle={() => toggleCard('home-tentang')}
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <div className="lg:col-span-6">
+                  <EditorImageField
+                    label="Foto Kiri — Tim / Tentang ANINDITA"
+                    src={form.media.tentang_img}
+                    onUrlChange={(url) => updateMedia('tentang_img', url)}
+                    onUploadFile={(e) =>
+                      uploadAsset(e, 'website', 'tentang_img', (url) =>
+                        updateMedia('tentang_img', url)
+                      )
+                    }
+                    uploading={uploadingKey === 'tentang_img'}
+                    fallbackIcon="groups"
+                    aspectClass="aspect-[4/3]"
+                    stacked
+                  />
+                </div>
 
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Tombol Sekunder
-                </span>
-                <input
-                  type="text"
-                  value={form.home_sections.tentang.cta_secondary}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: {
-                        ...p.home_sections,
-                        tentang: { ...p.home_sections.tentang, cta_secondary: e.target.value },
-                      },
-                    }))
-                  }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
-            </div>
-          </article>
+                <div className="lg:col-span-6 p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3.5">
+                  <EditorField
+                    label="Judul Seksi"
+                    kind="judul"
+                    required
+                    value={form.home_sections.tentang.title}
+                    onChange={(v) =>
+                      updateHomeField('tentang', { ...form.home_sections.tentang, title: v })
+                    }
+                  />
+                  <EditorField
+                    label="Penjelasan Tentang Studio"
+                    kind="penjelasan"
+                    multiline
+                    rows={4}
+                    value={form.home_sections.tentang.description}
+                    onChange={(v) =>
+                      updateHomeField('tentang', { ...form.home_sections.tentang, description: v })
+                    }
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <EditorField
+                      label="Tombol Kiri (Biru)"
+                      kind="tombol"
+                      value={form.home_sections.tentang.cta_primary}
+                      onChange={(v) =>
+                        updateHomeField('tentang', {
+                          ...form.home_sections.tentang,
+                          cta_primary: v,
+                        })
+                      }
+                    />
+                    <EditorField
+                      label="Tombol Kanan (Putih)"
+                      kind="tombol"
+                      value={form.home_sections.tentang.cta_secondary}
+                      onChange={(v) =>
+                        updateHomeField('tentang', {
+                          ...form.home_sections.tentang,
+                          cta_secondary: v,
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+            </EditorSectionCard>
+          )}
 
-          {/* Portfolio Intro + Footer Contact */}
-          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
-            <div className="border-b border-outline-variant pb-gutter-sm">
-              <span className="font-label text-label-md text-primary uppercase">
-                08 · Karya Terbaru &amp; Footer Kolaborasi
-              </span>
-              <h2 className="font-headline text-title-lg text-on-surface">
-                Judul Seksi Portofolio &amp; Formulir Footer
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Judul Seksi Karya Terbaru
-                </span>
-                <input
-                  type="text"
+          {/* 08: Karya & Proyek Terbaru — Section Title Only (No buttons on live website) */}
+          {matchesSearch('karya proyek terbaru portofolio beranda judul') && (
+            <EditorSectionCard
+              step="08"
+              title="Seksi Karya & Proyek Terbaru"
+              location="Beranda · Seksi 07 (#portofolio)"
+              icon="perm_media"
+              previewText={form.home_sections.portfolio_intro.title}
+              open={isSectionOpen('home-portfolio')}
+              onToggle={() => toggleCard('home-portfolio')}
+            >
+              <div className="p-4 rounded-md bg-surface border border-outline-variant max-w-2xl">
+                <EditorField
+                  label="Judul Seksi (Kiri Atas)"
+                  kind="judul"
                   required
                   value={form.home_sections.portfolio_intro.title}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: {
-                        ...p.home_sections,
-                        portfolio_intro: {
-                          ...p.home_sections.portfolio_intro,
-                          title: e.target.value,
-                        },
-                      },
-                    }))
+                  onChange={(v) =>
+                    updateHomeField('portfolio_intro', {
+                      ...form.home_sections.portfolio_intro,
+                      title: v,
+                    })
                   }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
                 />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Teks Tautan Portofolio
-                </span>
-                <input
-                  type="text"
-                  value={form.home_sections.portfolio_intro.cta_label}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: {
-                        ...p.home_sections,
-                        portfolio_intro: {
-                          ...p.home_sections.portfolio_intro,
-                          cta_label: e.target.value,
-                        },
-                      },
-                    }))
-                  }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Judul Footer Kolaborasi
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={form.home_sections.footer.title}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: {
-                        ...p.home_sections,
-                        footer: { ...p.home_sections.footer, title: e.target.value },
-                      },
-                    }))
-                  }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Teks Tombol Kirim Pesan
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={form.home_sections.footer.cta_label}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: {
-                        ...p.home_sections,
-                        footer: { ...p.home_sections.footer, cta_label: e.target.value },
-                      },
-                    }))
-                  }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
-
-              <label className="md:col-span-2 flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Deskripsi Footer Kolaborasi
-                </span>
-                <textarea
-                  rows={2}
-                  value={form.home_sections.footer.subtitle}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      home_sections: {
-                        ...p.home_sections,
-                        footer: { ...p.home_sections.footer, subtitle: e.target.value },
-                      },
-                    }))
-                  }
-                  className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-                />
-              </label>
-            </div>
-          </article>
+              </div>
+            </EditorSectionCard>
+          )}
         </div>
       )}
 
       {/* ================================================================= */}
-      {/* SUB-TAB 3: TEKS & DATA STATIS 3 TAB (PAKET, PORTOFOLIO, CHECKOUT) */}
+      {/* TAB 2: PAKET & HARGA (/paket-harga) — TATA LETAK 1:1 PERSIS WEB   */}
       {/* ================================================================= */}
-      {subTab === 'subpages' && (
-        <div key="subpages" className="tab-panel-enter flex flex-col gap-gutter-lg">
-          {/* Sub-page Switcher */}
-          <div className="bg-surface border border-outline-variant rounded-md p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
-              {(
-                [
-                  { id: 'pricing', label: 'Paket & Harga', icon: 'sell' },
-                  { id: 'portfolio', label: 'Portofolio', icon: 'perm_media' },
-                  { id: 'checkout', label: 'Checkout', icon: 'shopping_bag' },
-                ] as const
-              ).map((item) => {
-                const active = subpageView === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setSubpageView(item.id)}
-                    className={`shrink-0 min-h-[38px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded font-body text-xs sm:text-body-sm transition-all ${
-                      active
-                        ? 'bg-primary text-on-primary shadow-sm'
-                        : 'bg-surface-container-low text-on-surface-variant hover:text-primary border border-outline-variant'
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-title-sm sm:text-title-md" aria-hidden="true">
-                      {item.icon}
-                    </span>
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <span className="font-body text-xs sm:text-body-sm text-outline">
-              Klik &ldquo;Simpan Perubahan&rdquo; di bawah untuk menerapkan teks.
-            </span>
-          </div>
+      {activeTab === 'pricing' && (
+        <div key="pricing" className="tab-panel-enter flex flex-col gap-3.5">
+          {/* 01: Hero + 3-Tab Switcher sitting RIGHT at bottom of Hero like live page */}
+          {matchesSearch('hero latar foto judul subjudul tombol 3 kategori layanan jasa paket bundling sewa alat') && (
+            <EditorSectionCard
+              step="01"
+              title="Hero Paket & Harga + Tombol 3 Kategori Utama"
+              location="Paket & Harga · Bagian Atas (/paket-harga)"
+              icon="wallpaper"
+              previewText={form.pages_copy.pricing_title}
+              previewImage={form.media.pricing_hero_bg}
+              open={isSectionOpen('pricing-hero')}
+              onToggle={() => toggleCard('pricing-hero')}
+            >
+              <EditorImageField
+                label="Foto Latar Belakang Hero Paket & Harga"
+                src={form.media.pricing_hero_bg}
+                onUrlChange={(url) => updateMedia('pricing_hero_bg', url)}
+                onUploadFile={(e) =>
+                  uploadAsset(e, 'website', 'pricing_hero_bg', (url) =>
+                    updateMedia('pricing_hero_bg', url)
+                  )
+                }
+                uploading={uploadingKey === 'pricing_hero_bg'}
+                fallbackIcon="sell"
+              />
 
-          {/* --------------------------------------------------------------- */}
-          {/* A. TAB PAKET & HARGA                                            */}
-          {/* --------------------------------------------------------------- */}
-          {subpageView === 'pricing' && (
-            <div key="sp-pricing" className="tab-panel-enter flex flex-col gap-gutter-lg">
-              {/* Hero & Highlight Diskon */}
-              <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
-                <div className="border-b border-outline-variant pb-gutter-sm">
-                  <span className="font-label text-label-md text-primary uppercase">
-                    Tab Paket &amp; Harga · /paket-harga
-                  </span>
-                  <h2 className="font-headline text-title-lg text-on-surface">
-                    Hero, Highlight Diskon, Bundling &amp; Tarif Satuan
-                  </h2>
+              <div className="p-4 sm:p-5 rounded-md bg-gradient-to-b from-surface-container-high/40 via-surface to-surface border border-primary/20 flex flex-col items-center gap-4">
+                <div className="w-full max-w-2xl flex flex-col gap-3">
+                  <EditorField
+                    label="Judul Utama Hero (Tengah)"
+                    kind="judul"
+                    required
+                    value={form.pages_copy.pricing_title}
+                    onChange={(v) => updatePageCopy('pricing_title', v)}
+                  />
+                  <EditorField
+                    label="Penjelasan / Subjudul Hero (Tepat di Bawah Judul)"
+                    kind="penjelasan"
+                    multiline
+                    rows={2}
+                    value={form.pages_copy.pricing_subtitle}
+                    onChange={(v) => updatePageCopy('pricing_subtitle', v)}
+                  />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Hero Paket &amp; Harga
-                    </span>
-                    <input
-                      type="text"
+                {/* Exact 3-segment switcher mirror right inside Hero */}
+                <div className="w-full max-w-2xl p-3 rounded-2xl bg-surface border border-primary/30 shadow-sm flex flex-col gap-2">
+                  <span className="font-body text-xs font-semibold text-on-surface text-center">
+                    Tombol Switcher 3 Kategori (Tampil di Paket &amp; Harga serta Checkout)
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <EditorField
+                      label="Tab Kiri"
+                      kind="filter"
                       required
-                      value={form.pages_copy.pricing_title}
-                      onChange={(e) => updatePageCopy('pricing_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                      value={form.pages_copy.catalog_tab_jasa}
+                      onChange={(v) => updatePageCopy('catalog_tab_jasa', v)}
                     />
-                  </label>
-
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Subjudul Hero Paket &amp; Harga
-                    </span>
-                    <textarea
-                      rows={2}
-                      value={form.pages_copy.pricing_subtitle}
-                      onChange={(e) => updatePageCopy('pricing_subtitle', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    <EditorField
+                      label="Tab Tengah"
+                      kind="filter"
+                      required
+                      value={form.pages_copy.catalog_tab_bundling}
+                      onChange={(v) => updatePageCopy('catalog_tab_bundling', v)}
                     />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Seksi Highlight Diskon
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.pricing_discount_title}
-                      onChange={(e) => updatePageCopy('pricing_discount_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                    <EditorField
+                      label="Tab Kanan"
+                      kind="filter"
+                      required
+                      value={form.pages_copy.catalog_tab_rental}
+                      onChange={(v) => updatePageCopy('catalog_tab_rental', v)}
                     />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Teks Tombol Promo Diskon
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.pricing_discount_cta}
-                      onChange={(e) => updatePageCopy('pricing_discount_cta', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Subjudul Seksi Highlight Diskon
-                    </span>
-                    <textarea
-                      rows={2}
-                      value={form.pages_copy.pricing_discount_subtitle}
-                      onChange={(e) => updatePageCopy('pricing_discount_subtitle', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Seksi Paket Bundling
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.pricing_bundling_title}
-                      onChange={(e) => updatePageCopy('pricing_bundling_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Subjudul Seksi Paket Bundling
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.pricing_bundling_subtitle}
-                      onChange={(e) => updatePageCopy('pricing_bundling_subtitle', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Label Atas Tarif Satuan
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.pricing_satuan_eyebrow}
-                      onChange={(e) => updatePageCopy('pricing_satuan_eyebrow', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Seksi Tarif Satuan
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.pricing_satuan_title}
-                      onChange={(e) => updatePageCopy('pricing_satuan_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Subjudul Seksi Tarif Satuan
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.pricing_satuan_subtitle}
-                      onChange={(e) => updatePageCopy('pricing_satuan_subtitle', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Teks Tombol Kartu Satuan
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.pricing_satuan_cta}
-                      onChange={(e) => updatePageCopy('pricing_satuan_cta', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Seksi FAQ
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.pricing_faq_title}
-                      onChange={(e) => updatePageCopy('pricing_faq_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Subjudul Seksi FAQ
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.pricing_faq_subtitle}
-                      onChange={(e) => updatePageCopy('pricing_faq_subtitle', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Deskripsi Footer Halaman Paket &amp; Harga
-                    </span>
-                    <textarea
-                      rows={2}
-                      value={form.pages_copy.pricing_footer_subtitle}
-                      onChange={(e) => updatePageCopy('pricing_footer_subtitle', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-                </div>
-              </article>
-
-              {/* CRUD Manajemen FAQ Database */}
-              <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
-                <div className="border-b border-outline-variant pb-gutter-sm flex flex-col gap-1">
-                  <span className="font-label text-label-md text-primary uppercase">
-                    Data FAQ · Database Supabase
-                  </span>
-                  <h2 className="font-headline text-title-lg text-on-surface">
-                    Kelola Daftar Pertanyaan (FAQ) Halaman Paket &amp; Harga
-                  </h2>
-                  <p className="font-body text-body-sm text-on-surface-variant">
-                    Tambah, ubah, sembunyikan, atau hapus daftar FAQ secara langsung di Supabase.
-                  </p>
-                </div>
-
-                {/* Add / Edit FAQ Inline Editor */}
-                <div className="p-gutter-md rounded bg-surface-container-low border border-outline-variant flex flex-col gap-3">
-                  <span className="font-label text-label-sm text-primary uppercase">
-                    {editingFaqId ? 'Edit Pertanyaan FAQ' : 'Tambah FAQ Baru'}
-                  </span>
-                  <input
-                    ref={faqQuestionRef}
-                    type="text"
-                    aria-invalid={faqErrorField === 'question'}
-                    value={faqQuestion}
-                    onChange={(e) => {
-                      setFaqQuestion(e.target.value);
-                      if (faqErrorField === 'question') setFaqErrorField(null);
-                    }}
-                    placeholder="Tulis pertanyaan yang sering ditanyakan klien..."
-                    className={`px-3 py-2 bg-surface border rounded font-body text-body-sm ${
-                      faqErrorField === 'question'
-                        ? 'border-2 border-error ring-4 ring-error/15'
-                        : 'border-outline-variant'
-                    }`}
-                  />
-                  <textarea
-                    ref={faqAnswerRef}
-                    rows={3}
-                    aria-invalid={faqErrorField === 'answer'}
-                    value={faqAnswer}
-                    onChange={(e) => {
-                      setFaqAnswer(e.target.value);
-                      if (faqErrorField === 'answer') setFaqErrorField(null);
-                    }}
-                    placeholder="Tulis jawaban lengkapnya..."
-                    className={`px-3 py-2 bg-surface border rounded font-body text-body-sm ${
-                      faqErrorField === 'answer'
-                        ? 'border-2 border-error ring-4 ring-error/15'
-                        : 'border-outline-variant'
-                    }`}
-                  />
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={faqBusy}
-                      onClick={handleSaveFaq}
-                      className="px-4 py-2 rounded bg-primary text-on-primary border border-primary font-body text-label-lg hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
-                    >
-                      {faqBusy
-                        ? 'Menyimpan...'
-                        : editingFaqId
-                          ? 'Simpan Perubahan FAQ'
-                          : 'Tambah FAQ'}
-                    </button>
-                    {editingFaqId && (
-                      <button
-                        type="button"
-                        onClick={cancelEditFaq}
-                        className="px-3 py-2 rounded bg-surface text-on-surface-variant border border-outline-variant font-body text-body-sm hover:border-primary"
-                      >
-                        Batal Edit
-                      </button>
-                    )}
                   </div>
                 </div>
+              </div>
+            </EditorSectionCard>
+          )}
 
-                {/* Existing FAQs List */}
-                <div className="flex flex-col gap-2.5">
-                  {faqs.map((faq) => (
+          {/* 02: Tab Layanan Jasa — Promo (only if active discounts exist) -> Satuan Header (Left Text | Right 4 Pills) -> Card CTA */}
+          {matchesSearch('layanan jasa promo diskon satuan tombol pesan filter semua edit video foto 3d') && (
+            <EditorSectionCard
+              step="02"
+              title={
+                hasJasaDiscount
+                  ? 'Isi Tab 1: Layanan Jasa (Promo · Header + 4 Filter · Tombol)'
+                  : 'Isi Tab 1: Layanan Jasa (Header + 4 Filter · Tombol)'
+              }
+              location="Paket & Harga · Saat Tab Layanan Jasa Aktif"
+              icon="design_services"
+              previewText={form.pages_copy.pricing_satuan_title}
+              open={isSectionOpen('pricing-jasa')}
+              onToggle={() => toggleCard('pricing-jasa')}
+            >
+              {/* Promo Block — only shown when live website renders Jasa discount carousel */}
+              {hasJasaDiscount && (
+                <div className="p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3">
+                  <span className="font-body text-xs font-semibold text-on-surface">
+                    Bagian Atas · Carousel Highlight Harga Diskon Jasa
+                  </span>
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div className="md:col-span-8 flex flex-col gap-3">
+                      <EditorField
+                        label="Judul Highlight Diskon"
+                        kind="judul"
+                        value={form.pages_copy.pricing_discount_title}
+                        onChange={(v) => updatePageCopy('pricing_discount_title', v)}
+                      />
+                      <EditorField
+                        label="Penjelasan Highlight Diskon"
+                        kind="penjelasan"
+                        value={form.pages_copy.pricing_discount_subtitle}
+                        onChange={(v) => updatePageCopy('pricing_discount_subtitle', v)}
+                      />
+                    </div>
+                    <div className="md:col-span-4 flex flex-col justify-end">
+                      <EditorField
+                        label="Tombol Ambil Promo"
+                        kind="tombol"
+                        value={form.pages_copy.pricing_discount_cta}
+                        onChange={(v) => updatePageCopy('pricing_discount_cta', v)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Satuan Header Row Mirror: Left Info | Right 4 Filter Pills */}
+              <div className="p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-4">
+                <span className="font-body text-xs font-semibold text-on-surface">
+                  Bagian Bawah · Header Layanan Satuan (Kiri Judul · Kanan 4 Pil Filter)
+                </span>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                  <div className="lg:col-span-6 flex flex-col gap-3">
+                    <EditorField
+                      label="Judul Seksi Layanan Satuan"
+                      kind="judul"
+                      value={form.pages_copy.pricing_satuan_title}
+                      onChange={(v) => updatePageCopy('pricing_satuan_title', v)}
+                    />
+                    <EditorField
+                      label="Penjelasan Layanan Satuan"
+                      kind="penjelasan"
+                      multiline
+                      rows={2}
+                      value={form.pages_copy.pricing_satuan_subtitle}
+                      onChange={(v) => updatePageCopy('pricing_satuan_subtitle', v)}
+                    />
+                  </div>
+
+                  <div className="lg:col-span-6 p-3.5 rounded bg-surface-container-low border border-outline-variant flex flex-col gap-3">
+                    <span className="font-body text-xs font-semibold text-on-surface">
+                      4 Pil Filter Jasa (Kanan Atas Daftar Kartu)
+                    </span>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <EditorField
+                        label="Pil 1 (Semua)"
+                        kind="filter"
+                        value={form.pages_copy.pricing_jasa_filter_all}
+                        onChange={(v) => updatePageCopy('pricing_jasa_filter_all', v)}
+                      />
+                      <EditorField
+                        label="Pil 2 (Editing)"
+                        kind="filter"
+                        value={form.pages_copy.pricing_jasa_filter_editing}
+                        onChange={(v) => updatePageCopy('pricing_jasa_filter_editing', v)}
+                      />
+                      <EditorField
+                        label="Pil 3 (Produksi)"
+                        kind="filter"
+                        value={form.pages_copy.pricing_jasa_filter_produksi}
+                        onChange={(v) => updatePageCopy('pricing_jasa_filter_produksi', v)}
+                      />
+                      <EditorField
+                        label="Pil 4 (3D)"
+                        kind="filter"
+                        value={form.pages_copy.pricing_jasa_filter_3d}
+                        onChange={(v) => updatePageCopy('pricing_jasa_filter_3d', v)}
+                      />
+                    </div>
+                    <div className="pt-2 border-t border-outline-variant/60">
+                      <EditorField
+                        label="Tombol di Setiap Kartu Jasa (+ ...)"
+                        kind="tombol"
+                        value={form.pages_copy.pricing_satuan_cta}
+                        onChange={(v) => updatePageCopy('pricing_satuan_cta', v)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </EditorSectionCard>
+          )}
+
+          {/* 03: Tab Paket Bundling — Promo (only if active bundling discounts exist) -> Centered Section Heading */}
+          {matchesSearch('paket bundling hemat promo diskon judul penjelasan badge') && (
+            <EditorSectionCard
+              step="03"
+              title="Isi Tab 2: Paket Bundling"
+              location="Paket & Harga · Saat Tab Paket Bundling Aktif"
+              icon="inventory_2"
+              previewText={form.pages_copy.pricing_bundling_title}
+              open={isSectionOpen('pricing-bundling')}
+              onToggle={() => toggleCard('pricing-bundling')}
+            >
+              {hasBundlingDiscount && (
+                <div className="p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3">
+                  <span className="font-body text-xs font-semibold text-on-surface">
+                    Bagian Atas · Carousel Promo Diskon Bundling
+                  </span>
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div className="md:col-span-8 flex flex-col gap-3">
+                      <EditorField
+                        label="Judul Promo Diskon Bundling"
+                        kind="judul"
+                        value={form.pages_copy.pricing_bundling_discount_title}
+                        onChange={(v) => updatePageCopy('pricing_bundling_discount_title', v)}
+                      />
+                      <EditorField
+                        label="Penjelasan Promo Diskon Bundling"
+                        kind="penjelasan"
+                        value={form.pages_copy.pricing_bundling_discount_subtitle}
+                        onChange={(v) => updatePageCopy('pricing_bundling_discount_subtitle', v)}
+                      />
+                    </div>
+                    <div className="md:col-span-4 flex flex-col justify-end">
+                      <EditorField
+                        label="Tombol Promo Bundling"
+                        kind="tombol"
+                        value={form.pages_copy.pricing_bundling_discount_cta}
+                        onChange={(v) => updatePageCopy('pricing_bundling_discount_cta', v)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="p-4 rounded-md bg-surface border border-outline-variant max-w-2xl mx-auto w-full flex flex-col gap-3">
+                <span className="font-body text-xs font-semibold text-on-surface text-center">
+                  Bagian Utama · Header Kartu Paket Bundling (Tengah)
+                </span>
+                <EditorField
+                  label="Judul Seksi Paket Bundling"
+                  kind="judul"
+                  value={form.pages_copy.pricing_bundling_title}
+                  onChange={(v) => updatePageCopy('pricing_bundling_title', v)}
+                />
+                <EditorField
+                  label="Penjelasan Seksi Paket Bundling"
+                  kind="penjelasan"
+                  multiline
+                  rows={2}
+                  value={form.pages_copy.pricing_bundling_subtitle}
+                  onChange={(v) => updatePageCopy('pricing_bundling_subtitle', v)}
+                />
+              </div>
+            </EditorSectionCard>
+          )}
+
+          {/* 04: Tab Sewa Alat — Promo (only if active rental discounts exist) -> Header (Left Text | Right 4 Filter Pills) -> Card CTA */}
+          {matchesSearch('sewa alat kamera lensa gimbal aksesoris promo diskon filter tombol') && (
+            <EditorSectionCard
+              step="04"
+              title={
+                hasRentalDiscount
+                  ? 'Isi Tab 3: Sewa Alat (Promo · Header + 4 Filter · Tombol)'
+                  : 'Isi Tab 3: Sewa Alat (Header + 4 Filter · Tombol)'
+              }
+              location="Paket & Harga · Saat Tab Sewa Alat Aktif"
+              icon="photo_camera"
+              previewText={form.pages_copy.pricing_rental_title}
+              open={isSectionOpen('pricing-rental')}
+              onToggle={() => toggleCard('pricing-rental')}
+            >
+              {hasRentalDiscount && (
+                <div className="p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3">
+                  <span className="font-body text-xs font-semibold text-on-surface">
+                    Bagian Atas · Carousel Promo Diskon Sewa Alat
+                  </span>
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div className="md:col-span-8 flex flex-col gap-3">
+                      <EditorField
+                        label="Judul Promo Diskon Sewa Alat"
+                        kind="judul"
+                        value={form.pages_copy.pricing_rental_discount_title}
+                        onChange={(v) => updatePageCopy('pricing_rental_discount_title', v)}
+                      />
+                      <EditorField
+                        label="Penjelasan Promo Diskon Sewa Alat"
+                        kind="penjelasan"
+                        value={form.pages_copy.pricing_rental_discount_subtitle}
+                        onChange={(v) => updatePageCopy('pricing_rental_discount_subtitle', v)}
+                      />
+                    </div>
+                    <div className="md:col-span-4 flex flex-col justify-end">
+                      <EditorField
+                        label="Tombol Promo Sewa Alat"
+                        kind="tombol"
+                        value={form.pages_copy.pricing_rental_discount_cta}
+                        onChange={(v) => updatePageCopy('pricing_rental_discount_cta', v)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-4">
+                <span className="font-body text-xs font-semibold text-on-surface">
+                  Bagian Bawah · Header Daftar Peralatan (Kiri Judul · Kanan 4 Pil Filter)
+                </span>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                  <div className="lg:col-span-6 flex flex-col gap-3">
+                    <EditorField
+                      label="Judul Daftar Peralatan"
+                      kind="judul"
+                      value={form.pages_copy.pricing_rental_title}
+                      onChange={(v) => updatePageCopy('pricing_rental_title', v)}
+                    />
+                    <EditorField
+                      label="Penjelasan Daftar Peralatan"
+                      kind="penjelasan"
+                      multiline
+                      rows={2}
+                      value={form.pages_copy.pricing_rental_subtitle}
+                      onChange={(v) => updatePageCopy('pricing_rental_subtitle', v)}
+                    />
+                  </div>
+
+                  <div className="lg:col-span-6 p-3.5 rounded bg-surface-container-low border border-outline-variant flex flex-col gap-3">
+                    <span className="font-body text-xs font-semibold text-on-surface">
+                      4 Pil Filter Sewa Alat (Kanan Atas Daftar Alat)
+                    </span>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <EditorField
+                        label="Pil 1 (Semua)"
+                        kind="filter"
+                        value={form.pages_copy.pricing_rental_filter_all}
+                        onChange={(v) => updatePageCopy('pricing_rental_filter_all', v)}
+                      />
+                      <EditorField
+                        label="Pil 2 (Kamera)"
+                        kind="filter"
+                        value={form.pages_copy.pricing_rental_filter_kamera}
+                        onChange={(v) => updatePageCopy('pricing_rental_filter_kamera', v)}
+                      />
+                      <EditorField
+                        label="Pil 3 (Lensa)"
+                        kind="filter"
+                        value={form.pages_copy.pricing_rental_filter_lensa}
+                        onChange={(v) => updatePageCopy('pricing_rental_filter_lensa', v)}
+                      />
+                      <EditorField
+                        label="Pil 4 (Gimbal & Aksesoris)"
+                        kind="filter"
+                        value={form.pages_copy.pricing_rental_filter_aksesoris}
+                        onChange={(v) => updatePageCopy('pricing_rental_filter_aksesoris', v)}
+                      />
+                    </div>
+                    <div className="pt-2 border-t border-outline-variant/60">
+                      <EditorField
+                        label="Tombol di Setiap Kartu Alat (+ ...)"
+                        kind="tombol"
+                        value={form.pages_copy.pricing_rental_cta}
+                        onChange={(v) => updatePageCopy('pricing_rental_cta', v)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </EditorSectionCard>
+          )}
+
+          {/* 05: FAQ Harga */}
+          {matchesSearch('faq pertanyaan sering diajukan jawaban tanya jawab') && (
+            <EditorSectionCard
+              step="05"
+              title="Seksi FAQ Harga & Kelola Daftar Pertanyaan (Database)"
+              location="Paket & Harga · Bagian Bawah (#faq-harga)"
+              icon="quiz"
+              previewText={`${form.pages_copy.pricing_faq_title} (${faqs.length} FAQ)`}
+              open={isSectionOpen('pricing-faq')}
+              onToggle={() => toggleCard('pricing-faq')}
+            >
+              <div className="max-w-2xl mx-auto w-full flex flex-col gap-3">
+                <EditorField
+                  label="Judul Seksi FAQ (Tengah)"
+                  kind="judul"
+                  value={form.pages_copy.pricing_faq_title}
+                  onChange={(v) => updatePageCopy('pricing_faq_title', v)}
+                />
+                <EditorField
+                  label="Subjudul Seksi FAQ"
+                  kind="penjelasan"
+                  value={form.pages_copy.pricing_faq_subtitle}
+                  onChange={(v) => updatePageCopy('pricing_faq_subtitle', v)}
+                />
+              </div>
+
+              <div className="p-3.5 sm:p-4 rounded bg-surface border border-outline-variant flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                    {editingFaqId ? 'Edit Pertanyaan FAQ' : 'Tambah Pertanyaan FAQ Baru'}
+                  </span>
+                  <span className="font-label text-[11px] text-primary tabular-nums">
+                    {faqs.length} item di Supabase
+                  </span>
+                </div>
+
+                <input
+                  ref={faqQuestionRef}
+                  type="text"
+                  aria-invalid={faqErrorField === 'question'}
+                  value={faqQuestion}
+                  onChange={(e) => {
+                    setFaqQuestion(e.target.value);
+                    if (faqErrorField === 'question') setFaqErrorField(null);
+                  }}
+                  placeholder="Tulis pertanyaan FAQ..."
+                  className={`px-3 py-2 bg-surface-container-low rounded font-body text-body-sm text-on-surface focus:outline-none ${
+                    faqErrorField === 'question'
+                      ? 'border-2 border-error ring-4 ring-error/15'
+                      : 'border border-outline-variant focus:border-primary'
+                  }`}
+                />
+                <textarea
+                  ref={faqAnswerRef}
+                  rows={2}
+                  aria-invalid={faqErrorField === 'answer'}
+                  value={faqAnswer}
+                  onChange={(e) => {
+                    setFaqAnswer(e.target.value);
+                    if (faqErrorField === 'answer') setFaqErrorField(null);
+                  }}
+                  placeholder="Tulis jawaban jelas & informatif..."
+                  className={`px-3 py-2 bg-surface-container-low rounded font-body text-body-sm text-on-surface focus:outline-none ${
+                    faqErrorField === 'answer'
+                      ? 'border-2 border-error ring-4 ring-error/15'
+                      : 'border border-outline-variant focus:border-primary'
+                  }`}
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={faqBusy}
+                    onClick={handleSaveFaq}
+                    className="btn-motion min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded bg-primary text-on-primary border border-primary font-body text-label-lg disabled:opacity-60"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      {editingFaqId ? 'save' : 'add'}
+                    </span>
+                    <span>
+                      {faqBusy ? 'Menyimpan...' : editingFaqId ? 'Simpan FAQ' : 'Tambah FAQ'}
+                    </span>
+                  </button>
+                  {editingFaqId && (
+                    <button
+                      type="button"
+                      onClick={cancelEditFaq}
+                      className="min-h-[38px] px-3.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface-variant font-body text-body-sm hover:border-primary"
+                    >
+                      Batal Edit
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                {faqs.length === 0 ? (
+                  <p className="py-4 text-center font-body text-body-sm text-outline">
+                    Belum ada FAQ tersimpan. Tambahkan lewat formulir di atas.
+                  </p>
+                ) : (
+                  faqs.map((faq) => (
                     <div
                       key={faq.id}
-                      className="p-gutter-md rounded bg-surface-container-low border border-outline-variant flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                      className="p-3.5 rounded border border-outline-variant bg-surface flex flex-col sm:flex-row sm:items-start justify-between gap-3"
                     >
-                      <div className="flex flex-col gap-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="font-headline text-title-md text-on-surface break-words">
-                            {faq.question}
-                          </span>
-                          <span
-                            className={`font-label text-label-sm shrink-0 ${
-                              faq.is_published ? 'text-primary' : 'text-outline'
-                            }`}
-                          >
-                            ({faq.is_published ? 'Tayang' : 'Draft'})
-                          </span>
-                        </div>
-                        <p className="font-body text-body-sm text-on-surface-variant break-words">
+                      <div className="flex flex-col gap-1 min-w-0 flex-1">
+                        <p className="font-title text-body-md font-semibold text-on-surface">
+                          {faq.question}
+                        </p>
+                        <p className="font-body text-body-sm text-on-surface-variant">
                           {faq.answer}
                         </p>
                       </div>
-                      <div className="flex items-center justify-end gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-outline-variant/60">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           disabled={faqBusy}
                           onClick={() => startEditFaq(faq)}
-                          className="px-2.5 py-1 rounded bg-primary text-on-primary border border-primary font-body text-body-sm"
+                          className="min-h-[34px] px-2.5 py-1 rounded border border-outline-variant bg-surface-container-low text-on-surface-variant font-body text-xs hover:border-primary hover:text-primary"
                         >
                           Edit
                         </button>
@@ -1515,698 +1727,997 @@ export function AdminSiteEditorPanel({
                           type="button"
                           disabled={faqBusy}
                           onClick={() => handleToggleFaqPublish(faq)}
-                          className="px-2.5 py-1 rounded bg-surface text-primary border border-outline-variant hover:border-primary font-body text-body-sm"
+                          className="min-h-[34px] px-2.5 py-1 rounded border border-primary/50 bg-surface text-primary font-body text-xs hover:bg-surface-container-high"
                         >
-                          {faq.is_published ? 'Draft' : 'Tayang'}
+                          {faq.is_published ? 'Sembunyikan' : 'Tayangkan'}
                         </button>
                         <button
                           type="button"
                           disabled={faqBusy}
                           onClick={() => handleDeleteFaq(faq.id)}
-                          aria-label="Hapus FAQ"
-                          className="p-1 text-outline hover:text-error"
+                          aria-label={`Hapus FAQ ${faq.question}`}
+                          className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded border border-outline-variant text-outline hover:border-error hover:text-error"
                         >
-                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                             delete
                           </span>
                         </button>
                       </div>
                     </div>
-                  ))}
-                  {faqs.length === 0 && (
-                    <p className="font-body text-body-sm text-outline text-center py-4">
-                      Belum ada FAQ di database.
-                    </p>
-                  )}
-                </div>
-              </article>
-            </div>
+                  ))
+                )}
+              </div>
+            </EditorSectionCard>
           )}
 
-          {/* --------------------------------------------------------------- */}
-          {/* B. TAB PORTOFOLIO                                               */}
-          {/* --------------------------------------------------------------- */}
-          {subpageView === 'portfolio' && (
-            <div key="sp-portfolio" className="tab-panel-enter flex flex-col gap-gutter-lg">
-              {/* Real-time Database Metrics Preview + Editable Labels */}
-              <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
-                <div className="border-b border-outline-variant pb-gutter-sm flex flex-col gap-1">
-                  <span className="font-label text-label-md text-primary uppercase">
-                    Statistik Otomatis dari Database
-                  </span>
-                  <h2 className="font-headline text-title-lg text-on-surface">
-                    3 Angka Riil Supabase &amp; Label Tampilan
-                  </h2>
-                  <p className="font-body text-body-sm text-on-surface-variant">
-                    Angka dihitung otomatis dari pesanan berstatus <strong>Selesai</strong> di
-                    Daftar Pesanan Masuk serta testimoni yang berstatus Tayang. Anda tetap dapat
-                    mengubah teks label keterangannya di bawah.
-                  </p>
+          {/* 06: Footer khusus Paket & Harga */}
+          {matchesSearch('footer khusus paket harga subjudul kolaborasi') && (
+            <EditorSectionCard
+              step="06"
+              title="Subjudul Footer Khusus Halaman Paket & Harga"
+              location="Paket & Harga · Bagian Paling Bawah (#kontak)"
+              icon="contact_mail"
+              previewText={form.pages_copy.pricing_footer_subtitle}
+              open={isSectionOpen('pricing-footer')}
+              onToggle={() => toggleCard('pricing-footer')}
+            >
+              <EditorField
+                label="Subjudul Footer Halaman Paket & Harga"
+                kind="penjelasan"
+                multiline
+                rows={2}
+                value={form.pages_copy.pricing_footer_subtitle}
+                onChange={(v) => updatePageCopy('pricing_footer_subtitle', v)}
+              />
+            </EditorSectionCard>
+          )}
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* TAB 3: PORTOFOLIO (/portofolio) — TATA LETAK 1:1 PERSIS WEB       */}
+      {/* ================================================================= */}
+      {activeTab === 'portfolio' && (
+        <div key="portfolio" className="tab-panel-enter flex flex-col gap-3.5">
+          {/* 01: Hero + 3 Side-by-Side Live Metric Cards */}
+          {matchesSearch('hero latar foto judul subjudul statistik metrik proyek selesai rating testimoni') && (
+            <EditorSectionCard
+              step="01"
+              title="Hero Portofolio & 3 Kartu Statistik Realtime"
+              location="Portofolio · Bagian Atas (/portofolio)"
+              icon="analytics"
+              previewText={form.pages_copy.portfolio_title}
+              previewImage={form.media.portfolio_hero_bg}
+              open={isSectionOpen('portfolio-hero')}
+              onToggle={() => toggleCard('portfolio-hero')}
+            >
+              <EditorImageField
+                label="Foto Latar Belakang Hero Portofolio"
+                src={form.media.portfolio_hero_bg}
+                onUrlChange={(url) => updateMedia('portfolio_hero_bg', url)}
+                onUploadFile={(e) =>
+                  uploadAsset(e, 'website', 'portfolio_hero_bg', (url) =>
+                    updateMedia('portfolio_hero_bg', url)
+                  )
+                }
+                uploading={uploadingKey === 'portfolio_hero_bg'}
+                fallbackIcon="perm_media"
+              />
+
+              <div className="p-4 sm:p-5 rounded-md bg-gradient-to-b from-surface-container-high/40 via-surface to-surface border border-primary/20 flex flex-col items-center gap-4">
+                <div className="w-full max-w-2xl flex flex-col gap-3">
+                  <EditorField
+                    label="Judul Hero Portofolio (Tengah)"
+                    kind="judul"
+                    required
+                    value={form.pages_copy.portfolio_title}
+                    onChange={(v) => updatePageCopy('portfolio_title', v)}
+                  />
+                  <EditorField
+                    label="Penjelasan / Subjudul Hero"
+                    kind="penjelasan"
+                    multiline
+                    rows={2}
+                    value={form.pages_copy.portfolio_subtitle}
+                    onChange={(v) => updatePageCopy('portfolio_subtitle', v)}
+                  />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                {/* Exact 3-card horizontal row mirror */}
+                <div className="w-full max-w-4xl grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {(
                     [
-                      { idx: 0, key: 'portfolio_metric_1_label' },
-                      { idx: 1, key: 'portfolio_metric_2_label' },
-                      { idx: 2, key: 'portfolio_metric_3_label' },
+                      {
+                        key: 'portfolio_metric_1_label' as const,
+                        preview: realPortfolioMetrics[0]?.value ?? '0',
+                        hint: 'Otomatis dari pesanan "Selesai"',
+                      },
+                      {
+                        key: 'portfolio_metric_2_label' as const,
+                        preview: realPortfolioMetrics[1]?.value ?? '—',
+                        hint: 'Otomatis dari rata-rata rating',
+                      },
+                      {
+                        key: 'portfolio_metric_3_label' as const,
+                        preview: realPortfolioMetrics[2]?.value ?? '0',
+                        hint: 'Otomatis dari testimoni tayang',
+                      },
                     ] as const
-                  ).map((item) => (
+                  ).map((m, idx) => (
                     <div
-                      key={item.key}
-                      className="p-gutter-md rounded bg-surface-container-low border border-outline-variant flex flex-col items-center text-center gap-2"
+                      key={m.key}
+                      className="p-3.5 rounded-md bg-surface border border-outline-variant flex flex-col items-center text-center gap-2"
                     >
-                      <span className="font-display text-headline-sm text-primary tabular-nums">
-                        {realPortfolioMetrics[item.idx]?.value ?? '0'}
+                      <span className="font-display text-headline-md text-primary tabular-nums">
+                        {m.preview}
                       </span>
                       <input
                         type="text"
-                        value={form.pages_copy[item.key]}
-                        onChange={(e) => updatePageCopy(item.key, e.target.value)}
-                        className="w-full px-3 py-1.5 bg-surface border border-outline-variant rounded font-body text-body-sm text-center"
+                        aria-label={`Label Statistik ${idx + 1}`}
+                        value={form.pages_copy[m.key]}
+                        onChange={(e) => updatePageCopy(m.key, e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-surface-container-low border border-outline-variant rounded font-body text-xs sm:text-body-sm text-center text-on-surface focus:border-primary focus:outline-none"
                       />
+                      <span className="font-body text-[11px] text-outline">{m.hint}</span>
                     </div>
                   ))}
                 </div>
-              </article>
-
-              {/* All Portfolio Page Texts */}
-              <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
-                <div className="border-b border-outline-variant pb-gutter-sm">
-                  <span className="font-label text-label-md text-primary uppercase">
-                    Tab Portofolio · /portofolio
-                  </span>
-                  <h2 className="font-headline text-title-lg text-on-surface">
-                    Hero, Seksi Studi Kasus, Testimoni &amp; Footer
-                  </h2>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Hero Portofolio
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      value={form.pages_copy.portfolio_title}
-                      onChange={(e) => updatePageCopy('portfolio_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Subjudul Hero Portofolio
-                    </span>
-                    <textarea
-                      rows={2}
-                      value={form.pages_copy.portfolio_subtitle}
-                      onChange={(e) => updatePageCopy('portfolio_subtitle', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Label Atas Seksi Studi Kasus
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.portfolio_cases_eyebrow}
-                      onChange={(e) => updatePageCopy('portfolio_cases_eyebrow', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Seksi Studi Kasus
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.portfolio_cases_title}
-                      onChange={(e) => updatePageCopy('portfolio_cases_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Teks Tautan CTA di Setiap Kartu Studi Kasus
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.portfolio_cases_cta}
-                      onChange={(e) => updatePageCopy('portfolio_cases_cta', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Label Atas Seksi Testimoni
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.portfolio_testimonials_eyebrow}
-                      onChange={(e) =>
-                        updatePageCopy('portfolio_testimonials_eyebrow', e.target.value)
-                      }
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Seksi Testimoni
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.portfolio_testimonials_title}
-                      onChange={(e) =>
-                        updatePageCopy('portfolio_testimonials_title', e.target.value)
-                      }
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Deskripsi Footer Halaman Portofolio
-                    </span>
-                    <textarea
-                      rows={2}
-                      value={form.pages_copy.portfolio_footer_subtitle}
-                      onChange={(e) => updatePageCopy('portfolio_footer_subtitle', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-                </div>
-              </article>
-            </div>
+              </div>
+            </EditorSectionCard>
           )}
 
-          {/* --------------------------------------------------------------- */}
-          {/* C. TAB CHECKOUT                                                 */}
-          {/* --------------------------------------------------------------- */}
-          {subpageView === 'checkout' && (
-            <div key="sp-checkout" className="tab-panel-enter flex flex-col gap-gutter-lg">
-              <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-md">
-                <div className="border-b border-outline-variant pb-gutter-sm">
-                  <span className="font-label text-label-md text-primary uppercase">
-                    Tab Checkout · /checkout
-                  </span>
-                  <h2 className="font-headline text-title-lg text-on-surface">
-                    Hero, Katalog, Keranjang, Form Brief, Pilihan Deadline &amp; DP
-                  </h2>
+          {/* 02: Studi Kasus — Header Row (Left Title | Right 4 Pills) + Card Button */}
+          {matchesSearch('studi kasus karya tombol buat proyek filter semua 3d foto video editing') && (
+            <EditorSectionCard
+              step="02"
+              title="Seksi Studi Kasus (Kiri Judul · Kanan 4 Pil Filter)"
+              location="Portofolio · Seksi Karya (#studi-kasus)"
+              icon="work"
+              previewText={form.pages_copy.portfolio_cases_title}
+              open={isSectionOpen('portfolio-cases')}
+              onToggle={() => toggleCard('portfolio-cases')}
+            >
+              <div className="p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-4">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                  <div className="lg:col-span-5 flex flex-col gap-3">
+                    <EditorField
+                      label="Judul Seksi Studi Kasus"
+                      kind="judul"
+                      value={form.pages_copy.portfolio_cases_title}
+                      onChange={(v) => updatePageCopy('portfolio_cases_title', v)}
+                    />
+                  </div>
+
+                  <div className="lg:col-span-7 p-3.5 rounded bg-surface-container-low border border-outline-variant flex flex-col gap-2.5">
+                    <span className="font-body text-xs font-semibold text-on-surface">
+                      4 Pil Filter Studi Kasus (Kanan Atas Grid Karya)
+                    </span>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <EditorField
+                        label="Pil 1 (Semua)"
+                        kind="filter"
+                        value={form.pages_copy.portfolio_filter_all}
+                        onChange={(v) => updatePageCopy('portfolio_filter_all', v)}
+                      />
+                      <EditorField
+                        label="Pil 2 (3D)"
+                        kind="filter"
+                        value={form.pages_copy.portfolio_filter_3d}
+                        onChange={(v) => updatePageCopy('portfolio_filter_3d', v)}
+                      />
+                      <EditorField
+                        label="Pil 3 (Produksi)"
+                        kind="filter"
+                        value={form.pages_copy.portfolio_filter_produksi}
+                        onChange={(v) => updatePageCopy('portfolio_filter_produksi', v)}
+                      />
+                      <EditorField
+                        label="Pil 4 (Editing)"
+                        kind="filter"
+                        value={form.pages_copy.portfolio_filter_editing}
+                        onChange={(v) => updatePageCopy('portfolio_filter_editing', v)}
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Persentase Estimasi DP Awal (%)
-                    </span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={form.pages_copy.checkout_dp_percent}
-                      onChange={(e) =>
-                        updatePageCopy(
-                          'checkout_dp_percent',
-                          Math.max(0, Math.min(100, Number(e.target.value) || 0))
-                        )
-                      }
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm tabular-nums"
-                    />
-                  </label>
+                <div className="pt-3 border-t border-outline-variant/60 max-w-sm">
+                  <EditorField
+                    label="Tombol di Bawah Setiap Kartu Studi Kasus"
+                    kind="tombol"
+                    value={form.pages_copy.portfolio_cases_cta}
+                    onChange={(v) => updatePageCopy('portfolio_cases_cta', v)}
+                  />
+                </div>
+              </div>
+            </EditorSectionCard>
+          )}
 
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Hero Checkout
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      value={form.pages_copy.checkout_title}
-                      onChange={(e) => updatePageCopy('checkout_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
+          {/* 03: Testimoni Klien — Centered Title */}
+          {matchesSearch('testimoni kata klien rating slider') && (
+            <EditorSectionCard
+              step="03"
+              title="Seksi Slider Testimoni Klien"
+              location="Portofolio · Seksi Testimoni (#testimoni-klien)"
+              icon="reviews"
+              previewText={form.pages_copy.portfolio_testimonials_title}
+              open={isSectionOpen('portfolio-testimonials')}
+              onToggle={() => toggleCard('portfolio-testimonials')}
+            >
+              <div className="max-w-2xl mx-auto w-full flex flex-col gap-3">
+                <EditorField
+                  label="Judul Seksi Testimoni (Tengah)"
+                  kind="judul"
+                  value={form.pages_copy.portfolio_testimonials_title}
+                  onChange={(v) => updatePageCopy('portfolio_testimonials_title', v)}
+                />
+              </div>
+            </EditorSectionCard>
+          )}
 
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Subjudul Hero Checkout
-                    </span>
-                    <textarea
-                      rows={2}
-                      value={form.pages_copy.checkout_subtitle}
-                      onChange={(e) => updatePageCopy('checkout_subtitle', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
+          {/* 04: Footer Khusus Portofolio */}
+          {matchesSearch('footer portofolio subjudul kolaborasi') && (
+            <EditorSectionCard
+              step="04"
+              title="Subjudul Footer Khusus Halaman Portofolio"
+              location="Portofolio · Bagian Paling Bawah (#kontak)"
+              icon="contact_mail"
+              previewText={form.pages_copy.portfolio_footer_subtitle}
+              open={isSectionOpen('portfolio-footer')}
+              onToggle={() => toggleCard('portfolio-footer')}
+            >
+              <EditorField
+                label="Subjudul Footer Halaman Portofolio"
+                kind="penjelasan"
+                multiline
+                rows={2}
+                value={form.pages_copy.portfolio_footer_subtitle}
+                onChange={(v) => updatePageCopy('portfolio_footer_subtitle', v)}
+              />
+            </EditorSectionCard>
+          )}
+        </div>
+      )}
 
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Blok Tambah Layanan
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.checkout_catalog_title}
-                      onChange={(e) => updatePageCopy('checkout_catalog_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
+      {/* ================================================================= */}
+      {/* TAB 4: CHECKOUT (/checkout) — TATA LETAK 2-KOLOM PERSIS WEB       */}
+      {/* ================================================================= */}
+      {activeTab === 'checkout' && (
+        <div key="checkout" className="tab-panel-enter flex flex-col gap-3.5">
+          {/* 01: Centered Hero */}
+          {matchesSearch('hero latar foto judul subjudul checkout keranjang whatsapp') && (
+            <EditorSectionCard
+              step="01"
+              title="Hero & Foto Latar Checkout"
+              location="Checkout · Bagian Atas (/checkout)"
+              icon="wallpaper"
+              previewText={form.pages_copy.checkout_title}
+              previewImage={form.media.checkout_hero_bg}
+              open={isSectionOpen('checkout-hero')}
+              onToggle={() => toggleCard('checkout-hero')}
+            >
+              <EditorImageField
+                label="Foto Latar Belakang Hero Checkout"
+                src={form.media.checkout_hero_bg}
+                onUrlChange={(url) => updateMedia('checkout_hero_bg', url)}
+                onUploadFile={(e) =>
+                  uploadAsset(e, 'website', 'checkout_hero_bg', (url) =>
+                    updateMedia('checkout_hero_bg', url)
+                  )
+                }
+                uploading={uploadingKey === 'checkout_hero_bg'}
+                fallbackIcon="shopping_bag"
+              />
+              <div className="max-w-2xl mx-auto w-full flex flex-col gap-3">
+                <EditorField
+                  label="Judul Hero Checkout (Tengah)"
+                  kind="judul"
+                  required
+                  value={form.pages_copy.checkout_title}
+                  onChange={(v) => updatePageCopy('checkout_title', v)}
+                />
+                <EditorField
+                  label="Penjelasan / Subjudul Hero Checkout"
+                  kind="penjelasan"
+                  multiline
+                  rows={2}
+                  value={form.pages_copy.checkout_subtitle}
+                  onChange={(v) => updatePageCopy('checkout_subtitle', v)}
+                />
+              </div>
+            </EditorSectionCard>
+          )}
 
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Subjudul Blok Tambah Layanan
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.checkout_catalog_subtitle}
-                      onChange={(e) => updatePageCopy('checkout_catalog_subtitle', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
+          {/* 02: EXACT 7/5 2-Column Mirror of Checkout Workspace! */}
+          {matchesSearch(
+            'katalog tambah layanan bundling sewa alat tombol masuk keranjang kosong form brief target selesai deadline ringkasan dp whatsapp kirim salin mobile'
+          ) && (
+            <EditorSectionCard
+              step="02"
+              title="Workspace Checkout 2 Kolom (Kiri Katalog/Form · Kanan Ringkasan WA)"
+              location="Checkout · Tata Letak Utama (Persis Posisi Website)"
+              icon="view_column"
+              previewText={`${form.pages_copy.checkout_catalog_title} · ${form.pages_copy.checkout_submit_label}`}
+              open={isSectionOpen('checkout-workspace')}
+              onToggle={() => toggleCard('checkout-workspace')}
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                {/* LEFT COLUMN (7 cols): 1. Katalog -> 2. Keranjang -> 3. Form Brief */}
+                <div className="lg:col-span-7 flex flex-col gap-4">
+                  {/* Blok 1: Katalog Tambah Item */}
+                  <div className="p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-outline-variant/60">
+                      <span className="font-body text-xs font-semibold text-on-surface">
+                        Blok Kiri 1 · Katalog Tambah Item
+                      </span>
+                      <div className="inline-flex p-0.5 rounded-lg bg-surface-container-low border border-outline-variant gap-0.5">
+                        {(
+                          [
+                            ['jasa', form.pages_copy.catalog_tab_jasa || 'Layanan Jasa'],
+                            ['bundling', form.pages_copy.catalog_tab_bundling || 'Paket Bundling'],
+                            ['sewa-alat', form.pages_copy.catalog_tab_rental || 'Sewa Alat'],
+                          ] as const
+                        ).map(([gKey, gLabel]) => (
+                          <button
+                            key={gKey}
+                            type="button"
+                            onClick={() => setCheckoutCatalogPreviewTab(gKey)}
+                            className={`px-2.5 py-1 rounded text-[11px] font-body font-medium transition-colors ${
+                              checkoutCatalogPreviewTab === gKey
+                                ? 'bg-primary text-on-primary'
+                                : 'text-on-surface-variant hover:text-primary'
+                            }`}
+                          >
+                            {gLabel}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
 
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Blok Keranjang Pesanan
+                    {checkoutCatalogPreviewTab === 'jasa' && (
+                      <div className="flex flex-col gap-3">
+                        <EditorField
+                          label="Judul Katalog (Tab Layanan Jasa)"
+                          kind="judul"
+                          value={form.pages_copy.checkout_catalog_title}
+                          onChange={(v) => updatePageCopy('checkout_catalog_title', v)}
+                        />
+                        <EditorField
+                          label="Penjelasan Katalog (Tab Layanan Jasa)"
+                          kind="penjelasan"
+                          value={form.pages_copy.checkout_catalog_subtitle}
+                          onChange={(v) => updatePageCopy('checkout_catalog_subtitle', v)}
+                        />
+                      </div>
+                    )}
+
+                    {checkoutCatalogPreviewTab === 'bundling' && (
+                      <div className="flex flex-col gap-3">
+                        <EditorField
+                          label="Judul Katalog (Tab Paket Bundling)"
+                          kind="judul"
+                          value={form.pages_copy.checkout_bundling_title}
+                          onChange={(v) => updatePageCopy('checkout_bundling_title', v)}
+                        />
+                        <EditorField
+                          label="Penjelasan Katalog (Tab Paket Bundling)"
+                          kind="penjelasan"
+                          value={form.pages_copy.checkout_bundling_subtitle}
+                          onChange={(v) => updatePageCopy('checkout_bundling_subtitle', v)}
+                        />
+                      </div>
+                    )}
+
+                    {checkoutCatalogPreviewTab === 'sewa-alat' && (
+                      <div className="flex flex-col gap-3">
+                        <EditorField
+                          label="Judul Katalog (Tab Sewa Alat)"
+                          kind="judul"
+                          value={form.pages_copy.checkout_rental_title}
+                          onChange={(v) => updatePageCopy('checkout_rental_title', v)}
+                        />
+                        <EditorField
+                          label="Penjelasan Katalog (Tab Sewa Alat)"
+                          kind="penjelasan"
+                          value={form.pages_copy.checkout_rental_subtitle}
+                          onChange={(v) => updatePageCopy('checkout_rental_subtitle', v)}
+                        />
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-3 pt-2 border-t border-outline-variant/60">
+                      <EditorField
+                        label="Tombol Tambah (+)"
+                        kind="tombol"
+                        value={form.pages_copy.checkout_add_cta}
+                        onChange={(v) => updatePageCopy('checkout_add_cta', v)}
+                      />
+                      <EditorField
+                        label="Teks Tombol Setelah Diklik (✓)"
+                        value={form.pages_copy.checkout_added_cta}
+                        onChange={(v) => updatePageCopy('checkout_added_cta', v)}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Blok 2: Keranjang Pesanan (No primary button on live website) */}
+                  <div className="p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3">
+                    <span className="font-body text-xs font-semibold text-on-surface">
+                      Blok Kiri 2 · Keranjang Pesanan Anda
                     </span>
-                    <input
-                      type="text"
+                    <EditorField
+                      label="Judul Keranjang"
+                      kind="judul"
                       value={form.pages_copy.checkout_cart_title}
-                      onChange={(e) => updatePageCopy('checkout_cart_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                      onChange={(v) => updatePageCopy('checkout_cart_title', v)}
                     />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Pesan Utama Keranjang Kosong
-                    </span>
-                    <input
-                      type="text"
+                    <EditorField
+                      label="Judul saat Keranjang Kosong"
+                      kind="judul"
                       value={form.pages_copy.checkout_empty_title}
-                      onChange={(e) => updatePageCopy('checkout_empty_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                      onChange={(v) => updatePageCopy('checkout_empty_title', v)}
                     />
-                  </label>
-
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Keterangan Keranjang Kosong
-                    </span>
-                    <input
-                      type="text"
+                    <EditorField
+                      label="Penjelasan saat Keranjang Kosong"
+                      kind="penjelasan"
                       value={form.pages_copy.checkout_empty_subtitle}
-                      onChange={(e) => updatePageCopy('checkout_empty_subtitle', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                      onChange={(v) => updatePageCopy('checkout_empty_subtitle', v)}
                     />
-                  </label>
+                  </div>
 
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Blok Detail Pemesan &amp; Brief
+                  {/* Blok 3: Form Brief & Target Selesai */}
+                  <div className="p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3">
+                    <span className="font-body text-xs font-semibold text-on-surface">
+                      Blok Kiri 3 · Detail Pemesan &amp; Brief
                     </span>
-                    <input
-                      type="text"
+                    <EditorField
+                      label="Judul Formulir Brief"
+                      kind="judul"
                       value={form.pages_copy.checkout_form_title}
-                      onChange={(e) => updatePageCopy('checkout_form_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                      onChange={(v) => updatePageCopy('checkout_form_title', v)}
                     />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Subjudul Blok Detail Pemesan
-                    </span>
-                    <input
-                      type="text"
+                    <EditorField
+                      label="Penjelasan Formulir Brief"
+                      kind="penjelasan"
                       value={form.pages_copy.checkout_form_subtitle}
-                      onChange={(e) => updatePageCopy('checkout_form_subtitle', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                      onChange={(v) => updatePageCopy('checkout_form_subtitle', v)}
                     />
-                  </label>
-
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Pilihan Dropdown Target Selesai (1 Pilihan per Baris)
-                    </span>
-                    <textarea
+                    <EditorField
+                      label="Pilihan Dropdown Target Selesai (1 opsi per baris)"
+                      kind="data"
+                      multiline
                       rows={3}
                       value={deadlineOptionsText}
-                      onChange={(e) => setDeadlineOptionsText(e.target.value)}
-                      placeholder={'Normal (5–7 Hari Kerja)\nEkspres (2–3 Hari Kerja)\nJadwal Fleksibel'}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                      onChange={setDeadlineOptionsText}
                     />
-                  </label>
-
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Placeholder Kolom Catatan Brief
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.checkout_notes_placeholder}
-                      onChange={(e) => updatePageCopy('checkout_notes_placeholder', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Label Atas Ringkasan Pesanan
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.checkout_summary_eyebrow}
-                      onChange={(e) => updatePageCopy('checkout_summary_eyebrow', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Ringkasan Estimasi
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.checkout_summary_title}
-                      onChange={(e) => updatePageCopy('checkout_summary_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Judul Pratinjau Template Chat WhatsApp
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.checkout_wa_preview_title}
-                      onChange={(e) => updatePageCopy('checkout_wa_preview_title', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Teks Tombol Kirim Pesanan WhatsApp
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.checkout_submit_label}
-                      onChange={(e) => updatePageCopy('checkout_submit_label', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Teks Tombol Salin Template Chat
-                    </span>
-                    <input
-                      type="text"
-                      value={form.pages_copy.checkout_copy_label}
-                      onChange={(e) => updatePageCopy('checkout_copy_label', e.target.value)}
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
-                    />
-                  </label>
-
-                  <label className="md:col-span-2 flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-outline uppercase">
-                      Deskripsi Footer Khusus Checkout (Opsional)
-                    </span>
-                    <textarea
+                    <EditorField
+                      label="Placeholder Catatan / Referensi Brief"
+                      kind="penjelasan"
+                      multiline
                       rows={2}
-                      value={form.pages_copy.checkout_footer_subtitle}
-                      onChange={(e) => updatePageCopy('checkout_footer_subtitle', e.target.value)}
-                      placeholder="Kosongkan untuk mengikuti deskripsi footer utama."
-                      className="px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-sm"
+                      value={form.pages_copy.checkout_notes_placeholder}
+                      onChange={(v) => updatePageCopy('checkout_notes_placeholder', v)}
                     />
-                  </label>
+                  </div>
                 </div>
-              </article>
-            </div>
+
+                {/* RIGHT COLUMN (5 cols): Sticky Ringkasan Pesanan & WhatsApp */}
+                <div className="lg:col-span-5 p-4 rounded-md bg-surface border-2 border-primary/30 flex flex-col gap-3.5">
+                  <span className="font-body text-xs font-semibold text-on-surface">
+                    Kolom Kanan · Ringkasan Pesanan &amp; WhatsApp
+                  </span>
+                  <EditorField
+                    label="Judul Total Estimasi"
+                    kind="judul"
+                    value={form.pages_copy.checkout_summary_title}
+                    onChange={(v) => updatePageCopy('checkout_summary_title', v)}
+                  />
+                  <EditorField
+                    label="Persentase Estimasi DP Awal (%)"
+                    kind="data"
+                    type="number"
+                    min={0}
+                    max={100}
+                    hint="Contoh: 50 = DP 50% dari total pesanan."
+                    value={String(form.pages_copy.checkout_dp_percent)}
+                    onChange={(v) =>
+                      updatePageCopy(
+                        'checkout_dp_percent',
+                        Math.max(0, Math.min(100, Number(v) || 0))
+                      )
+                    }
+                  />
+                  <EditorField
+                    label="Judul Pratinjau Template Chat WA"
+                    kind="judul"
+                    value={form.pages_copy.checkout_wa_preview_title}
+                    onChange={(v) => updatePageCopy('checkout_wa_preview_title', v)}
+                  />
+                  <div className="pt-2 border-t border-outline-variant/60 flex flex-col gap-3">
+                    <EditorField
+                      label="Tombol Utama (Biru · Kirim WA)"
+                      kind="tombol"
+                      value={form.pages_copy.checkout_submit_label}
+                      onChange={(v) => updatePageCopy('checkout_submit_label', v)}
+                    />
+                    <EditorField
+                      label="Tombol Sekunder (Putih · Salin Chat)"
+                      kind="tombol"
+                      value={form.pages_copy.checkout_copy_label}
+                      onChange={(v) => updatePageCopy('checkout_copy_label', v)}
+                    />
+                    <EditorField
+                      label="Tombol Checkout pada Bar Melayang Mobile"
+                      kind="tombol"
+                      value={form.pages_copy.checkout_mobile_cta}
+                      onChange={(v) => updatePageCopy('checkout_mobile_cta', v)}
+                    />
+                  </div>
+                </div>
+              </div>
+            </EditorSectionCard>
+          )}
+
+          {/* 03: Footer Khusus Checkout */}
+          {matchesSearch('footer khusus checkout subjudul kolaborasi') && (
+            <EditorSectionCard
+              step="03"
+              title="Subjudul Footer Khusus Halaman Checkout"
+              location="Checkout · Bagian Paling Bawah (#kontak)"
+              icon="contact_mail"
+              previewText={form.pages_copy.checkout_footer_subtitle}
+              open={isSectionOpen('checkout-footer')}
+              onToggle={() => toggleCard('checkout-footer')}
+            >
+              <EditorField
+                label="Subjudul Footer Halaman Checkout"
+                kind="penjelasan"
+                multiline
+                rows={2}
+                value={form.pages_copy.checkout_footer_subtitle}
+                onChange={(v) => updatePageCopy('checkout_footer_subtitle', v)}
+              />
+            </EditorSectionCard>
           )}
         </div>
       )}
 
       {/* ================================================================= */}
-      {/* SUB-TAB 4: IDENTITAS, KONTAK & KAPASITAS                          */}
+      {/* TAB 5: HEADER, FOOTER & KONTAK — MIRROR BAR HEADER & FOOTER 2-KOL */}
       {/* ================================================================= */}
-      {subTab === 'identity' && (
-        <article
-          key="identity"
-          className="tab-panel-enter bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-lg"
-        >
-          <div className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-md">
-            <span className="font-label text-label-md text-primary uppercase">
-              Identitas &amp; Kontak Resmi
-            </span>
-            <h2 className="font-headline text-title-lg text-on-surface">
-              Brand, WhatsApp Checkout, Sosial Media &amp; Kapasitas Studio
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-outline uppercase">Nama Studio</span>
-              <input
-                type="text"
-                required
-                value={form.studio_name}
-                onChange={(e) => setForm((p) => ({ ...p, studio_name: e.target.value }))}
-                className="px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-outline uppercase">
-                Nomor WhatsApp Admin (Checkout)
-              </span>
-              <input
-                type="text"
-                required
-                value={form.wa_number}
-                onChange={(e) => setForm((p) => ({ ...p, wa_number: e.target.value }))}
-                className="px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md tabular-nums"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-outline uppercase">Email Resmi</span>
-              <input
-                type="email"
-                required
-                value={form.email}
-                onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                className="px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-outline uppercase">
-                Link Instagram
-              </span>
-              <input
-                type="url"
-                value={form.instagram_url}
-                onChange={(e) => setForm((p) => ({ ...p, instagram_url: e.target.value }))}
-                className="px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-outline uppercase">Link YouTube</span>
-              <input
-                type="url"
-                value={form.youtube_url}
-                onChange={(e) => setForm((p) => ({ ...p, youtube_url: e.target.value }))}
-                className="px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-outline uppercase">
-                Teks Hak Cipta Footer
-              </span>
-              <input
-                type="text"
-                required
-                value={form.copyright_text}
-                onChange={(e) => setForm((p) => ({ ...p, copyright_text: e.target.value }))}
-                className="px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-outline uppercase">
-                Kapasitas Studio Minggu Ini (%)
-              </span>
-              <input
-                type="number"
-                min={0}
-                max={100}
-                value={form.studio_capacity_percent}
-                onChange={(e) =>
-                  setForm((p) => ({
-                    ...p,
-                    studio_capacity_percent: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
-                  }))
-                }
-                className="px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md tabular-nums"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-outline uppercase">
-                Catatan Kapasitas Studio
-              </span>
-              <input
-                type="text"
-                value={form.studio_capacity_note}
-                onChange={(e) => setForm((p) => ({ ...p, studio_capacity_note: e.target.value }))}
-                className="px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md"
-              />
-            </label>
-          </div>
-        </article>
-      )}
-
-      {/* ================================================================= */}
-      {/* SUB-TAB 5: TEMA & VISIBILITAS SEKSI                               */}
-      {/* ================================================================= */}
-      {subTab === 'theme' && (
-        <div key="theme" className="tab-panel-enter flex flex-col gap-gutter-lg">
-          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-lg">
-            <div className="border-b border-outline-variant pb-gutter-md">
-              <span className="font-label text-label-md text-primary uppercase">
-                Desain &amp; Tema
-              </span>
-              <h2 className="font-headline text-title-lg text-on-surface">
-                Warna Website, Gradasi &amp; Tipografi
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-              <div className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Palet Warna Utama
-                </span>
-                <StudioSelect
-                  value={form.theme_preset}
-                  ariaLabel="Palet Warna Utama"
-                  options={[
-                    { value: 'blue-white' as ThemePreset, label: 'Biru Cerah Gradasi Putih (Aktif)' },
-                    { value: 'cyan-fresh' as ThemePreset, label: 'Biru Sian Kreatif' },
-                    { value: 'ocean-clean' as ThemePreset, label: 'Biru Laut Minimalis' },
-                  ]}
-                  onChange={(val) => setForm((p) => ({ ...p, theme_preset: val }))}
-                  className="w-full min-h-[44px] px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Pasangan Font
-                </span>
-                <StudioSelect
-                  value={form.font_pair}
-                  ariaLabel="Pasangan Font"
-                  options={[
-                    { value: 'redhat-instrument' as FontPair, label: 'Red Hat Text + Instrument Sans' },
-                    { value: 'plusjakarta' as FontPair, label: 'Plus Jakarta Sans + Inter' },
-                    { value: 'space-grotesk' as FontPair, label: 'Space Grotesk + DM Sans' },
-                  ]}
-                  onChange={(val) => setForm((p) => ({ ...p, font_pair: val }))}
-                  className="w-full min-h-[44px] px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-outline uppercase">
-                  Bentuk Sudut Kartu &amp; Tombol
-                </span>
-                <StudioSelect
-                  value={form.radius_style}
-                  ariaLabel="Bentuk Sudut Kartu dan Tombol"
-                  options={[
-                    { value: 'balanced' as RadiusStyle, label: 'Modern Seimbang (6px / 12px)' },
-                    { value: 'soft' as RadiusStyle, label: 'Membulat Lembut (12px / 20px)' },
-                    { value: 'sharp' as RadiusStyle, label: 'Tegas Minimalis (4px / 6px)' },
-                  ]}
-                  onChange={(val) => setForm((p) => ({ ...p, radius_style: val }))}
-                  className="w-full min-h-[44px] px-gutter-md py-2.5 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface"
-                />
-              </div>
-            </div>
-          </article>
-
-          <article className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-gutter-lg">
-            <div className="border-b border-outline-variant pb-gutter-md">
-              <span className="font-label text-label-md text-primary uppercase">
-                Navigasi &amp; Bagian Halaman
-              </span>
-              <h2 className="font-headline text-title-lg text-on-surface">
-                Atur Menu Header &amp; Seksi yang Ditampilkan
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-              {(
-                [
-                  ['services_grid', 'Bagian 6 Kartu Layanan'],
-                  ['showcase_3d', 'Showcase 3D Logo & Text'],
-                  ['pricing_page', 'Halaman Paket & Harga'],
-                  ['case_studies', 'Testimoni & Studi Kasus'],
-                  ['checkout_wa', 'Keranjang & Checkout WA'],
-                  ['footer_contact', 'Footer Halo, Mari Berkolaborasi'],
-                ] as const
-              ).map(([key, label]) => (
-                <label
-                  key={key}
-                  className="card-motion-sm studio-spotlight p-gutter-md rounded bg-surface-container-low hover:bg-surface border border-outline-variant hover:border-primary/60 flex items-center justify-between gap-gutter-sm cursor-pointer"
-                >
-                  <span className="font-body text-body-md text-on-surface">{label}</span>
-                  <input
-                    type="checkbox"
-                    checked={form.sections[key]}
-                    onChange={() => toggleSection(key)}
-                    className="w-5 h-5 rounded text-primary border-outline-variant focus:ring-primary"
+      {activeTab === 'global' && (
+        <div key="global" className="tab-panel-enter flex flex-col gap-3.5">
+          {/* 01: Exact Top Header Mirror: Left Logo | Center 4 Nav Tabs | Right CTA Button */}
+          {matchesSearch(
+            'header logo studio tinggi px nama brand menu navigasi beranda paket harga portofolio checkout keranjang tombol hubungi kami'
+          ) && (
+            <EditorSectionCard
+              step="01"
+              title="Bar Header Website (Kiri Logo · Tengah 4 Menu · Kanan Tombol CTA)"
+              location="Tampil di Bagian Paling Atas Semua Halaman"
+              icon="web_asset"
+              previewImage={form.logo_url}
+              previewText={`${form.studio_name} · ${form.home_sections.header_cta_label}`}
+              open={isSectionOpen('global-header')}
+              onToggle={() => toggleCard('global-header')}
+            >
+              {/* Left-to-Right Visual Mirror of the Header Bar */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                {/* Kiri: Logo & Nama Brand */}
+                <div className="lg:col-span-4 flex flex-col gap-3">
+                  <EditorImageField
+                    label="Logo Kiri Header"
+                    src={form.logo_url}
+                    onUrlChange={(url) => setForm((p) => ({ ...p, logo_url: url }))}
+                    onUploadFile={(e) =>
+                      uploadAsset(e, 'branding', 'logo_url', (url) =>
+                        setForm((p) => ({ ...p, logo_url: url }))
+                      )
+                    }
+                    uploading={uploadingKey === 'logo_url'}
+                    contain
+                    previewHeightPx={form.logo_height}
+                    stacked
                   />
-                </label>
-              ))}
-            </div>
-          </article>
+                  <div className="p-3.5 rounded-md bg-surface border border-outline-variant grid grid-cols-2 gap-3">
+                    <EditorField
+                      label="Nama Brand"
+                      kind="judul"
+                      required
+                      value={form.studio_name}
+                      onChange={(v) => setForm((p) => ({ ...p, studio_name: v }))}
+                    />
+                    <EditorField
+                      label="Tinggi Logo (px)"
+                      kind="data"
+                      type="number"
+                      min={20}
+                      max={64}
+                      value={String(form.logo_height)}
+                      onChange={(v) =>
+                        setForm((p) => ({
+                          ...p,
+                          logo_height: Math.max(20, Math.min(64, Number(v) || 32)),
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                {/* Tengah: 4 Tab Navigasi Desktop & Mobile */}
+                <div className="lg:col-span-5 p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3">
+                  <span className="font-body text-xs font-semibold text-on-surface">
+                    Tengah Header &amp; Footer Mobile · 4 Tab Navigasi
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <EditorField
+                      label="Tab 1 (Beranda)"
+                      kind="filter"
+                      value={form.home_sections.nav_home_label}
+                      onChange={(v) => updateHomeField('nav_home_label', v)}
+                    />
+                    <EditorField
+                      label="Tab 3 (Portofolio)"
+                      kind="filter"
+                      value={form.home_sections.nav_portfolio_label}
+                      onChange={(v) => updateHomeField('nav_portfolio_label', v)}
+                    />
+                    <EditorField
+                      label="Tab 2 Desktop"
+                      kind="filter"
+                      value={form.home_sections.nav_pricing_label}
+                      onChange={(v) => updateHomeField('nav_pricing_label', v)}
+                    />
+                    <EditorField
+                      label="Tab 2 Mobile (Singkat)"
+                      kind="filter"
+                      value={form.home_sections.nav_pricing_short}
+                      onChange={(v) => updateHomeField('nav_pricing_short', v)}
+                    />
+                    <EditorField
+                      label="Tab 4 Desktop"
+                      kind="filter"
+                      value={form.home_sections.nav_checkout_label}
+                      onChange={(v) => updateHomeField('nav_checkout_label', v)}
+                    />
+                    <EditorField
+                      label="Tab 4 Mobile (Singkat)"
+                      kind="filter"
+                      value={form.home_sections.nav_checkout_short}
+                      onChange={(v) => updateHomeField('nav_checkout_short', v)}
+                    />
+                  </div>
+                </div>
+
+                {/* Kanan: Tombol Biru CTA */}
+                <div className="lg:col-span-3 p-4 rounded-md bg-primary/5 border border-primary/30 flex flex-col gap-3">
+                  <span className="font-body text-xs font-semibold text-on-surface">
+                    Kanan Atas Header
+                  </span>
+                  <EditorField
+                    label="Tombol CTA Biru"
+                    kind="tombol"
+                    required
+                    hint="Mengarah ke seksi Mari Berkolaborasi di bawah halaman."
+                    value={form.home_sections.header_cta_label}
+                    onChange={(v) => updateHomeField('header_cta_label', v)}
+                  />
+                </div>
+              </div>
+            </EditorSectionCard>
+          )}
+
+          {/* 02: Exact Footer 2-Column Mirror (Left Heading/Email/WA | Right Form + CTA | Bottom Copyright/Sosmed) */}
+          {matchesSearch(
+            'footer mari berkolaborasi formulir kontak email whatsapp instagram youtube tombol kirim pesan placeholder hak cipta copyright'
+          ) && (
+            <EditorSectionCard
+              step="02"
+              title="Footer & Formulir Kolaborasi (Kiri Info Kontak · Kanan Form Pesan)"
+              location="Tampil di Bagian Paling Bawah Semua Halaman (#kontak)"
+              icon="contact_mail"
+              previewText={form.home_sections.footer.title}
+              open={isSectionOpen('global-footer')}
+              onToggle={() => toggleCard('global-footer')}
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                {/* Kiri Footer */}
+                <div className="lg:col-span-5 p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3">
+                  <span className="font-body text-xs font-semibold text-on-surface">
+                    Kolom Kiri Footer · Ajakan &amp; Kontak Langsung
+                  </span>
+                  <EditorField
+                    label="Judul Utama Footer"
+                    kind="judul"
+                    required
+                    value={form.home_sections.footer.title}
+                    onChange={(v) =>
+                      updateHomeField('footer', { ...form.home_sections.footer, title: v })
+                    }
+                  />
+                  <EditorField
+                    label="Penjelasan Footer Utama"
+                    kind="penjelasan"
+                    multiline
+                    rows={3}
+                    value={form.home_sections.footer.subtitle}
+                    onChange={(v) =>
+                      updateHomeField('footer', { ...form.home_sections.footer, subtitle: v })
+                    }
+                  />
+                  <EditorField
+                    label="Email Resmi Studio"
+                    kind="data"
+                    type="email"
+                    required
+                    value={form.email}
+                    onChange={(v) => setForm((p) => ({ ...p, email: v }))}
+                  />
+                  <EditorField
+                    label="Nomor WhatsApp Admin"
+                    kind="data"
+                    required
+                    hint="Dipakai di tautan WhatsApp Footer & Checkout."
+                    value={form.wa_number}
+                    onChange={(v) => setForm((p) => ({ ...p, wa_number: v }))}
+                  />
+                </div>
+
+                {/* Kanan Footer */}
+                <div className="lg:col-span-7 p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3">
+                  <span className="font-body text-xs font-semibold text-on-surface">
+                    Kolom Kanan Footer · Formulir Kirim Pesan
+                  </span>
+                  <EditorField
+                    label="Placeholder Kolom Detail Proyek"
+                    kind="penjelasan"
+                    multiline
+                    rows={3}
+                    value={form.home_sections.footer_notes_placeholder}
+                    onChange={(v) => updateHomeField('footer_notes_placeholder', v)}
+                  />
+                  <div className="max-w-xs sm:ml-auto w-full">
+                    <EditorField
+                      label="Tombol Kirim Pesan (Kanan Bawah Form)"
+                      kind="tombol"
+                      required
+                      value={form.home_sections.footer.cta_label}
+                      onChange={(v) =>
+                        updateHomeField('footer', { ...form.home_sections.footer, cta_label: v })
+                      }
+                    />
+                  </div>
+
+                  {/* Baris Paling Bawah Footer: Copyright + Sosmed */}
+                  <div className="pt-3 mt-1 border-t border-outline-variant/70 flex flex-col gap-3">
+                    <span className="font-body text-xs font-semibold text-outline">
+                      Baris Paling Bawah · Hak Cipta &amp; Media Sosial
+                    </span>
+                    <EditorField
+                      label="Teks Hak Cipta (Copyright)"
+                      kind="data"
+                      required
+                      value={form.copyright_text}
+                      onChange={(v) => setForm((p) => ({ ...p, copyright_text: v }))}
+                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <EditorField
+                        label="URL Instagram"
+                        kind="data"
+                        value={form.instagram_url}
+                        onChange={(v) => setForm((p) => ({ ...p, instagram_url: v }))}
+                      />
+                      <EditorField
+                        label="URL YouTube"
+                        kind="data"
+                        value={form.youtube_url}
+                        onChange={(v) => setForm((p) => ({ ...p, youtube_url: v }))}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </EditorSectionCard>
+          )}
+
+          {/* 03: Kapasitas Studio (Admin Ringkasan Widget) */}
+          {matchesSearch('kapasitas studio slot produksi minggu ini catatan') && (
+            <EditorSectionCard
+              step="03"
+              title="Kapasitas Studio Minggu Ini (Widget Ringkasan Admin)"
+              location="Dashboard Admin · Tab Ringkas"
+              icon="speed"
+              previewText={`${form.studio_capacity_percent}% · ${form.studio_capacity_note}`}
+              open={isSectionOpen('global-capacity')}
+              onToggle={() => toggleCard('global-capacity')}
+            >
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div className="md:col-span-4">
+                  <EditorField
+                    label="Persentase Kapasitas (%)"
+                    kind="data"
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={String(form.studio_capacity_percent)}
+                    onChange={(v) =>
+                      setForm((p) => ({
+                        ...p,
+                        studio_capacity_percent: Math.max(0, Math.min(100, Number(v) || 0)),
+                      }))
+                    }
+                  />
+                </div>
+                <div className="md:col-span-8">
+                  <EditorField
+                    label="Catatan Slot Produksi"
+                    kind="penjelasan"
+                    value={form.studio_capacity_note}
+                    onChange={(v) => setForm((p) => ({ ...p, studio_capacity_note: v }))}
+                  />
+                </div>
+              </div>
+            </EditorSectionCard>
+          )}
         </div>
       )}
 
-      {/* Persistent Sticky Bottom Save Bar (floats cleanly above AdminMobileBottomNav on < lg) */}
-      <div className="sticky bottom-[calc(6.2rem+env(safe-area-inset-bottom))] lg:bottom-3 z-20 bg-surface/95 backdrop-blur-md border-2 border-primary/30 rounded-md p-3 sm:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-gutter-md shadow-[0_14px_30px_-18px_rgba(0,83,219,0.28)]">
-        <p className="hidden sm:block font-body text-body-sm text-on-surface-variant">
-          Semua perubahan teks &amp; foto disimpan langsung ke Supabase dan aktif di seluruh
-          halaman publik ANINDITA.
-        </p>
-        <div className="flex items-center gap-2 sm:gap-gutter-sm w-full sm:w-auto">
+      {/* ================================================================= */}
+      {/* TAB 6: TEMA & VISIBILITAS SEKSI                                   */}
+      {/* ================================================================= */}
+      {activeTab === 'theme' && (
+        <div key="theme" className="tab-panel-enter flex flex-col gap-3.5">
+          {matchesSearch('tema warna palet font tipografi sudut radius kartu tombol') && (
+            <EditorSectionCard
+              step="01"
+              title="Warna Website, Pasangan Font & Sudut Kartu"
+              location="Gaya Visual Global Seluruh Website"
+              icon="palette"
+              previewText={`${form.theme_preset} · ${form.font_pair}`}
+              open={isSectionOpen('theme-style')}
+              onToggle={() => toggleCard('theme-style')}
+            >
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                    Palet Warna Utama
+                  </span>
+                  <StudioSelect
+                    value={form.theme_preset}
+                    ariaLabel="Palet Warna Utama"
+                    options={[
+                      { value: 'blue-white' as ThemePreset, label: 'Biru Cerah Gradasi Putih' },
+                      { value: 'cyan-fresh' as ThemePreset, label: 'Biru Sian Kreatif' },
+                      { value: 'ocean-clean' as ThemePreset, label: 'Biru Laut Minimalis' },
+                    ]}
+                    onChange={(val) => setForm((p) => ({ ...p, theme_preset: val }))}
+                    className="w-full min-h-[42px] px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                    Pasangan Font
+                  </span>
+                  <StudioSelect
+                    value={form.font_pair}
+                    ariaLabel="Pasangan Font"
+                    options={[
+                      {
+                        value: 'redhat-instrument' as FontPair,
+                        label: 'Red Hat Text + Instrument Sans',
+                      },
+                      { value: 'plusjakarta' as FontPair, label: 'Plus Jakarta Sans + Inter' },
+                      { value: 'space-grotesk' as FontPair, label: 'Space Grotesk + DM Sans' },
+                    ]}
+                    onChange={(val) => setForm((p) => ({ ...p, font_pair: val }))}
+                    className="w-full min-h-[42px] px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                    Bentuk Sudut Kartu &amp; Tombol
+                  </span>
+                  <StudioSelect
+                    value={form.radius_style}
+                    ariaLabel="Bentuk Sudut Kartu dan Tombol"
+                    options={[
+                      { value: 'balanced' as RadiusStyle, label: 'Modern Seimbang (6px / 12px)' },
+                      { value: 'soft' as RadiusStyle, label: 'Membulat Lembut (12px / 20px)' },
+                      { value: 'sharp' as RadiusStyle, label: 'Tegas Minimalis (4px / 6px)' },
+                    ]}
+                    onChange={(val) => setForm((p) => ({ ...p, radius_style: val }))}
+                    className="w-full min-h-[42px] px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm text-on-surface"
+                  />
+                </div>
+              </div>
+            </EditorSectionCard>
+          )}
+
+          {matchesSearch('visibilitas tampilkan sembunyikan menu seksi grid 3d paket portofolio checkout footer') && (
+            <EditorSectionCard
+              step="02"
+              title="Tampilkan / Sembunyikan Menu & Seksi Website"
+              location="Kontrol Visibilitas Halaman Publik"
+              icon="visibility"
+              previewText={`${Object.values(form.sections).filter(Boolean).length} dari 6 seksi aktif`}
+              open={isSectionOpen('theme-visibility')}
+              onToggle={() => toggleCard('theme-visibility')}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {(
+                  [
+                    ['services_grid', 'Grid Layanan Kreatif (Beranda)'],
+                    ['showcase_3d', 'Seksi 3D Animasi (Beranda)'],
+                    ['pricing_page', 'Menu Tab Paket & Harga'],
+                    ['case_studies', 'Menu Tab Portofolio'],
+                    ['checkout_wa', 'Menu Tab Checkout WA'],
+                    ['footer_contact', 'Formulir Kolaborasi Footer'],
+                  ] as const
+                ).map(([key, label]) => {
+                  const checked = form.sections[key];
+                  return (
+                    <label
+                      key={key}
+                      className={`p-3.5 rounded border flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                        checked
+                          ? 'bg-surface border-primary/40 hover:border-primary'
+                          : 'bg-surface-container-low border-outline-variant opacity-80'
+                      }`}
+                    >
+                      <span className="font-body text-body-sm text-on-surface">{label}</span>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleSectionVisibility(key)}
+                        className="w-5 h-5 rounded text-primary border-outline-variant focus:ring-primary shrink-0"
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+            </EditorSectionCard>
+          )}
+        </div>
+      )}
+
+      {/* Persistent Sticky Bottom Save Bar */}
+      <div
+        className={`sticky bottom-[calc(6.2rem+env(safe-area-inset-bottom))] lg:bottom-3 z-20 bg-surface/95 backdrop-blur-md rounded-md p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_14px_30px_-18px_rgba(0,83,219,0.28)] border-2 transition-colors ${
+          hasUnsavedChanges ? 'border-primary' : 'border-outline-variant'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span
+            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+              hasUnsavedChanges ? 'bg-primary animate-pulse' : 'bg-emerald-500'
+            }`}
+            aria-hidden="true"
+          />
+          <p className="font-body text-xs sm:text-body-sm text-on-surface-variant truncate">
+            {hasUnsavedChanges
+              ? 'Ada perubahan yang belum disimpan — klik Simpan Perubahan agar langsung aktif di website.'
+              : 'Semua konten website sudah tersinkron dengan Supabase.'}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
           <button
             type="button"
             disabled={saving}
             onClick={handleReset}
-            className="btn-motion flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-body-sm sm:text-label-lg px-3 sm:px-gutter-md py-2.5 rounded border border-primary hover:bg-surface-container-high disabled:opacity-60"
+            className="btn-motion flex-1 sm:flex-none min-h-[42px] inline-flex items-center justify-center gap-1.5 bg-surface text-primary font-body text-xs sm:text-label-lg px-3 sm:px-4 py-2 rounded border border-primary hover:bg-surface-container-high disabled:opacity-60"
           >
             <span>Reset</span>
           </button>
           <button
             type="submit"
             disabled={saving || uploadingKey !== null}
-            className="btn-motion btn-auto-sheen flex-[2] sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-body-sm sm:text-label-lg px-4 sm:px-gutter-lg py-2.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
+            className="btn-motion btn-auto-sheen flex-[2] sm:flex-none min-h-[42px] inline-flex items-center justify-center gap-1.5 bg-primary text-on-primary font-body text-xs sm:text-label-lg px-4 sm:px-5 py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
           >
             <span
-              className={`material-symbols-outlined text-title-md ${saving ? 'animate-spin' : ''}`}
+              className={`material-symbols-outlined text-[18px] ${saving ? 'animate-spin' : ''}`}
               aria-hidden="true"
             >
               save

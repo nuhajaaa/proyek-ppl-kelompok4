@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { parsePortfolioMedia } from '@/lib/media';
 
 interface ImageLightboxProps {
   src: string | null;
@@ -35,6 +36,8 @@ export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
     return null;
   }
 
+  const media = parsePortfolioMedia(src);
+
   return createPortal(
     <div
       role="dialog"
@@ -48,7 +51,7 @@ export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
       <button
         type="button"
         onClick={onClose}
-        aria-label="Tutup pratinjau gambar"
+        aria-label="Tutup pratinjau media"
         className="fixed top-4 right-4 sm:top-6 sm:right-6 z-10 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white border border-white/25 inline-flex items-center justify-center transition-colors"
       >
         <span className="material-symbols-outlined text-title-md" aria-hidden="true">
@@ -56,12 +59,38 @@ export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
         </span>
       </button>
 
-      <img
-        src={src}
-        alt={alt}
-        draggable={false}
-        className="modal-card-enter max-h-[88dvh] max-w-[92vw] w-auto h-auto object-contain rounded-lg shadow-2xl"
-      />
+      {media.kind === 'video' ? (
+        <video
+          key={media.src}
+          src={media.src}
+          controls
+          autoPlay
+          playsInline
+          onClick={(e) => e.stopPropagation()}
+          className="modal-card-enter max-h-[88dvh] max-w-[92vw] w-auto h-auto rounded-lg shadow-2xl bg-black"
+        />
+      ) : media.kind === 'youtube' || media.kind === 'vimeo' || media.kind === 'gdrive' ? (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="modal-card-enter w-[92vw] max-w-5xl aspect-video rounded-lg overflow-hidden shadow-2xl bg-black"
+        >
+          <iframe
+            key={media.embedUrl}
+            src={media.embedUrl}
+            title={alt}
+            allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+            allowFullScreen
+            className="w-full h-full border-0"
+          />
+        </div>
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          draggable={false}
+          className="modal-card-enter max-h-[88dvh] max-w-[92vw] w-auto h-auto object-contain rounded-lg shadow-2xl"
+        />
+      )}
     </div>,
     document.body
   );

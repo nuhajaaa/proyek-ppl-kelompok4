@@ -27,11 +27,14 @@ type FaqRow = Database['public']['Tables']['faqs']['Row'];
 
 export function mapServiceRow(row: ServiceRow): ServiceItem {
   const category = (
-    ['editing', 'produksi', '3d', 'bundling'].includes(row.category) ? row.category : 'editing'
+    ['editing', 'produksi', '3d', 'bundling', 'sewa-alat'].includes(row.category)
+      ? row.category
+      : 'editing'
   ) as ServiceItem['category'];
   const serviceType = (
     row.service_type === 'bundling' ? 'bundling' : 'satuan'
   ) as ServiceItem['service_type'];
+  const isRental = category === 'sewa-alat';
 
   const features = Array.isArray(row.features)
     ? row.features.filter((f): f is string => typeof f === 'string')
@@ -51,14 +54,18 @@ export function mapServiceRow(row: ServiceRow): ServiceItem {
     is_discount_highlight: Boolean(row.is_discount_highlight),
     price_label: row.price_label ?? 'Mulai dari',
     package: row.package ?? row.title,
-    estimate: row.estimate ?? '2–3 Hari Kerja',
-    icon: row.icon ?? 'movie_edit',
+    estimate: row.estimate ?? (isRental ? '1 Hari' : '2–3 Hari Kerja'),
+    icon: row.icon ?? (isRental ? 'photo_camera' : 'movie_edit'),
     media_url: row.media_url ?? '',
     gradient: row.gradient ?? 'linear-gradient(135deg, #DBEAFE 0%, #EEF4FF 55%, #FFFFFF 100%)',
     category,
-    category_label: row.category_label || (serviceType === 'bundling' ? 'Bundling' : 'Video & Motion'),
+    category_label:
+      row.category_label ||
+      (isRental ? 'Sewa Alat' : serviceType === 'bundling' ? 'Bundling' : 'Video & Motion'),
     service_type: serviceType,
-    unit_label: row.unit_label || (serviceType === 'bundling' ? '/ paket' : '/ layanan'),
+    unit_label:
+      row.unit_label ||
+      (isRental ? '/ hari' : serviceType === 'bundling' ? '/ paket' : '/ layanan'),
     features,
     is_popular: Boolean(row.is_popular),
     is_active: Boolean(row.is_active),
