@@ -65,12 +65,12 @@ export default async function PortofolioPage() {
             </div>
 
             {/* 3 Real Database-Driven Impact Metrics */}
-            <div className="w-full max-w-4xl grid grid-cols-3 gap-2 sm:gap-gutter-md items-stretch">
+            <div className="w-full max-w-4xl grid grid-cols-3 gap-2.5 sm:gap-5 items-stretch">
               {realMetrics.map((metric, idx) => (
                 <div
                   key={metric.label}
                   style={{ animationDelay: `${idx * 650}ms` }}
-                  className="animate-auto-float-subtle card-motion-sm studio-spotlight bg-surface/95 backdrop-blur-sm border border-outline-variant hover:border-primary/60 rounded-md p-2.5 sm:p-gutter-lg flex flex-col items-center justify-center gap-1"
+                  className="animate-auto-float-subtle card-motion-sm studio-spotlight bg-surface/95 backdrop-blur-md border border-outline-variant/85 hover:border-primary/55 rounded-xl p-3 sm:p-6 shadow-[0_14px_34px_-24px_rgba(0,83,219,0.24)] flex flex-col items-center justify-center gap-1.5 transition-all"
                 >
                   <AnimatedCounter
                     value={metric.value}

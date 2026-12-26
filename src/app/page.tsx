@@ -77,14 +77,14 @@ export default async function HomePage() {
               {/* Mobile & Tablet Seamless Running Text Pill */}
               <nav
                 aria-label="Navigasi Cepat Layanan"
-                className="lg:hidden w-full max-w-full py-2 rounded-full bg-surface-container/90 backdrop-blur border border-outline-variant overflow-hidden whitespace-nowrap"
+                className="lg:hidden w-full max-w-full py-2.5 rounded-full bg-surface/90 backdrop-blur-md border border-outline-variant/85 shadow-[0_10px_26px_-18px_rgba(0,83,219,0.25)] overflow-hidden whitespace-nowrap"
               >
                 <div className="quick-nav-marquee-viewport w-full">
                   <div className="quick-nav-marquee-track">
                     <div className="flex items-center shrink-0 gap-5 pr-5">
-                      {quickNavLinks.map((link) => (
+                      {quickNavLinks.map((link, idx) => (
                         <a
-                          key={link.label}
+                          key={`${link.label}-${idx}`}
                           href={link.href}
                           className="shrink-0 font-body text-body-sm text-on-surface-variant hover:text-primary active:text-primary transition-colors duration-state-change py-0.5"
                         >
@@ -93,9 +93,9 @@ export default async function HomePage() {
                       ))}
                     </div>
                     <div aria-hidden="true" className="flex items-center shrink-0 gap-5 pr-5">
-                      {quickNavLinks.map((link) => (
+                      {quickNavLinks.map((link, idx) => (
                         <a
-                          key={`${link.label}-dup`}
+                          key={`${link.label}-dup-${idx}`}
                           href={link.href}
                           tabIndex={-1}
                           className="shrink-0 font-body text-body-sm text-on-surface-variant hover:text-primary active:text-primary transition-colors duration-state-change py-0.5"
@@ -111,11 +111,11 @@ export default async function HomePage() {
               {/* Desktop Centered Static Pill */}
               <nav
                 aria-label="Navigasi Cepat Layanan"
-                className="hidden lg:flex items-center gap-gutter-lg px-gutter-lg py-2 rounded-full bg-surface-container/90 backdrop-blur border border-outline-variant max-w-full whitespace-nowrap"
+                className="hidden lg:flex items-center gap-gutter-lg px-7 py-2.5 rounded-full bg-surface/90 backdrop-blur-md border border-outline-variant/85 shadow-[0_10px_28px_-18px_rgba(0,83,219,0.28)] max-w-full whitespace-nowrap"
               >
-                {quickNavLinks.map((link) => (
+                {quickNavLinks.map((link, idx) => (
                   <a
-                    key={link.label}
+                    key={`desktop-${link.label}-${idx}`}
                     href={link.href}
                     className="shrink-0 font-body text-body-sm text-on-surface-variant hover:text-primary hover:-translate-y-0.5 transition-all duration-state-change py-0.5"
                   >
@@ -135,16 +135,16 @@ export default async function HomePage() {
                 {settings.hero_subtitle}
               </p>
 
-              <div className="animate-hero-up delay-225 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-gutter-md pt-1 w-full sm:w-auto">
+              <div className="animate-hero-up delay-225 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2 w-full sm:w-auto">
                 <Link
                   href="/checkout"
-                  className="btn-motion btn-auto-sheen animate-auto-glow-ring min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-xl py-3.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container"
+                  className="btn-motion btn-auto-sheen animate-auto-glow-ring min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-7 py-3.5 rounded-lg border border-primary shadow-[0_12px_26px_-12px_rgba(0,83,219,0.58)] hover:bg-primary-container hover:text-on-primary-container"
                 >
                   <span>{settings.hero_cta}</span>
                 </Link>
                 <Link
                   href="/portofolio"
-                  className="btn-motion min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-label-lg px-gutter-xl py-3.5 rounded border border-primary hover:bg-surface-container-high"
+                  className="btn-motion min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-surface/95 text-primary font-body text-label-lg px-7 py-3.5 rounded-lg border border-primary/50 shadow-[0_8px_22px_-16px_rgba(15,23,42,0.22)] hover:border-primary hover:bg-surface-container-high"
                 >
                   <span>{settings.hero_secondary_cta || 'Lihat Portofolio'}</span>
                 </Link>
@@ -189,7 +189,7 @@ export default async function HomePage() {
               </p>
               <Link
                 href="/paket-harga"
-                className="btn-motion min-h-[46px] md:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container"
+                className="btn-motion min-h-[46px] md:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-6 py-3 rounded-lg border border-primary shadow-[0_10px_24px_-12px_rgba(0,83,219,0.5)] hover:bg-primary-container hover:text-on-primary-container"
               >
                 <span>{hs.edit_video.cta_label}</span>
               </Link>
@@ -227,24 +227,24 @@ export default async function HomePage() {
                 </p>
               </Reveal>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-gutter-lg items-stretch">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 items-stretch">
                 {satuanServices.map((service, idx) => (
                   <Reveal key={service.id} variant="fade-up" delay={idx * 80} className="h-full">
-                    <article className="group card-motion studio-spotlight h-full flex flex-col justify-between gap-3 md:gap-gutter-md p-4 md:p-gutter-lg bg-surface-container border border-outline-variant rounded-md hover:border-primary hover:bg-surface">
-                      <div className="flex flex-col gap-2.5 md:gap-gutter-md">
-                        <div className="flex items-center gap-3 md:flex-col md:items-start md:gap-gutter-md">
+                    <article className="group card-motion studio-spotlight h-full flex flex-col justify-between gap-4 p-5 md:p-6 bg-surface border border-outline-variant/85 rounded-xl shadow-[0_12px_30px_-24px_rgba(15,23,42,0.2)] hover:border-primary/55 hover:shadow-[0_22px_44px_-24px_rgba(0,83,219,0.24)] transition-all">
+                      <div className="flex flex-col gap-3">
+                        <div className="flex items-center gap-3 md:flex-col md:items-start md:gap-3.5">
                           <div
                             style={{ animationDelay: `${idx * 450}ms` }}
-                            className="animate-auto-icon-bob icon-box-motion w-10 h-10 md:w-11 md:h-11 shrink-0 rounded bg-surface-container-high border border-outline-variant flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary group-hover:border-primary"
+                            className="animate-auto-icon-bob icon-box-motion w-11 h-11 shrink-0 rounded-xl bg-surface-container-high/80 border border-primary/15 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary group-hover:border-primary"
                           >
                             <span
-                              className="material-symbols-outlined text-title-lg md:text-headline-md"
+                              className="material-symbols-outlined text-[22px]"
                               aria-hidden="true"
                             >
                               {service.icon || 'movie_edit'}
                             </span>
                           </div>
-                          <header className="flex flex-col gap-0.5 md:gap-1 min-w-0">
+                          <header className="flex flex-col gap-0.5 min-w-0">
                             <h3 className="font-headline text-title-md md:text-title-lg text-on-surface group-hover:text-primary transition-colors leading-snug">
                               {service.title}
                             </h3>
@@ -253,13 +253,19 @@ export default async function HomePage() {
                             </p>
                           </header>
                         </div>
-                        <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant leading-relaxed">
+                        <p className="font-body text-body-sm text-on-surface-variant leading-relaxed">
                           {service.short_desc}
                         </p>
                       </div>
-                      <footer className="pt-2.5 md:pt-3 border-t border-outline-variant/60 flex items-center justify-between gap-2">
-                        <span className="font-label text-xs md:text-label-md text-primary">
-                          {service.estimate}
+                      <footer className="pt-3.5 border-t border-outline-variant/65 flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-body text-xs text-outline">
+                          <span
+                            className="material-symbols-outlined text-[15px] text-primary/80"
+                            aria-hidden="true"
+                          >
+                            schedule
+                          </span>
+                          <span>{service.estimate}</span>
                         </span>
                         <AddToCartButton
                           serviceId={service.id}
@@ -268,11 +274,11 @@ export default async function HomePage() {
                           imageUrl={service.media_url}
                           icon={service.icon || 'movie_edit'}
                           addedLabel="Masuk"
-                          className="min-h-[38px] md:min-h-0 px-3 md:px-0 py-1.5 md:py-1 rounded bg-surface md:bg-transparent border border-primary/35 md:border-0 inline-flex items-center gap-1 font-body text-label-lg text-primary hover:underline"
+                          className="min-h-[38px] md:min-h-[36px] px-3.5 py-1.5 rounded-lg bg-surface-container-low/80 md:bg-transparent border border-primary/35 md:border-transparent hover:md:bg-surface-container-low inline-flex items-center gap-1 font-body text-label-lg text-primary transition-colors"
                         >
                           <span>{hs.service_card_cta || 'Pesan'}</span>
                           <span
-                            className="material-symbols-outlined text-title-md arrow-nudge"
+                            className="material-symbols-outlined text-[18px] arrow-nudge"
                             aria-hidden="true"
                           >
                             arrow_forward
@@ -319,7 +325,7 @@ export default async function HomePage() {
                   imageUrl={settings.media.animasi_3d_img}
                   icon="view_in_ar"
                   addedLabel="Masuk Keranjang"
-                  className="btn-motion min-h-[46px] md:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container"
+                  className="btn-motion min-h-[46px] md:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-6 py-3 rounded-lg border border-primary shadow-[0_10px_24px_-12px_rgba(0,83,219,0.5)] hover:bg-primary-container hover:text-on-primary-container"
                 >
                   <span>{hs.animasi_3d.cta_label}</span>
                 </AddToCartButton>
@@ -355,7 +361,7 @@ export default async function HomePage() {
                 imageUrl={settings.media.produksi_img}
                 icon="videocam"
                 addedLabel="Masuk Keranjang"
-                className="btn-motion min-h-[46px] md:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container"
+                className="btn-motion min-h-[46px] md:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-6 py-3 rounded-lg border border-primary shadow-[0_10px_24px_-12px_rgba(0,83,219,0.5)] hover:bg-primary-container hover:text-on-primary-container"
               >
                 <span>{hs.produksi.cta_label}</span>
               </AddToCartButton>
@@ -401,7 +407,7 @@ export default async function HomePage() {
               </p>
               <a
                 href="#kontak"
-                className="btn-motion btn-auto-sheen animate-auto-glow-ring min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-xl py-3.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container"
+                className="btn-motion btn-auto-sheen animate-auto-glow-ring min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-7 py-3.5 rounded-lg border border-primary shadow-[0_12px_26px_-12px_rgba(0,83,219,0.55)] hover:bg-primary-container hover:text-on-primary-container"
               >
                 <span>{hs.banner.cta_label}</span>
               </a>
@@ -433,16 +439,16 @@ export default async function HomePage() {
               <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant text-pretty max-w-prose leading-relaxed">
                 {hs.tentang.description}
               </p>
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-gutter-md w-full sm:w-auto pt-1">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto pt-1">
                 <Link
                   href="/paket-harga"
-                  className="btn-motion min-h-[46px] md:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container"
+                  className="btn-motion min-h-[46px] md:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-6 py-3 rounded-lg border border-primary shadow-[0_10px_24px_-12px_rgba(0,83,219,0.5)] hover:bg-primary-container hover:text-on-primary-container"
                 >
                   <span>{hs.tentang.cta_primary}</span>
                 </Link>
                 <Link
                   href="/portofolio"
-                  className="btn-motion min-h-[46px] md:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-label-lg px-gutter-lg py-3 rounded border border-primary hover:bg-surface-container-high"
+                  className="btn-motion min-h-[46px] md:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm bg-surface text-primary font-body text-label-lg px-6 py-3 rounded-lg border border-primary/50 hover:border-primary hover:bg-surface-container-high"
                 >
                   <span>{hs.tentang.cta_secondary}</span>
                 </Link>
@@ -478,10 +484,10 @@ export default async function HomePage() {
               </Link>
             </Reveal>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-gutter-lg items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 items-stretch">
               {homePortfolio.map((item, idx) => (
                 <Reveal key={item.id} variant="curtain" delay={idx * 120} className="h-full">
-                  <article className="group card-motion studio-spotlight h-full flex flex-col justify-between bg-surface-container border border-outline-variant rounded-md overflow-hidden hover:border-primary hover:bg-surface">
+                  <article className="group card-motion studio-spotlight h-full flex flex-col justify-between bg-surface border border-outline-variant/85 rounded-xl overflow-hidden shadow-[0_14px_34px_-24px_rgba(15,23,42,0.22)] hover:border-primary/55 hover:shadow-[0_24px_48px_-26px_rgba(0,83,219,0.25)] transition-all">
                     <Link
                       href="/portofolio"
                       className="block media-frame media-auto-sheen aspect-[16/10] sm:aspect-video w-full bg-surface-container-high overflow-hidden"
@@ -493,25 +499,23 @@ export default async function HomePage() {
                         kenBurnsDelayMs={idx * 1600}
                       />
                     </Link>
-                    <div className="p-4 md:p-gutter-lg flex flex-col gap-3 md:gap-gutter-md flex-1 justify-between">
-                      <div className="flex flex-col gap-1.5 md:gap-2">
-                        <header className="flex flex-col gap-0.5 md:gap-1">
-                          <h3 className="font-headline text-title-md md:text-title-lg text-on-surface group-hover:text-primary transition-colors">
-                            {item.title}
-                          </h3>
-                        </header>
-                        <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant leading-relaxed">
+                    <div className="p-5 md:p-6 flex flex-col gap-3.5 flex-1 justify-between">
+                      <div className="flex flex-col gap-2">
+                        <h3 className="font-headline text-title-md md:text-title-lg text-on-surface group-hover:text-primary transition-colors leading-snug">
+                          {item.title}
+                        </h3>
+                        <p className="font-body text-body-sm text-on-surface-variant leading-relaxed">
                           {item.description}
                         </p>
                       </div>
-                      <footer className="pt-1 md:pt-2">
+                      <footer className="pt-3 border-t border-outline-variant/65">
                         <Link
                           href="/portofolio"
-                          className="inline-flex items-center gap-gutter-xs py-1.5 md:py-1 font-body text-label-lg text-primary hover:underline"
+                          className="inline-flex items-center gap-1.5 py-1 font-body text-label-lg text-primary hover:underline"
                         >
                           <span>{hs.portfolio_card_cta || 'Lihat Detail Proyek'}</span>
                           <span
-                            className="material-symbols-outlined text-title-md arrow-nudge"
+                            className="material-symbols-outlined text-[18px] arrow-nudge"
                             aria-hidden="true"
                           >
                             arrow_forward

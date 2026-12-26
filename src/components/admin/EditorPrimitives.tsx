@@ -22,7 +22,7 @@ interface EditorSectionCardProps {
  * Shows step number, location cue, and live preview snippet even while collapsed.
  */
 export function EditorSectionCard({
-  step,
+  step: _step,
   title,
   location,
   icon,
@@ -72,9 +72,8 @@ export function EditorSectionCard({
             </div>
           )}
           <span
-            className={`w-8 h-8 rounded-full border border-outline-variant bg-surface-container-low text-on-surface-variant inline-flex items-center justify-center transition-transform duration-250 ${
-              open ? 'rotate-180 border-primary/40 text-primary bg-primary-container/40' : ''
-            }`}
+            className={`w-8 h-8 rounded-full border border-outline-variant bg-surface-container-low text-on-surface-variant inline-flex items-center justify-center transition-transform duration-250 ${open ? 'rotate-180 border-primary/40 text-primary bg-primary-container/40' : ''
+              }`}
             aria-hidden="true"
           >
             <span className="material-symbols-outlined text-[20px]">expand_more</span>
@@ -202,9 +201,8 @@ export function EditorImageField({
         }
       >
         <div
-          className={`${stacked ? 'w-full' : 'sm:col-span-4'} rounded overflow-hidden border border-outline-variant bg-surface-container-low flex items-center justify-center ${
-            contain ? 'min-h-[88px] p-4' : aspectClass
-          }`}
+          className={`${stacked ? 'w-full' : 'sm:col-span-4'} rounded overflow-hidden border border-outline-variant bg-surface-container-low flex items-center justify-center ${contain ? 'min-h-[88px] p-4' : aspectClass
+            }`}
         >
           {contain ? (
             <img

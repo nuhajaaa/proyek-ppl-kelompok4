@@ -16,9 +16,16 @@ export async function createClient() {
         },
         setAll(cookiesToSet) {
           try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            );
+            cookiesToSet.forEach(({ name, value, options }) => {
+              const isClearing = value === '' || options?.maxAge === 0;
+              if (isClearing || name.includes('code-verifier')) {
+                cookieStore.set(name, value, options);
+              } else {
+                // Keep admin auth cookies as browser-session-only (no persistent maxAge/expires)
+                const { maxAge: _m, expires: _e, ...sessionOptions } = options ?? {};
+                cookieStore.set(name, value, sessionOptions);
+              }
+            });
           } catch {
             // Ignored when called from a Server Component; middleware handles cookie refresh.
           }

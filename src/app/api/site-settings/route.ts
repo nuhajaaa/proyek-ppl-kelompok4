@@ -22,7 +22,7 @@ const siteSettingsSchema = z.object({
   instagram_url: z.string().trim().max(500).optional().default(''),
   youtube_url: z.string().trim().max(500).optional().default(''),
   copyright_text: z.string().trim().min(1).max(200),
-  theme_preset: z.enum(['blue-white', 'cyan-fresh', 'ocean-clean']),
+  theme_preset: z.string().optional().default('blue-white'),
   font_pair: z.enum(['redhat-instrument', 'plusjakarta', 'space-grotesk']),
   radius_style: z.enum(['balanced', 'soft', 'sharp']),
   hero_title: z.string().trim().min(1).max(240),
@@ -243,6 +243,7 @@ export async function PUT(request: Request) {
   const merged = mergeSiteSettings({
     ...current,
     ...parsed.data,
+    theme_preset: 'blue-white',
     media: {
       ...current.media,
       ...(parsed.data.media ?? {}),

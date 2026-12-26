@@ -67,51 +67,65 @@ function randInt(min: number, max: number): number {
 }
 
 function buildChallengeSvg(expression: string): string {
-  const width = 220;
-  const height = 60;
-  const chars = expression.split('');
+  const width = 224;
+  const height = 52;
+  const tokens = expression.split(' ').filter(Boolean);
 
-  // Subtle decorative noise curves & dots to deter naive OCR while staying crisp for humans
-  const lines: string[] = [];
-  for (let i = 0; i < 4; i++) {
-    const y1 = randInt(8, height - 8);
-    const y2 = randInt(8, height - 8);
-    const cy = randInt(4, height - 4);
-    const opacity = (0.14 + (i % 3) * 0.06).toFixed(2);
-    lines.push(
-      `<path d="M 0 ${y1} Q ${Math.round(width / 2)} ${cy} ${width} ${y2}" fill="none" stroke="#0053DB" stroke-opacity="${opacity}" stroke-width="1.4" />`
+  // Subtle architectural wave hairlines & micro-dot grid (deters basic OCR while staying crisp)
+  const waves: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    const y1 = randInt(12, height - 12);
+    const y2 = randInt(12, height - 12);
+    const cy1 = randInt(6, height - 6);
+    const cy2 = randInt(6, height - 6);
+    const opacity = (0.1 + i * 0.04).toFixed(2);
+    waves.push(
+      `<path d="M 0 ${y1} C ${Math.round(width * 0.33)} ${cy1}, ${Math.round(
+        width * 0.66
+      )} ${cy2}, ${width} ${y2}" fill="none" stroke="#0053DB" stroke-opacity="${opacity}" stroke-width="1.2" />`
     );
   }
 
-  const dots: string[] = [];
-  for (let i = 0; i < 16; i++) {
-    const cx = randInt(8, width - 8);
-    const cy = randInt(6, height - 6);
-    const r = (1 + (i % 2) * 0.7).toFixed(1);
-    dots.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#3B82F6" fill-opacity="0.22" />`);
-  }
+  // Perfectly balanced horizontal centering across tokens (e.g. ["11", "+", "5", "=", "?"])
+  const tokenWidths = tokens.map((t) => (t.length >= 2 ? 38 : 26));
+  const gap = 8;
+  const totalWidth =
+    tokenWidths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, tokens.length - 1);
+  let cursorX = Math.round((width - totalWidth) / 2);
 
-  const startX = 24;
-  const stepX = Math.floor((width - 44) / Math.max(1, chars.length));
-  const glyphs = chars.map((ch, idx) => {
-    const x = startX + idx * stepX + randInt(-2, 2);
-    const y = 39 + randInt(-4, 4);
-    const rot = ch === ' ' ? 0 : randInt(-11, 11);
-    const size = ch === '=' || ch === '?' ? 22 : randInt(23, 27);
-    const fill = idx % 2 === 0 ? '#0038A8' : '#0053DB';
-    const safeChar = ch
+  const glyphs = tokens.map((token, idx) => {
+    const boxW = tokenWidths[idx];
+    const cx = cursorX + Math.round(boxW / 2) + randInt(-1, 1);
+    const cy = 34 + randInt(-2, 2);
+    cursorX += boxW + gap;
+
+    const rot = token === '=' ? 0 : randInt(-4, 4);
+    const isOperator = token === '+' || token === '-' || token === '−';
+    const isEquals = token === '=';
+    const isQuestion = token === '?';
+
+    const displayToken = token === '-' ? '−' : token;
+    const fontSize = isOperator || isEquals ? 21 : isQuestion ? 22 : 24;
+    const fontWeight = isOperator || isEquals ? 600 : 700;
+    const fill = isOperator || isQuestion ? '#0053DB' : isEquals ? '#64748B' : '#0F172A';
+
+    const safeToken = displayToken
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
-    return `<text x="${x}" y="${y}" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="${size}" font-weight="700" fill="${fill}" transform="rotate(${rot} ${x} ${y})">${safeChar}</text>`;
+
+    return `<text x="${cx}" y="${cy}" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="${fontSize}" font-weight="${fontWeight}" letter-spacing="0.5" fill="${fill}" transform="rotate(${rot} ${cx} ${cy})">${safeToken}</text>`;
   });
 
   const svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
-    `<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#EEF4FF"/><stop offset="100%" stop-color="#FFFFFF"/></linearGradient></defs>`,
+    `<defs>`,
+    `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F8FAFF"/><stop offset="100%" stop-color="#EEF4FF"/></linearGradient>`,
+    `<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.9" fill="#94A3B8" fill-opacity="0.22"/></pattern>`,
+    `</defs>`,
     `<rect width="100%" height="100%" rx="8" fill="url(#bg)"/>`,
-    ...lines,
-    ...dots,
+    `<rect width="100%" height="100%" rx="8" fill="url(#dots)"/>`,
+    ...waves,
     ...glyphs,
     `</svg>`,
   ].join('');

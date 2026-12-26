@@ -2,9 +2,13 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { Database } from '@/types/database';
 
+function isSessionAuthCookie(name: string): boolean {
+  return name.startsWith('sb-') && !name.includes('code-verifier');
+}
+
 function clearSupabaseAuthCookies(request: NextRequest, response: NextResponse) {
   for (const cookie of request.cookies.getAll()) {
-    if (cookie.name.startsWith('sb-')) {
+    if (isSessionAuthCookie(cookie.name)) {
       response.cookies.set(cookie.name, '', { path: '/', maxAge: 0 });
     }
   }
@@ -16,8 +20,31 @@ export async function updateSession(request: NextRequest) {
   });
 
   const pathname = request.nextUrl.pathname;
+
+  // Forward Supabase PKCE / OTP recovery params cleanly to /auth/callback if Supabase falls back to Site URL (/) or /admin/reset-password
+  if (pathname === '/' || pathname === '/admin/reset-password') {
+    const code = request.nextUrl.searchParams.get('code');
+    const tokenHash = request.nextUrl.searchParams.get('token_hash');
+    const type = request.nextUrl.searchParams.get('type');
+    if (code || (tokenHash && type === 'recovery')) {
+      const callbackUrl = request.nextUrl.clone();
+      callbackUrl.pathname = '/auth/callback';
+      if (!callbackUrl.searchParams.get('next')) {
+        callbackUrl.searchParams.set('next', '/admin/reset-password');
+      }
+      return NextResponse.redirect(callbackUrl);
+    }
+  }
+
   const isAdminRoute = pathname.startsWith('/admin');
   const isLoginRoute = pathname === '/admin/login';
+  const isResetRoute = pathname === '/admin/reset-password';
+  const isLogoutApi = pathname === '/api/auth/logout';
+
+  // Let /api/auth/logout execute immediately without wasting a getUser() roundtrip during pagehide
+  if (isLogoutApi) {
+    return supabaseResponse;
+  }
 
   // Only run auth session checks for admin routes & admin API routes to keep public pages fast
   const needsAuthCheck =
@@ -28,6 +55,17 @@ export async function updateSession(request: NextRequest) {
     (pathname.startsWith('/api/') && request.method !== 'GET');
 
   if (!needsAuthCheck) {
+    return supabaseResponse;
+  }
+
+  const hasAuthCookie = request.cookies.getAll().some((c) => isSessionAuthCookie(c.name));
+
+  // Visiting /admin/login always requires fresh login: clear any leftover session cookies instead of auto-entering /admin
+  if (isLoginRoute) {
+    if (hasAuthCookie) {
+      clearSupabaseAuthCookies(request, supabaseResponse);
+    }
+    supabaseResponse.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     return supabaseResponse;
   }
 
@@ -44,15 +82,21 @@ export async function updateSession(request: NextRequest) {
           supabaseResponse = NextResponse.next({
             request,
           });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          );
+          cookiesToSet.forEach(({ name, value, options }) => {
+            const isClearing = value === '' || options?.maxAge === 0;
+            if (isClearing || name.includes('code-verifier')) {
+              supabaseResponse.cookies.set(name, value, options);
+            } else {
+              // Enforce session-only auth cookies so closing the browser always logs admin out
+              const { maxAge: _m, expires: _e, ...sessionOptions } = options ?? {};
+              supabaseResponse.cookies.set(name, value, sessionOptions);
+            }
+          });
         },
       },
     }
   );
 
-  const hasAuthCookie = request.cookies.getAll().some((c) => c.name.startsWith('sb-'));
   let user = null;
 
   if (hasAuthCookie) {
@@ -68,31 +112,21 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  if (isAdminRoute && !isLoginRoute && !user) {
+  if (isAdminRoute && !isResetRoute && !user) {
     const url = request.nextUrl.clone();
     url.pathname = '/admin/login';
     url.searchParams.set('next', pathname);
     const redirectRes = NextResponse.redirect(url);
+    redirectRes.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     if (hasAuthCookie) {
       clearSupabaseAuthCookies(request, redirectRes);
     }
     return redirectRes;
   }
 
-  if (isLoginRoute && user) {
-    // Verify the authenticated user is actually registered in admin_users before redirecting
-    const { data: adminRow } = await supabase
-      .from('admin_users')
-      .select('user_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    if (adminRow) {
-      const url = request.nextUrl.clone();
-      url.pathname = '/admin';
-      url.searchParams.delete('next');
-      return NextResponse.redirect(url);
-    }
+  if (isAdminRoute) {
+    // Disable browser & bfcache caching on admin pages so Back/Forward can never reveal a logged-out dashboard
+    supabaseResponse.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   }
 
   return supabaseResponse;

@@ -193,6 +193,11 @@ export function AdminPortfolioPanel({
 
   async function handleSavePortfolio(e: FormEvent) {
     e.preventDefault();
+    setUploadError(null);
+    if (portForm.title.trim().length < 2) {
+      setUploadError('Judul proyek minimal 2 karakter.');
+      return;
+    }
     setSaving(true);
     try {
       if (editingPort) {
@@ -201,10 +206,12 @@ export function AdminPortfolioPanel({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(portForm),
         });
-        const json = await res.json();
-        if (res.ok && json.item) {
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.item) {
           onPortfolioChange(portfolio.map((p) => (p.id === editingPort.id ? json.item : p)));
           setShowPortModal(false);
+        } else {
+          setUploadError(json?.error || 'Gagal menyimpan perubahan portofolio.');
         }
       } else {
         const res = await fetch('/api/portfolio', {
@@ -212,12 +219,16 @@ export function AdminPortfolioPanel({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(portForm),
         });
-        const json = await res.json();
-        if (res.ok && json.item) {
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.item) {
           onPortfolioChange([json.item, ...portfolio]);
           setShowPortModal(false);
+        } else {
+          setUploadError(json?.error || 'Gagal menambahkan proyek portofolio.');
         }
       }
+    } catch {
+      setUploadError('Terjadi gangguan jaringan saat menyimpan portofolio.');
     } finally {
       setSaving(false);
     }
@@ -227,22 +238,35 @@ export function AdminPortfolioPanel({
     item: PortfolioItem,
     field: 'is_published' | 'is_featured_home'
   ) {
-    const res = await fetch(`/api/portfolio/${encodeURIComponent(item.id)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ [field]: !item[field] }),
-    });
-    const json = await res.json();
-    if (res.ok && json.item) {
-      onPortfolioChange(portfolio.map((p) => (p.id === item.id ? json.item : p)));
+    try {
+      const res = await fetch(`/api/portfolio/${encodeURIComponent(item.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [field]: !item[field] }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.item) {
+        onPortfolioChange(portfolio.map((p) => (p.id === item.id ? json.item : p)));
+      } else {
+        window.alert(json?.error || 'Gagal memperbarui status portofolio.');
+      }
+    } catch {
+      window.alert('Terjadi gangguan jaringan saat memperbarui portofolio.');
     }
   }
 
   async function deletePortfolio(id: string) {
     if (!window.confirm('Hapus proyek portofolio ini secara permanen?')) return;
-    const res = await fetch(`/api/portfolio/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    if (res.ok) {
-      onPortfolioChange(portfolio.filter((p) => p.id !== id));
+    try {
+      const res = await fetch(`/api/portfolio/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (res.ok) {
+        onPortfolioChange(portfolio.filter((p) => p.id !== id));
+      } else {
+        const err = await res.json().catch(() => null);
+        window.alert(err?.error || 'Gagal menghapus proyek portofolio.');
+      }
+    } catch {
+      window.alert('Terjadi gangguan jaringan saat menghapus proyek portofolio.');
     }
   }
 
@@ -268,6 +292,15 @@ export function AdminPortfolioPanel({
 
   async function handleSaveTestimonial(e: FormEvent) {
     e.preventDefault();
+    setUploadError(null);
+    if (testiForm.name.trim().length < 2) {
+      setUploadError('Nama klien minimal 2 karakter.');
+      return;
+    }
+    if (testiForm.quote.trim().length < 5) {
+      setUploadError('Isi testimoni minimal 5 karakter.');
+      return;
+    }
     setSaving(true);
     try {
       if (editingTesti) {
@@ -276,10 +309,12 @@ export function AdminPortfolioPanel({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(testiForm),
         });
-        const json = await res.json();
-        if (res.ok && json.item) {
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.item) {
           onTestimonialsChange(testimonials.map((t) => (t.id === editingTesti.id ? json.item : t)));
           setShowTestiModal(false);
+        } else {
+          setUploadError(json?.error || 'Gagal menyimpan perubahan testimoni.');
         }
       } else {
         const res = await fetch('/api/testimonials', {
@@ -287,34 +322,51 @@ export function AdminPortfolioPanel({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(testiForm),
         });
-        const json = await res.json();
-        if (res.ok && json.item) {
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.item) {
           onTestimonialsChange([json.item, ...testimonials]);
           setShowTestiModal(false);
+        } else {
+          setUploadError(json?.error || 'Gagal menambahkan testimoni.');
         }
       }
+    } catch {
+      setUploadError('Terjadi gangguan jaringan saat menyimpan testimoni.');
     } finally {
       setSaving(false);
     }
   }
 
   async function toggleTestimonialPublish(item: TestimonialItem) {
-    const res = await fetch(`/api/testimonials/${encodeURIComponent(item.id)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ is_published: !item.is_published }),
-    });
-    const json = await res.json();
-    if (res.ok && json.item) {
-      onTestimonialsChange(testimonials.map((t) => (t.id === item.id ? json.item : t)));
+    try {
+      const res = await fetch(`/api/testimonials/${encodeURIComponent(item.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_published: !item.is_published }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.item) {
+        onTestimonialsChange(testimonials.map((t) => (t.id === item.id ? json.item : t)));
+      } else {
+        window.alert(json?.error || 'Gagal memperbarui status tayang testimoni.');
+      }
+    } catch {
+      window.alert('Terjadi gangguan jaringan saat memperbarui testimoni.');
     }
   }
 
   async function deleteTestimonial(id: string) {
     if (!window.confirm('Hapus testimoni ini secara permanen?')) return;
-    const res = await fetch(`/api/testimonials/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    if (res.ok) {
-      onTestimonialsChange(testimonials.filter((t) => t.id !== id));
+    try {
+      const res = await fetch(`/api/testimonials/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (res.ok) {
+        onTestimonialsChange(testimonials.filter((t) => t.id !== id));
+      } else {
+        const err = await res.json().catch(() => null);
+        window.alert(err?.error || 'Gagal menghapus testimoni.');
+      }
+    } catch {
+      window.alert('Terjadi gangguan jaringan saat menghapus testimoni.');
     }
   }
 

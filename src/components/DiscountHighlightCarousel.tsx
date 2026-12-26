@@ -204,10 +204,10 @@ export function DiscountHighlightCarousel({
                           : 'rotateY(0deg)',
                       transition: 'transform 620ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1), border-color 260ms ease-out',
                     }}
-                    className={`studio-spotlight overflow-hidden rounded-xl bg-surface flex flex-col ${
+                    className={`studio-spotlight overflow-hidden rounded-2xl bg-surface flex flex-col ${
                       isCenter
-                        ? 'border-2 border-primary shadow-[0_24px_50px_-18px_rgba(0,83,219,0.28)]'
-                        : 'border border-outline-variant shadow-[0_12px_28px_-16px_rgba(15,23,42,0.14)] hover:border-primary/60'
+                        ? 'border-2 border-primary shadow-[0_24px_54px_-18px_rgba(0,83,219,0.28)]'
+                        : 'border border-outline-variant/85 shadow-[0_14px_30px_-18px_rgba(15,23,42,0.16)] hover:border-primary/55'
                     }`}
                   >
                     {/* Clean Showcase Image (No badges overlaid on top of image) */}

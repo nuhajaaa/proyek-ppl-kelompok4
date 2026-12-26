@@ -36,9 +36,9 @@ const GROUP_OPTIONS: {
 export function CatalogGroupSwitch({
   value,
   onChange,
-  jasaCount,
-  bundlingCount,
-  sewaCount,
+  jasaCount: _jasaCount,
+  bundlingCount: _bundlingCount,
+  sewaCount: _sewaCount,
   labels,
   variant = 'hero',
   ariaLabel = 'Pilih Layanan Jasa, Paket Bundling, atau Sewa Alat',

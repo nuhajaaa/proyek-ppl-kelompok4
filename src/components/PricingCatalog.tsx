@@ -30,20 +30,6 @@ interface PricingCatalogProps {
 type FilterKey = 'all' | 'editing' | 'produksi' | '3d';
 type RentalFilterKey = 'all' | 'kamera' | 'lensa' | 'aksesoris';
 
-const FILTER_TABS: { key: FilterKey; label: string }[] = [
-  { key: 'all', label: 'Semua Jasa' },
-  { key: 'editing', label: 'Edit Video & Feed' },
-  { key: 'produksi', label: 'Foto & Video' },
-  { key: '3d', label: '3D Animasi' },
-];
-
-const RENTAL_FILTER_TABS: { key: RentalFilterKey; label: string }[] = [
-  { key: 'all', label: 'Semua Alat' },
-  { key: 'kamera', label: 'Kamera' },
-  { key: 'lensa', label: 'Lensa' },
-  { key: 'aksesoris', label: 'Gimbal & Aksesoris' },
-];
-
 function getRentalSubcategory(item: ServiceItem): Exclude<RentalFilterKey, 'all'> {
   const haystack =
     `${item.title} ${item.package} ${item.subtitle} ${item.short_desc} ${item.category_label}`.toLowerCase();
@@ -233,7 +219,7 @@ export function PricingCatalog({
               </Reveal>
 
               {bundlingItems.length === 0 ? (
-                <div className="p-8 rounded-md bg-surface border border-dashed border-outline-variant text-center flex flex-col items-center gap-2 max-w-xl mx-auto w-full">
+                <div className="p-8 rounded-xl bg-surface border border-dashed border-outline-variant text-center flex flex-col items-center gap-2 max-w-xl mx-auto w-full">
                   <span className="material-symbols-outlined text-display-md text-outline" aria-hidden="true">
                     inventory_2
                   </span>
@@ -242,40 +228,44 @@ export function PricingCatalog({
                   </p>
                 </div>
               ) : (
-              <div className={`grid ${bundlingGridClass} gap-5 md:gap-gutter-lg items-stretch`}>
+              <div className={`grid ${bundlingGridClass} gap-5 md:gap-6 items-stretch`}>
                 {bundlingItems.map((pkg, idx) => {
                 const { hasDiscount, percent } = getDiscountStats(pkg);
                 return (
                   <Reveal key={pkg.id} variant="fade-up" delay={idx * 90} className="h-full">
                     <article
-                      className={`group card-motion studio-spotlight h-full flex flex-col justify-between p-5 sm:p-gutter-xl bg-surface-container hover:bg-surface rounded-md ${pkg.is_popular ? 'border-2 border-primary' : 'border border-outline-variant hover:border-primary'
-                        }`}
+                      className={`group card-motion studio-spotlight h-full flex flex-col justify-between p-6 sm:p-7 bg-surface rounded-xl transition-all ${
+                        pkg.is_popular
+                          ? 'border-2 border-primary shadow-[0_22px_48px_-24px_rgba(0,83,219,0.28)]'
+                          : 'border border-outline-variant/85 shadow-[0_14px_34px_-24px_rgba(15,23,42,0.22)] hover:border-primary/55 hover:shadow-[0_22px_44px_-24px_rgba(0,83,219,0.22)]'
+                      }`}
                     >
-                      <div className="flex flex-col gap-5 md:gap-gutter-lg">
-                        <header className="flex flex-col gap-1.5">
-                          <h3 className="font-headline text-headline-md text-on-surface group-hover:text-primary transition-colors">
+                      <div className="flex flex-col gap-5">
+                        <header className="flex flex-col gap-2">
+                          <h3 className="font-headline text-headline-md text-on-surface group-hover:text-primary transition-colors leading-snug">
                             {pkg.title}
                           </h3>
-                          <p className="font-body text-body-sm text-on-surface-variant">
+                          <p className="font-body text-body-sm text-on-surface-variant leading-relaxed">
                             {pkg.short_desc}
                           </p>
                         </header>
 
-                        <div className="pb-4 md:pb-gutter-md border-b border-outline-variant flex flex-col gap-1">
+                        <div className="p-4 rounded-xl bg-surface-container-low/65 border border-outline-variant/70 flex flex-col gap-1">
                           {hasDiscount && pkg.original_price && (
                             <div className="flex items-center gap-2">
                               <span className="font-body text-body-sm text-outline line-through tabular-nums">
                                 {formatRupiah(pkg.original_price)}
                               </span>
-                              <span className="font-label text-label-sm text-primary tabular-nums">
-                                -{percent}%
+                              <span className="font-body text-xs font-semibold text-primary tabular-nums">
+                                Hemat {percent}%
                               </span>
                             </div>
                           )}
                           <div className="flex flex-wrap items-baseline gap-1.5">
                             <span
-                              className={`font-display text-headline-lg-mobile md:text-headline-lg tabular-nums ${pkg.is_popular ? 'text-primary' : 'text-on-surface'
-                                }`}
+                              className={`font-display text-headline-lg-mobile md:text-headline-lg tabular-nums ${
+                                pkg.is_popular ? 'text-primary' : 'text-on-surface'
+                              }`}
                             >
                               {formatRupiah(pkg.price)}
                             </span>
@@ -286,24 +276,25 @@ export function PricingCatalog({
                         </div>
 
                         <ul
-                          className={`flex flex-col gap-2.5 font-body text-body-sm sm:text-body-md ${pkg.is_popular ? 'text-on-surface' : 'text-on-surface-variant'
-                            }`}
+                          className={`flex flex-col gap-2.5 font-body text-body-sm sm:text-body-md ${
+                            pkg.is_popular ? 'text-on-surface' : 'text-on-surface-variant'
+                          }`}
                         >
                           {pkg.features.map((feat, fIdx) => (
                             <li key={fIdx} className="flex items-start gap-2.5">
                               <span
-                                className="material-symbols-outlined text-title-md text-primary shrink-0 mt-0.5"
+                                className="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5"
                                 aria-hidden="true"
                               >
                                 check_circle
                               </span>
-                              <span>{feat}</span>
+                              <span className="leading-snug">{feat}</span>
                             </li>
                           ))}
                         </ul>
                       </div>
 
-                      <footer className="pt-6 md:pt-gutter-xl">
+                      <footer className="pt-6">
                         <AddToCartButton
                           serviceId={pkg.id}
                           title={pkg.package || pkg.title}
@@ -311,13 +302,14 @@ export function PricingCatalog({
                           imageUrl={pkg.media_url}
                           icon={pkg.icon || 'add_shopping_cart'}
                           addedLabel="Masuk Keranjang"
-                          className={`btn-motion min-h-[46px] w-full inline-flex items-center justify-center gap-gutter-sm font-body text-label-lg px-gutter-lg py-3 rounded border border-primary ${pkg.is_popular
-                            ? 'btn-auto-sheen bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container'
-                            : 'bg-surface text-primary hover:bg-surface-container-high'
-                            }`}
+                          className={`btn-motion min-h-[46px] w-full inline-flex items-center justify-center gap-2 font-body text-label-lg px-6 py-3 rounded-lg border transition-all ${
+                            pkg.is_popular
+                              ? 'btn-auto-sheen bg-primary text-on-primary border-primary shadow-[0_12px_26px_-12px_rgba(0,83,219,0.55)] hover:bg-primary-container hover:text-on-primary-container'
+                              : 'bg-surface text-primary border-primary/55 hover:border-primary hover:bg-primary hover:text-on-primary'
+                          }`}
                         >
                           <span
-                            className="material-symbols-outlined text-title-md"
+                            className="material-symbols-outlined text-[20px]"
                             aria-hidden="true"
                           >
                             {pkg.is_popular ? 'add_shopping_cart' : 'shopping_cart_checkout'}
@@ -416,7 +408,7 @@ export function PricingCatalog({
               </Reveal>
 
               {filteredSatuan.length === 0 ? (
-                <div className="p-8 rounded-md bg-surface border border-dashed border-outline-variant text-center flex flex-col items-center gap-2">
+                <div className="p-8 rounded-xl bg-surface border border-dashed border-outline-variant text-center flex flex-col items-center gap-2">
                   <span className="material-symbols-outlined text-display-md text-outline" aria-hidden="true">
                     {isRentalView ? 'photo_camera' : 'design_services'}
                   </span>
@@ -429,7 +421,7 @@ export function PricingCatalog({
               ) : (
               <div
                 key={`${catalogGroup}-${isRentalView ? activeRentalFilter : activeFilter}`}
-                className="tab-panel-enter grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-gutter-lg items-stretch"
+                className="tab-panel-enter grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 items-stretch"
               >
             {filteredSatuan.map((item, idx) => {
               const { hasDiscount, percent } = getDiscountStats(item);
@@ -437,29 +429,36 @@ export function PricingCatalog({
                 <article
                   key={item.id}
                   style={{ animationDelay: `${idx * 60}ms` }}
-                  className="animate-hero-up group card-motion studio-spotlight h-full flex flex-col justify-between gap-3.5 md:gap-4 p-4 md:p-gutter-lg bg-surface border border-outline-variant rounded-md hover:border-primary"
+                  className="animate-hero-up group card-motion studio-spotlight h-full flex flex-col justify-between gap-4 p-5 md:p-6 bg-surface border border-outline-variant/85 rounded-xl shadow-[0_12px_30px_-24px_rgba(15,23,42,0.2)] hover:border-primary/55 hover:shadow-[0_22px_44px_-24px_rgba(0,83,219,0.24)] transition-all"
                 >
-                  <div className="flex flex-col gap-2 md:gap-2.5">
+                  <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">
                       <span
                         style={{ animationDelay: `${idx * 420}ms` }}
-                        className="animate-auto-icon-bob icon-box-motion material-symbols-outlined text-title-lg md:text-headline-md text-primary"
-                        aria-hidden="true"
+                        className="animate-auto-icon-bob icon-box-motion w-10 h-10 rounded-xl bg-surface-container-high/80 border border-primary/15 text-primary group-hover:bg-primary group-hover:text-on-primary group-hover:border-primary inline-flex items-center justify-center shrink-0 transition-colors"
                       >
-                        {item.icon || (isRentalView ? 'photo_camera' : 'movie_edit')}
+                        <span
+                          className="material-symbols-outlined text-[21px]"
+                          aria-hidden="true"
+                        >
+                          {item.icon || (isRentalView ? 'photo_camera' : 'movie_edit')}
+                        </span>
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 text-xs">
                         {hasDiscount && (
-                          <span className="font-label text-label-sm text-primary tabular-nums">
+                          <span className="font-body font-semibold text-primary tabular-nums">
                             -{percent}%
                           </span>
                         )}
-                        <span className="font-label text-xs md:text-label-sm text-outline">
-                          {item.estimate}
+                        <span className="inline-flex items-center gap-1 font-body text-outline">
+                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                            schedule
+                          </span>
+                          <span>{item.estimate}</span>
                         </span>
                       </div>
                     </div>
-                    <h3 className="font-headline text-title-md md:text-title-lg text-on-surface group-hover:text-primary transition-colors">
+                    <h3 className="font-headline text-title-md md:text-title-lg text-on-surface group-hover:text-primary transition-colors leading-snug">
                       {item.title}
                     </h3>
                     <p className="font-body text-body-sm text-on-surface-variant leading-relaxed">
@@ -467,18 +466,18 @@ export function PricingCatalog({
                     </p>
                   </div>
 
-                  <div className="pt-3 md:pt-4 border-t border-outline-variant flex items-center justify-between gap-3">
+                  <div className="pt-3.5 border-t border-outline-variant/65 flex items-end justify-between gap-3">
                     <div className="flex flex-col min-w-0">
                       {hasDiscount && item.original_price && (
-                        <span className="font-body text-xs text-outline line-through tabular-nums">
+                        <span className="font-body text-xs text-outline line-through tabular-nums leading-tight">
                           {formatRupiah(item.original_price)}
                         </span>
                       )}
                       <div className="flex flex-wrap items-baseline gap-1">
-                        <span className="font-headline text-title-md text-on-surface tabular-nums">
+                        <span className="font-headline text-title-md text-primary tabular-nums">
                           {isRentalView ? formatRupiah(item.price) : `Mulai ${formatRupiah(item.price)}`}
                         </span>
-                        <span className="font-body text-xs sm:text-body-sm text-outline">
+                        <span className="font-body text-xs text-outline">
                           {item.unit_label}
                         </span>
                       </div>
@@ -490,9 +489,9 @@ export function PricingCatalog({
                       imageUrl={item.media_url}
                       icon={item.icon || (isRentalView ? 'photo_camera' : 'movie_edit')}
                       addedLabel="Masuk"
-                      className="btn-motion shrink-0 min-h-[42px] md:min-h-[38px] inline-flex items-center gap-1 px-3.5 py-2 md:py-1.5 rounded bg-surface-container text-primary border border-primary/40 font-body text-label-lg hover:bg-primary hover:text-on-primary"
+                      className="btn-motion shrink-0 h-[40px] inline-flex items-center gap-1 px-3.5 rounded-lg bg-surface text-primary border border-primary/45 font-body text-label-lg shadow-[0_4px_12px_-10px_rgba(0,83,219,0.35)] hover:bg-primary hover:text-on-primary hover:border-primary"
                     >
-                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                         add
                       </span>
                       <span>
@@ -524,23 +523,25 @@ export function PricingCatalog({
             </p>
           </Reveal>
 
-          <div className="flex flex-col gap-3 md:gap-gutter-md">
+          <div className="flex flex-col gap-3">
             {faqs.map((faq, idx) => (
               <Reveal key={faq.id} variant="fade-up" delay={idx * 65}>
                 <details
                   open={idx === 0}
-                  className="group card-motion-sm studio-spotlight bg-surface-container-low border border-outline-variant hover:border-primary/60 open:bg-surface rounded-md p-4 sm:p-gutter-lg"
+                  className="group card-motion-sm studio-spotlight bg-surface border border-outline-variant/85 hover:border-primary/45 open:border-primary/55 rounded-xl p-5 sm:p-6 shadow-[0_10px_24px_-20px_rgba(15,23,42,0.2)] open:shadow-[0_16px_34px_-22px_rgba(0,83,219,0.22)] transition-all"
                 >
-                  <summary className="flex items-start justify-between gap-3 cursor-pointer list-none font-headline text-title-md sm:text-title-lg text-on-surface">
-                    <span>{faq.question}</span>
+                  <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-headline text-title-md sm:text-title-lg text-on-surface">
+                    <span className="leading-snug">{faq.question}</span>
                     <span
-                      className="material-symbols-outlined text-title-lg text-primary shrink-0 mt-0.5 transition-transform duration-300 group-open:rotate-180"
+                      className="w-8 h-8 rounded-full bg-surface-container-low border border-outline-variant/80 text-primary group-open:bg-primary group-open:text-on-primary group-open:border-primary inline-flex items-center justify-center shrink-0 transition-all duration-300"
                       aria-hidden="true"
                     >
-                      expand_more
+                      <span className="material-symbols-outlined text-[20px] transition-transform duration-300 group-open:rotate-180">
+                        expand_more
+                      </span>
                     </span>
                   </summary>
-                  <p className="mt-3 md:mt-gutter-md font-body text-body-sm sm:text-body-md text-on-surface-variant animate-hero-up">
+                  <p className="mt-3.5 pt-3.5 border-t border-outline-variant/60 font-body text-body-sm sm:text-body-md text-on-surface-variant leading-relaxed animate-hero-up">
                     {faq.answer}
                   </p>
                 </details>

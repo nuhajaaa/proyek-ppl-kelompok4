@@ -248,13 +248,17 @@ export function CheckoutWorkspace({
 
   const resolvedItems: OrderCartItem[] = useMemo(() => {
     return cart
-      .map((entry) => {
+      .map((entry): OrderCartItem | null => {
         const svc = catalogMap.get(entry.id);
         if (!svc) return null;
         return {
           id: svc.id,
           name: svc.package || svc.title,
           price: svc.price,
+          original_price:
+            typeof svc.original_price === 'number' && svc.original_price > svc.price
+              ? svc.original_price
+              : null,
           qty: entry.qty,
         };
       })
@@ -585,175 +589,246 @@ export function CheckoutWorkspace({
           <div className="lg:col-span-7 flex flex-col gap-5 md:gap-gutter-xl">
             {/* 1. Quick-Add Catalog */}
             <div id="checkout-pilih-layanan" ref={catalogSectionRef} className="scroll-mt-20 md:scroll-mt-24">
-            <Reveal
-              variant="fade-up"
-              className={`bg-surface-container-low rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md transition-colors ${
-                errorField === 'cart'
-                  ? 'border-2 border-error ring-4 ring-error/15'
-                  : 'border border-outline-variant'
-              }`}
-            >
-              {errorField === 'cart' && (
-                <div className="flex items-center gap-2 rounded bg-error/10 border border-error/30 px-3 py-2 text-error font-body text-body-sm">
-                  <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
-                    error
+              <Reveal
+                variant="fade-up"
+                className={`bg-surface rounded-xl p-5 sm:p-6 shadow-[0_12px_30px_-24px_rgba(15,23,42,0.22)] flex flex-col gap-5 transition-all ${
+                  errorField === 'cart'
+                    ? 'border-2 border-error ring-4 ring-error/12'
+                    : 'border border-outline-variant/90'
+                }`}
+              >
+                {errorField === 'cart' && (
+                  <div className="flex items-center gap-2 rounded-lg bg-error/10 border border-error/30 px-3.5 py-2.5 text-error font-body text-xs sm:text-body-sm">
+                    <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">
+                      error
+                    </span>
+                    <span>Pilih minimal 1 layanan di bawah ini untuk dimasukkan ke keranjang.</span>
+                  </div>
+                )}
+
+                {/* Executive Header */}
+                <div className="flex items-start gap-3 pb-4 border-b border-outline-variant/70">
+                  <span className="w-10 h-10 rounded-lg bg-surface-container-high/80 text-primary inline-flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[21px]" aria-hidden="true">
+                      {catalogGroup === 'sewa-alat'
+                        ? 'photo_camera'
+                        : catalogGroup === 'bundling'
+                          ? 'inventory_2'
+                          : 'design_services'}
+                    </span>
                   </span>
-                  <span>Pilih minimal 1 layanan di bawah ini untuk dimasukkan ke keranjang.</span>
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <h2 className="font-headline text-title-lg text-on-surface leading-snug">
+                      {catalogGroup === 'sewa-alat'
+                        ? copy.checkout_rental_title || 'Tambah Sewa Alat ke Keranjang'
+                        : catalogGroup === 'bundling'
+                          ? copy.checkout_bundling_title || 'Tambah Paket Bundling ke Keranjang'
+                          : copy.checkout_catalog_title}
+                    </h2>
+                    <p className="font-body text-xs sm:text-body-sm text-on-surface-variant leading-relaxed">
+                      {catalogGroup === 'sewa-alat'
+                        ? copy.checkout_rental_subtitle ||
+                          'Pilih kamera, lensa, atau perlengkapan produksi untuk dimasukkan ke pesanan Anda.'
+                        : catalogGroup === 'bundling'
+                          ? copy.checkout_bundling_subtitle ||
+                            'Pilih paket bundling hemat yang sudah menggabungkan beberapa layanan sekaligus.'
+                          : copy.checkout_catalog_subtitle}
+                    </p>
+                  </div>
                 </div>
-              )}
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <h2 className="font-headline text-title-lg text-on-surface">
-                  {catalogGroup === 'sewa-alat'
-                    ? copy.checkout_rental_title || 'Tambah Sewa Alat ke Keranjang'
-                    : catalogGroup === 'bundling'
-                      ? copy.checkout_bundling_title || 'Tambah Paket Bundling ke Keranjang'
-                      : copy.checkout_catalog_title}
-                </h2>
-                <p className="font-body text-body-sm text-outline">
-                  {catalogGroup === 'sewa-alat'
-                    ? copy.checkout_rental_subtitle ||
-                      'Pilih kamera, lensa, atau perlengkapan produksi untuk dimasukkan ke pesanan Anda.'
-                    : catalogGroup === 'bundling'
-                      ? copy.checkout_bundling_subtitle ||
-                        'Pilih paket bundling hemat yang sudah menggabungkan beberapa layanan sekaligus.'
-                      : copy.checkout_catalog_subtitle}
-                </p>
-              </div>
 
-              {/* Full-width flush 3-Tab Sliding Switcher: Layanan Jasa | Paket Bundling | Sewa Alat */}
-              <CatalogGroupSwitch
-                value={catalogGroup}
-                onChange={setCatalogGroup}
-                jasaCount={jasaCatalog.length}
-                bundlingCount={bundlingCatalog.length}
-                sewaCount={sewaAlatCatalog.length}
-                labels={{
-                  jasa: copy.catalog_tab_jasa,
-                  bundling: copy.catalog_tab_bundling,
-                  'sewa-alat': copy.catalog_tab_rental,
-                }}
-                variant="card"
-                ariaLabel="Pilih katalog Layanan Jasa, Paket Bundling, atau Sewa Alat"
-              />
+                {/* Full-width flush 3-Tab Sliding Switcher: Layanan Jasa | Paket Bundling | Sewa Alat */}
+                <CatalogGroupSwitch
+                  value={catalogGroup}
+                  onChange={setCatalogGroup}
+                  jasaCount={jasaCatalog.length}
+                  bundlingCount={bundlingCatalog.length}
+                  sewaCount={sewaAlatCatalog.length}
+                  labels={{
+                    jasa: copy.catalog_tab_jasa,
+                    bundling: copy.catalog_tab_bundling,
+                    'sewa-alat': copy.catalog_tab_rental,
+                  }}
+                  variant="card"
+                  ariaLabel="Pilih katalog Layanan Jasa, Paket Bundling, atau Sewa Alat"
+                />
 
-              {visibleCatalog.length === 0 ? (
-                <div className="py-8 px-4 rounded bg-surface border border-dashed border-outline-variant text-center font-body text-body-sm text-outline">
-                  {catalogGroup === 'sewa-alat'
-                    ? 'Belum ada peralatan sewa yang tersedia saat ini.'
-                    : catalogGroup === 'bundling'
-                      ? 'Belum ada paket bundling yang tersedia saat ini.'
-                      : 'Belum ada layanan jasa yang tersedia saat ini.'}
-                </div>
-              ) : (
-                <div
-                  key={catalogGroup}
-                  className="tab-panel-enter grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-gutter-sm"
-                >
-                  {visibleCatalog.map((item) => {
-                    const hasDiscount =
-                      typeof item.original_price === 'number' && item.original_price > item.price;
-                    return (
-                      <div
-                        key={item.id}
-                        className="card-motion-sm studio-spotlight flex items-center justify-between gap-3 p-3.5 sm:p-gutter-md bg-surface border border-outline-variant hover:border-primary/60 rounded"
-                      >
-                        <div className="flex flex-col min-w-0 flex-1 gap-0.5">
-                          <span className="font-headline text-body-md sm:text-title-md text-on-surface line-clamp-2 leading-snug break-words">
-                            {item.package || item.title}
-                          </span>
-                          <div className="flex flex-wrap items-baseline gap-1.5">
-                            <span className="font-body text-body-sm text-primary tabular-nums">
-                              {formatRupiah(item.price)}
+                {visibleCatalog.length === 0 ? (
+                  <div className="py-9 px-4 rounded-xl bg-surface-container-low/50 border border-dashed border-outline-variant text-center font-body text-body-sm text-outline">
+                    {catalogGroup === 'sewa-alat'
+                      ? 'Belum ada peralatan sewa yang tersedia saat ini.'
+                      : catalogGroup === 'bundling'
+                        ? 'Belum ada paket bundling yang tersedia saat ini.'
+                        : 'Belum ada layanan jasa yang tersedia saat ini.'}
+                  </div>
+                ) : (
+                  <div
+                    key={catalogGroup}
+                    className="tab-panel-enter grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch"
+                  >
+                    {visibleCatalog.map((item) => {
+                      const hasDiscount =
+                        typeof item.original_price === 'number' && item.original_price > item.price;
+                      const inCartEntry = cart.find((c) => c.id === item.id);
+                      const isRecentlyAdded = Boolean(recentlyAddedIds[item.id]);
+                      const fallbackIcon =
+                        catalogGroup === 'sewa-alat'
+                          ? 'photo_camera'
+                          : catalogGroup === 'bundling'
+                            ? 'inventory_2'
+                            : 'movie_edit';
+
+                      return (
+                        <div
+                          key={item.id}
+                          className={`group card-motion-sm studio-spotlight rounded-xl p-4 border flex flex-col justify-between gap-3.5 h-full transition-all duration-200 ${
+                            inCartEntry
+                              ? 'bg-surface border-primary/50 shadow-[0_8px_22px_-18px_rgba(0,83,219,0.35)]'
+                              : 'bg-surface-container-low/45 hover:bg-surface border-outline-variant/85 hover:border-primary/45'
+                          }`}
+                        >
+                          {/* Top: Icon + Title + Subtitle/Estimate */}
+                          <div className="flex items-start gap-3 min-w-0">
+                            <span
+                              className={`w-9 h-9 rounded-lg border inline-flex items-center justify-center shrink-0 transition-colors ${
+                                inCartEntry
+                                  ? 'bg-surface-container-high/90 border-primary/25 text-primary'
+                                  : 'bg-surface border-outline-variant/80 text-primary group-hover:bg-primary group-hover:text-on-primary group-hover:border-primary'
+                              }`}
+                            >
+                              <span
+                                className="material-symbols-outlined text-[19px]"
+                                aria-hidden="true"
+                              >
+                                {item.icon || fallbackIcon}
+                              </span>
                             </span>
-                            {item.unit_label && (
-                              <span className="font-body text-[11px] text-outline">
-                                {item.unit_label}
+                            <div className="flex flex-col min-w-0 flex-1 gap-0.5">
+                              <span className="font-headline text-title-sm sm:text-[15px] text-on-surface group-hover:text-primary leading-snug line-clamp-2 break-words transition-colors">
+                                {item.title}
                               </span>
-                            )}
-                            {hasDiscount && item.original_price && (
-                              <span className="font-body text-xs text-outline line-through tabular-nums">
-                                {formatRupiah(item.original_price)}
+                              {(item.estimate || item.subtitle) && (
+                                <span className="font-body text-xs text-outline truncate">
+                                  {item.estimate || item.subtitle}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Bottom: Retail Price Hierarchy + Tactile Action Button */}
+                          <div className="pt-3 border-t border-outline-variant/60 flex items-end justify-between gap-2.5">
+                            <div className="flex flex-col min-w-0">
+                              {hasDiscount && item.original_price && (
+                                <span className="font-body text-[11px] text-outline line-through tabular-nums leading-tight">
+                                  {formatRupiah(item.original_price)}
+                                </span>
+                              )}
+                              <div className="flex flex-wrap items-baseline gap-1">
+                                <span className="font-headline text-title-sm sm:text-title-md text-primary tabular-nums leading-tight">
+                                  {formatRupiah(item.price)}
+                                </span>
+                                {item.unit_label && (
+                                  <span className="font-body text-[11px] text-outline">
+                                    {item.unit_label}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={(e) => handleAddWithAnimation(item, e.currentTarget)}
+                              className={`btn-motion shrink-0 h-[38px] inline-flex items-center justify-center gap-1 rounded-lg px-3.5 font-body text-xs sm:text-label-lg border transition-all ${
+                                isRecentlyAdded
+                                  ? 'cart-btn-confirmed bg-primary text-on-primary border-primary shadow-[0_6px_14px_-6px_rgba(0,83,219,0.55)]'
+                                  : inCartEntry
+                                    ? 'bg-primary text-on-primary border-primary hover:bg-primary-container hover:text-on-primary-container shadow-[0_6px_14px_-8px_rgba(0,83,219,0.5)]'
+                                    : 'bg-surface text-primary border-primary/45 hover:bg-primary hover:text-on-primary hover:border-primary shadow-[0_4px_12px_-10px_rgba(0,83,219,0.35)]'
+                              }`}
+                            >
+                              <span
+                                className={`material-symbols-outlined text-[17px] ${
+                                  isRecentlyAdded ? 'animate-badge-pop' : ''
+                                }`}
+                                aria-hidden="true"
+                              >
+                                {isRecentlyAdded ? 'check' : 'add'}
                               </span>
-                            )}
+                              <span>
+                                {isRecentlyAdded
+                                  ? copy.checkout_added_cta || 'Masuk'
+                                  : copy.checkout_add_cta || 'Tambah'}
+                              </span>
+                            </button>
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={(e) => handleAddWithAnimation(item, e.currentTarget)}
-                          className={`btn-motion shrink-0 min-h-[40px] inline-flex items-center gap-1 rounded px-3 py-1.5 font-body text-label-lg border transition-colors ${recentlyAddedIds[item.id]
-                            ? 'cart-btn-confirmed bg-primary text-on-primary border-primary'
-                            : 'bg-surface-container text-primary border-primary hover:bg-primary hover:text-on-primary'
-                            }`}
-                        >
-                          <span
-                            className={`material-symbols-outlined text-title-md ${recentlyAddedIds[item.id] ? 'animate-badge-pop' : ''
-                              }`}
-                            aria-hidden="true"
-                          >
-                            {recentlyAddedIds[item.id] ? 'check' : 'add'}
-                          </span>
-                          <span>
-                            {recentlyAddedIds[item.id]
-                              ? copy.checkout_added_cta || 'Masuk'
-                              : copy.checkout_add_cta || 'Tambah'}
-                          </span>
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </Reveal>
+                      );
+                    })}
+                  </div>
+                )}
+              </Reveal>
             </div>
 
             {/* 2. Active Cart Items */}
             <Reveal
               variant="fade-up"
               delay={90}
-              className="bg-surface border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-md"
+              className="bg-surface border border-outline-variant/90 rounded-xl p-5 sm:p-6 shadow-[0_12px_30px_-24px_rgba(15,23,42,0.22)] flex flex-col gap-5"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
-                <div className="flex items-center gap-2.5">
+              {/* Executive Header */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-outline-variant/70">
+                <div className="flex items-start gap-3 min-w-0">
                   <span
                     data-cart-target="checkout-cart"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-primary-container/80 text-primary border border-primary/25 shrink-0"
+                    className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-surface-container-high/80 text-primary shrink-0"
                   >
                     <span
                       key={cartBoxBounceKey}
-                      className={`material-symbols-outlined text-title-md ${cartBoxBounceKey > 0 ? 'cart-receive-bounce' : ''
-                        }`}
+                      className={`material-symbols-outlined text-[21px] ${
+                        cartBoxBounceKey > 0 ? 'cart-receive-bounce' : ''
+                      }`}
                       aria-hidden="true"
                     >
                       shopping_bag
                     </span>
                   </span>
-                  <h2 className="font-headline text-title-lg text-on-surface">
-                    {copy.checkout_cart_title}
-                  </h2>
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <h2 className="font-headline text-title-lg text-on-surface leading-snug">
+                      {copy.checkout_cart_title}
+                    </h2>
+                    <p className="font-body text-xs sm:text-body-sm text-on-surface-variant leading-snug">
+                      {resolvedItems.length === 0
+                        ? 'Belum ada layanan yang dipilih'
+                        : `${totalQty} item siap diproses · Atur jumlah atau hapus kapan saja`}
+                    </p>
+                  </div>
                 </div>
+
                 {resolvedItems.length > 0 && (
                   <button
                     type="button"
                     onClick={clearCart}
-                    className="font-body text-body-sm text-error hover:underline py-1"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant/85 bg-surface-container-low/60 font-body text-xs sm:text-body-sm text-on-surface-variant hover:border-error/50 hover:bg-error/[0.04] hover:text-error transition-all active:scale-95"
                   >
-                    {copy.checkout_clear_cart_label || 'Kosongkan Keranjang'}
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      delete_sweep
+                    </span>
+                    <span>{copy.checkout_clear_cart_label || 'Kosongkan Keranjang'}</span>
                   </button>
                 )}
               </div>
 
               {resolvedItems.length === 0 ? (
-                <div className="py-8 sm:py-gutter-xl text-center flex flex-col items-center gap-2">
-                  <span
-                    className="material-symbols-outlined text-display-md text-outline animate-auto-float-subtle"
-                    aria-hidden="true"
-                  >
-                    shopping_bag
+                <div className="rounded-xl bg-surface-container-low/45 border border-dashed border-outline-variant/90 py-9 sm:py-10 px-5 text-center flex flex-col items-center gap-2.5">
+                  <span className="w-13 h-13 p-3 rounded-2xl bg-surface border border-outline-variant/80 shadow-sm text-primary/75 inline-flex items-center justify-center animate-auto-float-subtle">
+                    <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
+                      shopping_bag
+                    </span>
                   </span>
-                  <p className="font-body text-body-md text-on-surface-variant">
+                  <p className="font-headline text-title-md text-on-surface pt-1">
                     {copy.checkout_empty_title}
                   </p>
-                  <p className="font-body text-body-sm text-outline">
+                  <p className="font-body text-xs sm:text-body-sm text-on-surface-variant max-w-sm leading-relaxed">
                     {copy.checkout_empty_subtitle}
                   </p>
                 </div>
@@ -761,52 +836,73 @@ export function CheckoutWorkspace({
                 <div className="flex flex-col gap-3">
                   {resolvedItems.map((entry) => {
                     const isLanded = landedFlash?.id === entry.id;
+                    const svc = catalogMap.get(entry.id);
+                    const itemGroup = svc ? getCatalogGroup(svc) : 'jasa';
+                    const fallbackIcon =
+                      itemGroup === 'sewa-alat'
+                        ? 'photo_camera'
+                        : itemGroup === 'bundling'
+                          ? 'inventory_2'
+                          : 'movie_edit';
+
                     return (
                       <div
                         key={entry.id}
-                        className="relative tab-panel-enter card-motion-sm studio-spotlight flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3.5 sm:p-gutter-md bg-surface-container-low border border-outline-variant hover:border-primary/50 rounded"
+                        className="relative tab-panel-enter card-motion-sm studio-spotlight flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 p-4 bg-surface-container-low/45 hover:bg-surface border border-outline-variant/85 hover:border-primary/45 rounded-xl transition-all"
                       >
                         {isLanded && landedFlash && (
                           <span
                             key={landedFlash.key}
                             aria-hidden="true"
-                            className="cart-row-landed pointer-events-none absolute inset-0 rounded border-2 border-primary"
+                            className="cart-row-landed pointer-events-none absolute inset-0 rounded-xl border-2 border-primary"
                           />
                         )}
-                        <div className="flex items-start justify-between gap-2 min-w-0">
-                          <div className="flex flex-col min-w-0">
-                            <span className="font-headline text-title-md text-on-surface">
-                              {entry.name}
+
+                        <div className="flex items-start justify-between gap-3 min-w-0 flex-1">
+                          <div className="flex items-start gap-3 min-w-0 flex-1">
+                            <span className="w-10 h-10 rounded-lg bg-surface border border-outline-variant/80 text-primary inline-flex items-center justify-center shrink-0">
+                              <span
+                                className="material-symbols-outlined text-[19px]"
+                                aria-hidden="true"
+                              >
+                                {svc?.icon || fallbackIcon}
+                              </span>
                             </span>
-                            <span className="font-body text-body-sm text-outline tabular-nums">
-                              {formatRupiah(entry.price)} / item
-                            </span>
+                            <div className="flex flex-col min-w-0 gap-0.5">
+                              <span className="font-headline text-title-sm sm:text-title-md text-on-surface leading-snug break-words">
+                                {svc?.title || entry.name}
+                              </span>
+                              <span className="font-body text-xs sm:text-body-sm text-outline tabular-nums">
+                                {formatRupiah(entry.price)} {svc?.unit_label || '/ item'}
+                              </span>
+                            </div>
                           </div>
+
                           <button
                             type="button"
                             onClick={() => removeItem(entry.id)}
-                            aria-label={`Hapus ${entry.name}`}
-                            className="sm:hidden p-1.5 text-outline hover:text-error transition-colors shrink-0 active:scale-90"
+                            aria-label={`Hapus ${svc?.title || entry.name}`}
+                            className="sm:hidden w-8 h-8 rounded-lg inline-flex items-center justify-center text-outline hover:text-error hover:bg-error/[0.06] transition-all shrink-0 active:scale-90"
                           >
-                            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
                               delete
                             </span>
                           </button>
                         </div>
 
-                        <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-gutter-md pt-2 sm:pt-0 border-t sm:border-t-0 border-outline-variant/60">
-                          <div className="inline-flex items-center border border-outline-variant rounded bg-surface">
+                        <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4 pt-3 sm:pt-0 border-t sm:border-t-0 border-outline-variant/60 shrink-0">
+                          <div className="inline-flex items-center h-9 border border-outline-variant/90 rounded-lg bg-surface overflow-hidden shadow-[0_2px_6px_-4px_rgba(15,23,42,0.12)]">
                             <button
                               type="button"
                               onClick={() => updateQty(entry.id, -1)}
                               aria-label="Kurangi jumlah"
-                              className="w-9 h-9 inline-flex items-center justify-center text-on-surface hover:text-primary font-headline transition-colors active:scale-90"
+                              className="w-9 h-full inline-flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low font-headline text-title-sm transition-colors active:scale-90"
                             >
                               −
                             </button>
                             <span
                               key={entry.qty}
-                              className="animate-badge-pop px-3 font-label text-label-md text-on-surface tabular-nums"
+                              className="animate-badge-pop min-w-[32px] text-center font-headline text-body-sm text-on-surface tabular-nums border-x border-outline-variant/60 leading-9"
                             >
                               {entry.qty}
                             </span>
@@ -814,23 +910,23 @@ export function CheckoutWorkspace({
                               type="button"
                               onClick={() => updateQty(entry.id, 1)}
                               aria-label="Tambah jumlah"
-                              className="w-9 h-9 inline-flex items-center justify-center text-on-surface hover:text-primary font-headline transition-colors active:scale-90"
+                              className="w-9 h-full inline-flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low font-headline text-title-sm transition-colors active:scale-90"
                             >
                               +
                             </button>
                           </div>
 
-                          <span className="font-headline text-title-md text-primary sm:text-on-surface tabular-nums sm:min-w-[115px] text-right">
+                          <span className="font-headline text-title-sm sm:text-title-md text-primary sm:text-on-surface tabular-nums sm:min-w-[116px] text-right">
                             {formatRupiah(entry.price * entry.qty)}
                           </span>
 
                           <button
                             type="button"
                             onClick={() => removeItem(entry.id)}
-                            aria-label={`Hapus ${entry.name}`}
-                            className="hidden sm:inline-flex p-1.5 text-outline hover:text-error transition-colors active:scale-90"
+                            aria-label={`Hapus ${svc?.title || entry.name}`}
+                            className="hidden sm:inline-flex w-9 h-9 rounded-lg border border-transparent hover:border-error/30 hover:bg-error/[0.06] text-outline hover:text-error items-center justify-center transition-all active:scale-90"
                           >
-                            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
                               delete
                             </span>
                           </button>
@@ -838,141 +934,205 @@ export function CheckoutWorkspace({
                       </div>
                     );
                   })}
+
+                  {/* Clean Cart Subtotal Footer */}
+                  <div className="pt-3.5 mt-1 border-t border-outline-variant/70 flex items-center justify-between gap-3">
+                    <span className="font-body text-xs sm:text-body-sm text-on-surface-variant">
+                      Subtotal ({totalQty} item)
+                    </span>
+                    <span className="font-headline text-title-md sm:text-title-lg text-primary tabular-nums">
+                      {formatRupiah(totalAmount)}
+                    </span>
+                  </div>
                 </div>
               )}
             </Reveal>
 
             {/* 3. Customer & Brief Details */}
             <div id="checkout-data-pemesan" className="scroll-mt-20 md:scroll-mt-24">
-            <Reveal
-              variant="fade-up"
-              delay={140}
-              className="bg-surface-container-low border border-outline-variant rounded-md p-4 sm:p-gutter-lg flex flex-col gap-4 md:gap-gutter-lg"
-            >
-              <div className="flex flex-col gap-1">
-                <h2 className="font-headline text-title-lg text-on-surface">
-                  {copy.checkout_form_title}
-                </h2>
-                <p className="font-body text-body-sm text-outline">
-                  {copy.checkout_form_subtitle}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-gutter-md">
-                <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface-variant">
-                    Nama Pemesan *
-                  </span>
-                  <input
-                    ref={customerNameRef}
-                    type="text"
-                    required
-                    aria-invalid={errorField === 'customer_name'}
-                    value={customerName}
-                    onChange={(e) => {
-                      setCustomerName(e.target.value);
-                      if (errorField === 'customer_name') {
-                        setErrorField(null);
-                        setErrorMsg(null);
-                      }
-                    }}
-                    placeholder="Nama lengkap Anda"
-                    className={`w-full min-h-[44px] bg-surface border rounded px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 transition-colors ${
-                      errorField === 'customer_name'
-                        ? 'border-2 border-error ring-4 ring-error/15 focus:border-error'
-                        : 'border-outline-variant focus:border-primary'
-                    }`}
-                  />
-                  {errorField === 'customer_name' && (
-                    <span className="font-body text-xs text-error">
-                      Nama pemesan wajib diisi (minimal 2 karakter).
+              <Reveal
+                variant="fade-up"
+                delay={140}
+                className="bg-surface border border-outline-variant/90 rounded-xl p-5 sm:p-6 shadow-[0_12px_30px_-24px_rgba(15,23,42,0.22)] flex flex-col gap-5"
+              >
+                {/* Header */}
+                <div className="flex items-start gap-3 pb-4 border-b border-outline-variant/70">
+                  <span className="w-10 h-10 rounded-lg bg-surface-container-high/80 text-primary inline-flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[21px]" aria-hidden="true">
+                      assignment
                     </span>
-                  )}
-                </label>
-
-                <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface-variant">
-                    Link File Google Drive
                   </span>
-                  <input
-                    ref={driveLinkRef}
-                    type="url"
-                    aria-invalid={errorField === 'drive_link'}
-                    value={driveLink}
-                    onChange={(e) => {
-                      setDriveLink(e.target.value);
-                      if (errorField === 'drive_link') {
-                        setErrorField(null);
-                        setErrorMsg(null);
-                      }
-                    }}
-                    placeholder="https://drive.google.com/..."
-                    className={`w-full min-h-[44px] bg-surface border rounded px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 transition-colors ${
-                      errorField === 'drive_link'
-                        ? 'border-2 border-error ring-4 ring-error/15 focus:border-error'
-                        : 'border-outline-variant focus:border-primary'
-                    }`}
-                  />
-                </label>
-
-                <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface-variant">
-                    Nomor WhatsApp Anda *
-                  </span>
-                  <input
-                    ref={customerPhoneRef}
-                    type="tel"
-                    required
-                    aria-invalid={errorField === 'customer_phone'}
-                    value={customerPhone}
-                    onChange={(e) => {
-                      setCustomerPhone(e.target.value);
-                      if (errorField === 'customer_phone') {
-                        setErrorField(null);
-                        setErrorMsg(null);
-                      }
-                    }}
-                    placeholder="08xx-xxxx-xxxx"
-                    className={`w-full min-h-[44px] bg-surface border rounded px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 transition-colors ${
-                      errorField === 'customer_phone'
-                        ? 'border-2 border-error ring-4 ring-error/15 focus:border-error'
-                        : 'border-outline-variant focus:border-primary'
-                    }`}
-                  />
-                  {errorField === 'customer_phone' && (
-                    <span className="font-body text-xs text-error">
-                      Masukkan nomor WhatsApp aktif Anda.
-                    </span>
-                  )}
-                </label>
-
-                <div className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface-variant">
-                    Target Selesai
-                  </span>
-                  <StudioSelect
-                    value={deadline}
-                    ariaLabel="Target Selesai"
-                    options={deadlineOptions.map((opt) => ({ value: opt, label: opt }))}
-                    onChange={(val) => setDeadline(val)}
-                    className="w-full min-h-[44px] bg-surface border border-outline-variant rounded px-3.5 py-2.5 font-body text-body-md text-on-surface"
-                  />
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <h2 className="font-headline text-title-lg text-on-surface leading-snug">
+                      {copy.checkout_form_title}
+                    </h2>
+                    <p className="font-body text-xs sm:text-body-sm text-on-surface-variant leading-relaxed">
+                      {copy.checkout_form_subtitle}
+                    </p>
+                  </div>
                 </div>
 
-                <label className="sm:col-span-2 flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface-variant">
-                    Catatan / Referensi Brief
-                  </span>
-                  <textarea
-                    rows={3}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder={copy.checkout_notes_placeholder}
-                    className="w-full bg-surface border border-outline-variant rounded px-3.5 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0 resize-none"
-                  />
-                </label>
-              </div>
-            </Reveal>
+                {/* Group 1: Identitas Pemesan */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                      Nama Pemesan <span className="text-error">*</span>
+                    </span>
+                    <div className="relative">
+                      <span
+                        className={`material-symbols-outlined text-[19px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${
+                          errorField === 'customer_name' ? 'text-error' : 'text-outline'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        person
+                      </span>
+                      <input
+                        ref={customerNameRef}
+                        type="text"
+                        required
+                        aria-invalid={errorField === 'customer_name'}
+                        value={customerName}
+                        onChange={(e) => {
+                          setCustomerName(e.target.value);
+                          if (errorField === 'customer_name') {
+                            setErrorField(null);
+                            setErrorMsg(null);
+                          }
+                        }}
+                        placeholder="Nama lengkap Anda"
+                        className={`w-full h-[46px] pl-10 pr-3.5 rounded-lg border font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 focus:bg-surface focus:outline-none transition-all ${
+                          errorField === 'customer_name'
+                            ? 'bg-error/[0.03] border-2 border-error ring-2 ring-error/15 focus:border-error'
+                            : 'bg-surface-container-low/55 border-outline-variant/90 hover:border-outline focus:border-primary focus:ring-2 focus:ring-primary/15'
+                        }`}
+                      />
+                    </div>
+                    {errorField === 'customer_name' && (
+                      <span className="flex items-center gap-1 font-body text-xs text-error">
+                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                          error
+                        </span>
+                        <span>Nama pemesan wajib diisi (minimal 2 karakter).</span>
+                      </span>
+                    )}
+                  </label>
+
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                      Nomor WhatsApp Anda <span className="text-error">*</span>
+                    </span>
+                    <div className="relative">
+                      <span
+                        className={`material-symbols-outlined text-[19px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${
+                          errorField === 'customer_phone' ? 'text-error' : 'text-outline'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        call
+                      </span>
+                      <input
+                        ref={customerPhoneRef}
+                        type="tel"
+                        required
+                        aria-invalid={errorField === 'customer_phone'}
+                        value={customerPhone}
+                        onChange={(e) => {
+                          setCustomerPhone(e.target.value);
+                          if (errorField === 'customer_phone') {
+                            setErrorField(null);
+                            setErrorMsg(null);
+                          }
+                        }}
+                        placeholder="08xx-xxxx-xxxx"
+                        className={`w-full h-[46px] pl-10 pr-3.5 rounded-lg border font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 tabular-nums focus:bg-surface focus:outline-none transition-all ${
+                          errorField === 'customer_phone'
+                            ? 'bg-error/[0.03] border-2 border-error ring-2 ring-error/15 focus:border-error'
+                            : 'bg-surface-container-low/55 border-outline-variant/90 hover:border-outline focus:border-primary focus:ring-2 focus:ring-primary/15'
+                        }`}
+                      />
+                    </div>
+                    {errorField === 'customer_phone' && (
+                      <span className="flex items-center gap-1 font-body text-xs text-error">
+                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                          error
+                        </span>
+                        <span>Masukkan nomor WhatsApp aktif Anda.</span>
+                      </span>
+                    )}
+                  </label>
+                </div>
+
+                {/* Group 2: Jadwal, Materi & Brief Proyek */}
+                <div className="pt-4 border-t border-outline-variant/60 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                      Target Selesai
+                    </span>
+                    <StudioSelect
+                      value={deadline}
+                      ariaLabel="Target Selesai"
+                      options={deadlineOptions.map((opt) => ({ value: opt, label: opt }))}
+                      onChange={(val) => setDeadline(val)}
+                      className="w-full h-[46px] bg-surface-container-low/55 hover:bg-surface border border-outline-variant/90 hover:border-outline rounded-lg px-3.5 font-body text-body-sm sm:text-body-md text-on-surface transition-all"
+                    />
+                  </div>
+
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                      Link File Google Drive{' '}
+                      <span className="font-normal text-outline">(Opsional)</span>
+                    </span>
+                    <div className="relative">
+                      <span
+                        className={`material-symbols-outlined text-[19px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${
+                          errorField === 'drive_link' ? 'text-error' : 'text-outline'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        folder_shared
+                      </span>
+                      <input
+                        ref={driveLinkRef}
+                        type="url"
+                        aria-invalid={errorField === 'drive_link'}
+                        value={driveLink}
+                        onChange={(e) => {
+                          setDriveLink(e.target.value);
+                          if (errorField === 'drive_link') {
+                            setErrorField(null);
+                            setErrorMsg(null);
+                          }
+                        }}
+                        placeholder="https://drive.google.com/..."
+                        className={`w-full h-[46px] pl-10 pr-3.5 rounded-lg border font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 focus:bg-surface focus:outline-none transition-all ${
+                          errorField === 'drive_link'
+                            ? 'bg-error/[0.03] border-2 border-error ring-2 ring-error/15 focus:border-error'
+                            : 'bg-surface-container-low/55 border-outline-variant/90 hover:border-outline focus:border-primary focus:ring-2 focus:ring-primary/15'
+                        }`}
+                      />
+                    </div>
+                  </label>
+
+                  <label className="sm:col-span-2 flex flex-col gap-1.5">
+                    <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                      Catatan &amp; Referensi Brief{' '}
+                      <span className="font-normal text-outline">(Opsional)</span>
+                    </span>
+                    <textarea
+                      rows={4}
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder={copy.checkout_notes_placeholder}
+                      className="w-full bg-surface-container-low/55 hover:border-outline border border-outline-variant/90 rounded-lg px-3.5 py-3 font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 focus:bg-surface focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none resize-none leading-relaxed transition-all"
+                    />
+                    <span className="font-body text-[11px] text-outline">
+                      Sertakan referensi gaya visual, rasio/durasi video, atau catatan khusus agar
+                      tim kami dapat menyiapkan hasil lebih tepat.
+                    </span>
+                  </label>
+                </div>
+              </Reveal>
             </div>
           </div>
 
@@ -1089,39 +1249,51 @@ export function CheckoutWorkspace({
               {/* Anti-Bot Security Verification */}
               <div
                 ref={verificationBoxRef}
-                className={`bg-surface rounded-md p-3.5 sm:p-gutter-md flex flex-col gap-3 transition-colors ${
+                className={`bg-surface rounded-xl p-4 flex flex-col gap-3.5 shadow-[0_8px_24px_-20px_rgba(15,23,42,0.22)] transition-all ${
                   errorField === 'verification'
-                    ? 'border-2 border-error ring-4 ring-error/15'
-                    : 'border border-outline-variant'
+                    ? 'border-2 border-error ring-4 ring-error/12'
+                    : 'border border-outline-variant/90 hover:border-primary/40'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className="material-symbols-outlined text-title-md text-primary"
-                      aria-hidden="true"
+                      className={`w-9 h-9 rounded-lg inline-flex items-center justify-center shrink-0 transition-colors ${
+                        errorField === 'verification'
+                          ? 'bg-error/10 text-error'
+                          : 'bg-surface-container-high/80 text-primary'
+                      }`}
                     >
-                      verified_user
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                        verified_user
+                      </span>
                     </span>
-                    <span className="font-label text-label-sm sm:text-label-md text-on-surface uppercase">
-                      Verifikasi Keamanan *
-                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-headline text-title-sm text-on-surface leading-snug">
+                        Verifikasi Keamanan
+                      </span>
+                      <span className="font-body text-xs text-outline leading-snug">
+                        Hitung singkat untuk melindungi pesanan Anda
+                      </span>
+                    </div>
                   </div>
+
                   <button
                     type="button"
                     onClick={loadChallenge}
                     disabled={challengeLoading}
+                    title="Ganti soal verifikasi"
                     aria-label="Muat ulang soal verifikasi"
-                    className="inline-flex items-center gap-1 font-body text-xs sm:text-body-sm text-primary hover:underline disabled:opacity-50"
+                    className="shrink-0 w-9 h-9 rounded-lg border border-outline-variant/80 bg-surface-container-low/70 text-on-surface-variant hover:border-primary hover:text-primary hover:bg-surface inline-flex items-center justify-center transition-all active:scale-95 disabled:opacity-50"
                   >
                     <span
-                      className={`material-symbols-outlined text-title-sm ${challengeLoading ? 'animate-spin' : ''
-                        }`}
+                      className={`material-symbols-outlined text-[19px] ${
+                        challengeLoading ? 'animate-spin' : ''
+                      }`}
                       aria-hidden="true"
                     >
                       refresh
                     </span>
-                    <span>Ganti Soal</span>
                   </button>
                 </div>
 
@@ -1139,53 +1311,61 @@ export function CheckoutWorkspace({
                   />
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                  <div className="w-full h-[56px] sm:w-[190px] shrink-0 rounded border border-outline-variant bg-surface-container-low flex items-center justify-center overflow-hidden">
-                    {challengeImage ? (
+                {/* Pixel-Aligned Challenge Graphic + Numeric Input Row */}
+                <div className="grid grid-cols-12 gap-2.5 items-stretch">
+                  <div className="col-span-7 h-[52px] rounded-lg border border-outline-variant/80 bg-surface-container-low flex items-center justify-center overflow-hidden px-1.5">
+                    {challengeLoading && !challengeImage ? (
+                      <div className="w-28 h-4 rounded bg-outline-variant/40 animate-pulse" />
+                    ) : challengeImage ? (
                       <img
                         src={challengeImage}
-                        alt="Soal verifikasi keamanan anti-bot"
+                        alt="Soal verifikasi keamanan"
                         draggable={false}
-                        className="h-full w-auto max-w-full object-contain select-none pointer-events-none"
+                        className={`h-full w-full object-contain select-none pointer-events-none transition-opacity duration-200 ${
+                          challengeLoading ? 'opacity-45' : 'opacity-100'
+                        }`}
                       />
                     ) : (
-                      <span className="font-body text-xs text-outline">Memuat kode...</span>
+                      <span className="font-body text-xs text-outline">Gagal memuat</span>
                     )}
                   </div>
 
-                  <input
-                    ref={verificationInputRef}
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    autoComplete="off"
-                    aria-invalid={errorField === 'verification'}
-                    value={verificationAnswer}
-                    onChange={(e) => {
-                      setVerificationAnswer(e.target.value.replace(/[^\d-]/g, ''));
-                      if (errorField === 'verification') {
-                        setErrorField(null);
-                        setErrorMsg(null);
-                      }
-                    }}
-                    placeholder="Ketik hasil angka"
-                    aria-label="Jawaban verifikasi keamanan"
-                    className={`flex-1 min-w-0 min-h-[46px] bg-surface-container-low border rounded px-3.5 py-2 font-headline text-title-md text-on-surface placeholder:font-body placeholder:text-body-sm placeholder:text-outline focus:bg-surface focus:outline-none tabular-nums transition-colors ${
-                      errorField === 'verification'
-                        ? 'border-2 border-error focus:border-error'
-                        : 'border-outline-variant focus:border-primary'
-                    }`}
-                  />
+                  <div className="col-span-5 relative">
+                    <input
+                      ref={verificationInputRef}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="off"
+                      maxLength={4}
+                      aria-invalid={errorField === 'verification'}
+                      value={verificationAnswer}
+                      onChange={(e) => {
+                        setVerificationAnswer(e.target.value.replace(/[^\d-]/g, ''));
+                        if (errorField === 'verification') {
+                          setErrorField(null);
+                          setErrorMsg(null);
+                        }
+                      }}
+                      placeholder="Hasil"
+                      aria-label="Jawaban verifikasi keamanan"
+                      className={`w-full h-[52px] bg-surface-container-low/60 border rounded-lg px-3 font-headline text-title-lg text-center text-on-surface placeholder:font-body placeholder:text-body-sm placeholder:text-outline/80 focus:bg-surface focus:outline-none tabular-nums transition-all ${
+                        errorField === 'verification'
+                          ? 'border-2 border-error focus:border-error focus:ring-2 focus:ring-error/15'
+                          : verificationAnswer.trim()
+                            ? 'border-primary/70 bg-surface focus:border-primary focus:ring-2 focus:ring-primary/15'
+                            : 'border-outline-variant/90 focus:border-primary focus:ring-2 focus:ring-primary/15'
+                      }`}
+                    />
+                  </div>
                 </div>
 
-                {errorField === 'verification' ? (
-                  <p className="font-body text-xs text-error">
-                    Ketik hasil penjumlahan/pengurangan di atas untuk melanjutkan checkout.
-                  </p>
-                ) : (
-                  <p className="font-body text-xs text-outline">
-                    Masukkan hasil penjumlahan/pengurangan di atas untuk memastikan pesanan dikirim
-                    oleh manusia, bukan bot.
+                {errorField === 'verification' && (
+                  <p className="flex items-center gap-1.5 font-body text-xs text-error">
+                    <span className="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">
+                      error
+                    </span>
+                    <span>Masukkan hasil hitungan yang sesuai untuk melanjutkan pesanan.</span>
                   </p>
                 )}
               </div>

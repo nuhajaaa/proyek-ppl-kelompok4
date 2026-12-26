@@ -1,4 +1,4 @@
-export type ThemePreset = 'blue-white' | 'cyan-fresh' | 'ocean-clean';
+export type ThemePreset = 'blue-white';
 export type FontPair = 'redhat-instrument' | 'plusjakarta' | 'space-grotesk';
 export type RadiusStyle = 'balanced' | 'soft' | 'sharp';
 
@@ -629,6 +629,7 @@ export function mergeSiteSettings(raw: unknown): SiteSettings {
   return {
     ...DEFAULT_SITE_SETTINGS,
     ...obj,
+    theme_preset: 'blue-white',
     marquee_tools:
       Array.isArray(obj.marquee_tools) && obj.marquee_tools.length > 0
         ? obj.marquee_tools
@@ -679,7 +680,7 @@ export function mergeSiteSettings(raw: unknown): SiteSettings {
         hs?.nav_checkout_short || DEFAULT_SITE_SETTINGS.home_sections.nav_checkout_short,
       quick_nav_labels:
         Array.isArray(hs?.quick_nav_labels) &&
-        hs.quick_nav_labels.filter((s) => typeof s === 'string' && s.trim()).length > 0
+          hs.quick_nav_labels.filter((s) => typeof s === 'string' && s.trim()).length > 0
           ? hs.quick_nav_labels.filter((s) => typeof s === 'string' && s.trim())
           : DEFAULT_SITE_SETTINGS.home_sections.quick_nav_labels,
       service_card_cta:
@@ -727,12 +728,12 @@ export function mergeSiteSettings(raw: unknown): SiteSettings {
       ...(obj.pages_copy ?? {}),
       checkout_deadline_options:
         Array.isArray(obj.pages_copy?.checkout_deadline_options) &&
-        obj.pages_copy.checkout_deadline_options.filter((s) => typeof s === 'string' && s.trim()).length > 0
+          obj.pages_copy.checkout_deadline_options.filter((s) => typeof s === 'string' && s.trim()).length > 0
           ? obj.pages_copy.checkout_deadline_options.filter((s) => typeof s === 'string' && s.trim())
           : DEFAULT_SITE_SETTINGS.pages_copy.checkout_deadline_options,
       checkout_dp_percent:
         typeof obj.pages_copy?.checkout_dp_percent === 'number' &&
-        Number.isFinite(obj.pages_copy.checkout_dp_percent)
+          Number.isFinite(obj.pages_copy.checkout_dp_percent)
           ? Math.max(0, Math.min(100, Math.round(obj.pages_copy.checkout_dp_percent)))
           : DEFAULT_SITE_SETTINGS.pages_copy.checkout_dp_percent,
     },
@@ -740,43 +741,17 @@ export function mergeSiteSettings(raw: unknown): SiteSettings {
 }
 
 export function buildThemeCssVars(settings: SiteSettings): Record<string, string> {
-  const palettes: Record<ThemePreset, Record<string, string>> = {
-    'blue-white': {
-      '--color-primary': '#0053DB',
-      '--color-on-primary': '#FFFFFF',
-      '--color-primary-container': '#DBEAFE',
-      '--color-on-primary-container': '#00174B',
-      '--color-secondary': '#006591',
-      '--color-surface': '#FFFFFF',
-      '--color-surface-container-low': '#F5F9FF',
-      '--color-surface-container': '#EEF4FF',
-      '--color-surface-container-high': '#DBEAFE',
-      '--color-surface-container-highest': '#C7DCFF',
-    },
-    'cyan-fresh': {
-      '--color-primary': '#0284C7',
-      '--color-on-primary': '#FFFFFF',
-      '--color-primary-container': '#E0F2FE',
-      '--color-on-primary-container': '#082F49',
-      '--color-secondary': '#0369A1',
-      '--color-surface': '#FFFFFF',
-      '--color-surface-container-low': '#F0F9FF',
-      '--color-surface-container': '#E6F5FE',
-      '--color-surface-container-high': '#CFEBFD',
-      '--color-surface-container-highest': '#BAE6FD',
-    },
-    'ocean-clean': {
-      '--color-primary': '#1D4ED8',
-      '--color-on-primary': '#FFFFFF',
-      '--color-primary-container': '#E0E7FF',
-      '--color-on-primary-container': '#1E1B4B',
-      '--color-secondary': '#0F766E',
-      '--color-surface': '#FFFFFF',
-      '--color-surface-container-low': '#F8FAFC',
-      '--color-surface-container': '#EFF6FF',
-      '--color-surface-container-high': '#DBEAFE',
-      '--color-surface-container-highest': '#BFDBFE',
-    },
+  const defaultPalette: Record<string, string> = {
+    '--color-primary': '#0053DB',
+    '--color-on-primary': '#FFFFFF',
+    '--color-primary-container': '#DBEAFE',
+    '--color-on-primary-container': '#00174B',
+    '--color-secondary': '#006591',
+    '--color-surface': '#FFFFFF',
+    '--color-surface-container-low': '#F5F9FF',
+    '--color-surface-container': '#EEF4FF',
+    '--color-surface-container-high': '#DBEAFE',
+    '--color-surface-container-highest': '#C7DCFF',
   };
 
   const fonts: Record<FontPair, Record<string, string>> = {
@@ -819,7 +794,7 @@ export function buildThemeCssVars(settings: SiteSettings): Record<string, string
   };
 
   return {
-    ...(palettes[settings.theme_preset] ?? palettes['blue-white']),
+    ...defaultPalette,
     ...(fonts[settings.font_pair] ?? fonts['redhat-instrument']),
     ...(radii[settings.radius_style] ?? radii.balanced),
   };

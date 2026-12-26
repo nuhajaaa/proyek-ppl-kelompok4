@@ -121,8 +121,18 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
               <p className="font-body text-body-md text-on-surface-variant max-w-md">
                 {subtitle || settings.home_sections.footer.subtitle}
               </p>
-              <div className="flex flex-col gap-2 pt-2 text-body-sm text-outline">
-                <span className="break-all">Email: {settings.email}</span>
+              <div className="flex flex-col gap-2.5 pt-2 text-body-sm">
+                <a
+                  href={`mailto:${settings.email}`}
+                  className="inline-flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors w-fit"
+                >
+                  <span className="w-8 h-8 rounded-lg bg-surface border border-outline-variant/80 text-primary inline-flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                      mail
+                    </span>
+                  </span>
+                  <span className="break-all">{settings.email}</span>
+                </a>
                 <a
                   href={buildWhatsAppLink(
                     settings.wa_number,
@@ -130,29 +140,28 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-1.5 text-primary hover:underline w-fit py-1"
+                  className="group inline-flex items-center gap-2 text-primary hover:underline w-fit"
                 >
-                  <span
-                    className="material-symbols-outlined text-title-md transition-transform duration-200 group-hover:scale-110"
-                    aria-hidden="true"
-                  >
-                    chat
+                  <span className="w-8 h-8 rounded-lg bg-surface border border-primary/25 text-primary group-hover:bg-primary group-hover:text-on-primary inline-flex items-center justify-center shrink-0 transition-colors">
+                    <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                      chat
+                    </span>
                   </span>
-                  <span>WhatsApp: +{normalizeWaNumber(settings.wa_number)}</span>
+                  <span className="tabular-nums">+{normalizeWaNumber(settings.wa_number)}</span>
                 </a>
               </div>
             </Reveal>
 
-            {/* Right Column: Minimalist Contact Form (card-framed on mobile for easy reading & tapping) */}
+            {/* Right Column: Executive Framed Contact Form */}
             <Reveal variant="fade-left" delay={120} className="lg:col-span-7">
               <form
                 onSubmit={handleSubmit}
                 noValidate
-                className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-gutter-lg bg-surface/90 border border-outline-variant rounded-md p-4 sm:p-5 lg:bg-transparent lg:border-0 lg:p-0"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-surface border border-outline-variant/90 rounded-xl p-5 sm:p-6 shadow-[0_14px_34px_-24px_rgba(15,23,42,0.2)]"
               >
-                <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface-variant">
-                    Nama Depan *
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                    Nama Depan <span className="text-error">*</span>
                   </span>
                   <input
                     ref={firstNameRef}
@@ -168,15 +177,15 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                       }
                     }}
                     placeholder="Nama depan"
-                    className={`w-full bg-transparent border-0 border-b px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 ${errorField === 'first_name'
-                        ? 'border-b-2 border-error focus:border-error'
-                        : 'border-outline-variant focus:border-primary'
+                    className={`w-full h-[46px] rounded-lg border px-3.5 font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 focus:bg-surface focus:outline-none transition-all ${errorField === 'first_name'
+                      ? 'bg-error/[0.03] border-2 border-error ring-2 ring-error/15'
+                      : 'bg-surface-container-low/55 border-outline-variant/90 hover:border-outline focus:border-primary focus:ring-2 focus:ring-primary/15'
                       }`}
                   />
                 </label>
 
-                <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface-variant">
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
                     Nama Belakang
                   </span>
                   <input
@@ -184,12 +193,14 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
                     placeholder="Nama belakang"
-                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0"
+                    className="w-full h-[46px] bg-surface-container-low/55 hover:border-outline border border-outline-variant/90 rounded-lg px-3.5 font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 focus:bg-surface focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-all"
                   />
                 </label>
 
-                <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface-variant">Email *</span>
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                    Email <span className="text-error">*</span>
+                  </span>
                   <input
                     ref={emailRef}
                     type="email"
@@ -204,15 +215,15 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                       }
                     }}
                     placeholder="anda@brand.com"
-                    className={`w-full bg-transparent border-0 border-b px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:ring-0 ${errorField === 'email'
-                        ? 'border-b-2 border-error focus:border-error'
-                        : 'border-outline-variant focus:border-primary'
+                    className={`w-full h-[46px] rounded-lg border px-3.5 font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 focus:bg-surface focus:outline-none transition-all ${errorField === 'email'
+                      ? 'bg-error/[0.03] border-2 border-error ring-2 ring-error/15'
+                      : 'bg-surface-container-low/55 border-outline-variant/90 hover:border-outline focus:border-primary focus:ring-2 focus:ring-primary/15'
                       }`}
                   />
                 </label>
 
-                <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface-variant">
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
                     Nomor WhatsApp
                   </span>
                   <input
@@ -220,12 +231,12 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                     value={whatsapp}
                     onChange={(e) => setWhatsapp(e.target.value)}
                     placeholder="08xx-xxxx-xxxx"
-                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0"
+                    className="w-full h-[46px] bg-surface-container-low/55 hover:border-outline border border-outline-variant/90 rounded-lg px-3.5 font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 tabular-nums focus:bg-surface focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-all"
                   />
                 </label>
 
-                <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface-variant">
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
                     Nama Brand / Bisnis
                   </span>
                   <input
@@ -233,12 +244,12 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                     value={brandName}
                     onChange={(e) => setBrandName(e.target.value)}
                     placeholder="Nama brand atau akun"
-                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0"
+                    className="w-full h-[46px] bg-surface-container-low/55 hover:border-outline border border-outline-variant/90 rounded-lg px-3.5 font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 focus:bg-surface focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none transition-all"
                   />
                 </label>
 
-                <div className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface-variant">
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
                     Layanan yang Dibutuhkan
                   </span>
                   <StudioSelect
@@ -254,12 +265,12 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                       { value: 'paket-lengkap', label: 'Paket Produksi Lengkap' },
                     ]}
                     onChange={(val) => setServiceNeeded(val)}
-                    className="w-full min-h-[42px] bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface"
+                    className="w-full h-[46px] bg-surface-container-low/55 hover:bg-surface border border-outline-variant/90 hover:border-outline rounded-lg px-3.5 font-body text-body-sm sm:text-body-md text-on-surface transition-all"
                   />
                 </div>
 
-                <label className="sm:col-span-2 flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface-variant">
+                <label className="sm:col-span-2 flex flex-col gap-1.5">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
                     Detail Proyek Anda
                   </span>
                   <textarea
@@ -270,11 +281,11 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                       settings.home_sections.footer_notes_placeholder ||
                       'Ceritakan konsep, target jadwal, atau referensi yang diinginkan...'
                     }
-                    className="w-full bg-transparent border-0 border-b border-outline-variant px-0 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0 resize-none"
+                    className="w-full bg-surface-container-low/55 hover:border-outline border border-outline-variant/90 rounded-lg px-3.5 py-3 font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 focus:bg-surface focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none resize-none leading-relaxed transition-all"
                   />
                 </label>
 
-                <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pt-gutter-sm">
+                <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                   {feedback && (
                     <p
                       ref={feedbackRef}
@@ -288,7 +299,7 @@ export function SiteFooter({ settings, subtitle }: SiteFooterProps) {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="btn-motion btn-auto-sheen w-full sm:w-auto sm:ml-auto min-h-[46px] inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-xl py-3 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
+                    className="btn-motion btn-auto-sheen w-full sm:w-auto sm:ml-auto min-h-[46px] inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-7 py-3 rounded-lg border border-primary shadow-[0_10px_24px_-12px_rgba(0,83,219,0.52)] hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
                   >
                     <span>{submitting ? 'Mengirim...' : settings.home_sections.footer.cta_label}</span>
                   </button>

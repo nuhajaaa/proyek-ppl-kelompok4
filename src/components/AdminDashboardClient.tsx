@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { hasAdminTabSessionActive, logoutAdminSession } from '@/lib/admin-session';
 import { SafeImage } from '@/components/SafeImage';
 import { AnimatedCounter } from '@/components/motion/MotionPrimitives';
 import { AdminSiteEditorPanel } from '@/components/admin/AdminSiteEditorPanel';
@@ -79,12 +79,12 @@ const PACKAGE_CATEGORY_OPTIONS: {
   value: ServiceCategory;
   label: string;
 }[] = [
-  { value: 'editing', label: 'Edit Video & Feed' },
-  { value: 'produksi', label: 'Foto & Video' },
-  { value: '3d', label: '3D Animasi' },
-  { value: 'bundling', label: 'Bundling' },
-  { value: 'sewa-alat', label: 'Sewa Alat' },
-];
+    { value: 'editing', label: 'Edit Video & Feed' },
+    { value: 'produksi', label: 'Foto & Video' },
+    { value: '3d', label: '3D Animasi' },
+    { value: 'bundling', label: 'Bundling' },
+    { value: 'sewa-alat', label: 'Sewa Alat' },
+  ];
 
 const MAX_DISCOUNT_HIGHLIGHTS = 10;
 
@@ -107,6 +107,8 @@ export function AdminDashboardClient({
   initialSettings,
 }: AdminDashboardClientProps) {
   const router = useRouter();
+  const [sessionGate, setSessionGate] = useState<'checking' | 'verified' | 'redirecting'>('checking');
+  const [leavingAdmin, setLeavingAdmin] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [tabDirection, setTabDirection] = useState<'forward' | 'backward' | 'none'>('none');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -120,14 +122,27 @@ export function AdminDashboardClient({
   const [faqs, setFaqs] = useState<FaqItem[]>(initialFaqs);
   const [settings, setSettings] = useState<SiteSettings>(initialSettings);
 
-  // Admin profile & avatar editor modal
+  // Admin profile & password editor modal
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profileModalTab, setProfileModalTab] = useState<'profile' | 'password'>('profile');
   const [profileName, setProfileName] = useState(admin.display_name);
   const [profileRole, setProfileRole] = useState(admin.role_title);
   const [profileAvatarUrl, setProfileAvatarUrl] = useState(admin.avatar_url);
   const [profileUploading, setProfileUploading] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
+  const [resetEmailSending, setResetEmailSending] = useState(false);
+  const [resetEmailCooldown, setResetEmailCooldown] = useState(0);
 
   // Orders filter & detail modal
   const [orderSearch, setOrderSearch] = useState('');
@@ -248,27 +263,59 @@ export function AdminDashboardClient({
   }
 
   async function handleOrderStageChange(orderId: string, nextStage: OrderWorkflowStage) {
+    const prevOrders = orders;
+    const prevSelected = selectedOrder;
     setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, workflow_stage: nextStage, status_label: nextStage } : o))
+      prev.map((o) =>
+        o.id === orderId ? { ...o, workflow_stage: nextStage, status_label: nextStage } : o
+      )
     );
-    const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ workflow_stage: nextStage }),
-    });
-    if (res.ok) {
-      const json = await res.json();
-      setOrders((prev) => prev.map((o) => (o.id === orderId ? json.order : o)));
-      if (selectedOrder?.id === orderId) setSelectedOrder(json.order);
+    if (selectedOrder?.id === orderId) {
+      setSelectedOrder({ ...selectedOrder, workflow_stage: nextStage, status_label: nextStage });
+    }
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workflow_stage: nextStage }),
+      });
+      if (res.status === 401) {
+        window.location.assign('/admin/login');
+        return;
+      }
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.order) {
+        setOrders((prev) => prev.map((o) => (o.id === orderId ? json.order : o)));
+        if (selectedOrder?.id === orderId) setSelectedOrder(json.order);
+      } else {
+        setOrders(prevOrders);
+        setSelectedOrder(prevSelected);
+        window.alert(json?.error || 'Gagal memperbarui status pesanan.');
+      }
+    } catch {
+      setOrders(prevOrders);
+      setSelectedOrder(prevSelected);
+      window.alert('Terjadi gangguan jaringan saat memperbarui status pesanan.');
     }
   }
 
   async function handleDeleteOrder(orderId: string) {
     if (!window.confirm('Hapus pesanan ini dari database?')) return;
-    const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, { method: 'DELETE' });
-    if (res.ok) {
-      setOrders((prev) => prev.filter((o) => o.id !== orderId));
-      setSelectedOrder(null);
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, { method: 'DELETE' });
+      if (res.status === 401) {
+        window.location.assign('/admin/login');
+        return;
+      }
+      if (res.ok) {
+        setOrders((prev) => prev.filter((o) => o.id !== orderId));
+        setSelectedOrder(null);
+      } else {
+        const err = await res.json().catch(() => null);
+        window.alert(err?.error || 'Gagal menghapus pesanan.');
+      }
+    } catch {
+      window.alert('Terjadi gangguan jaringan saat menghapus pesanan.');
     }
   }
 
@@ -307,26 +354,50 @@ export function AdminDashboardClient({
   }
 
   async function handleTogglePackage(pkg: ServiceItem) {
+    const prevServices = services;
     const nextActive = !pkg.is_active;
     setServices((prev) =>
       prev.map((s) => (s.id === pkg.id ? { ...s, is_active: nextActive } : s))
     );
-    const res = await fetch(`/api/services/${encodeURIComponent(pkg.id)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ is_active: nextActive }),
-    });
-    if (res.ok) {
-      const json = await res.json();
-      setServices((prev) => prev.map((s) => (s.id === pkg.id ? json.service : s)));
+    try {
+      const res = await fetch(`/api/services/${encodeURIComponent(pkg.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_active: nextActive }),
+      });
+      if (res.status === 401) {
+        window.location.assign('/admin/login');
+        return;
+      }
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.service) {
+        setServices((prev) => prev.map((s) => (s.id === pkg.id ? json.service : s)));
+      } else {
+        setServices(prevServices);
+        window.alert(json?.error || 'Gagal memperbarui status aktif layanan.');
+      }
+    } catch {
+      setServices(prevServices);
+      window.alert('Terjadi gangguan jaringan saat memperbarui layanan.');
     }
   }
 
   async function handleDeletePackage(id: string) {
     if (!window.confirm('Hapus layanan/paket ini dari katalog?')) return;
-    const res = await fetch(`/api/services/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    if (res.ok) {
-      setServices((prev) => prev.filter((s) => s.id !== id));
+    try {
+      const res = await fetch(`/api/services/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (res.status === 401) {
+        window.location.assign('/admin/login');
+        return;
+      }
+      if (res.ok) {
+        setServices((prev) => prev.filter((s) => s.id !== id));
+      } else {
+        const err = await res.json().catch(() => null);
+        window.alert(err?.error || 'Gagal menghapus layanan/paket.');
+      }
+    } catch {
+      window.alert('Terjadi gangguan jaringan saat menghapus layanan/paket.');
     }
   }
 
@@ -362,19 +433,27 @@ export function AdminDashboardClient({
       patch.promo_badge = '';
     }
 
-    const res = await fetch(`/api/services/${encodeURIComponent(pkg.id)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(patch),
-    });
-    const json = await res.json();
-    if (res.ok && json.service) {
-      setServices((prev) => prev.map((s) => (s.id === pkg.id ? json.service : s)));
-      if (nextHighlight) {
-        setDiscountGroupTab(getCatalogGroup(json.service));
+    try {
+      const res = await fetch(`/api/services/${encodeURIComponent(pkg.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      if (res.status === 401) {
+        window.location.assign('/admin/login');
+        return;
       }
-    } else {
-      window.alert(json.error || 'Gagal memperbarui status diskon layanan.');
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.service) {
+        setServices((prev) => prev.map((s) => (s.id === pkg.id ? json.service : s)));
+        if (nextHighlight) {
+          setDiscountGroupTab(getCatalogGroup(json.service));
+        }
+      } else {
+        window.alert(json?.error || 'Gagal memperbarui status diskon layanan.');
+      }
+    } catch {
+      window.alert('Terjadi gangguan jaringan saat memperbarui status diskon.');
     }
   }
 
@@ -387,12 +466,14 @@ export function AdminDashboardClient({
       fd.append('file', file);
       fd.append('folder', 'services');
       const res = await fetch('/api/upload', { method: 'POST', body: fd });
-      const json = await res.json();
-      if (res.ok && json.url) {
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.url) {
         setPkgMediaUrl(json.url);
       } else {
-        window.alert(json.error || 'Gagal mengunggah foto layanan.');
+        window.alert(json?.error || 'Gagal mengunggah foto layanan.');
       }
+    } catch {
+      window.alert('Terjadi gangguan jaringan saat mengunggah foto layanan.');
     } finally {
       setPkgUploadingImg(false);
       e.target.value = '';
@@ -551,35 +632,180 @@ export function AdminDashboardClient({
   }
 
   async function handleInquiryStatus(id: string, status: InquiryStatus) {
+    const prevInquiries = inquiries;
     setInquiries((prev) => prev.map((i) => (i.id === id ? { ...i, status } : i)));
-    await fetch(`/api/inquiries/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
-    });
+    try {
+      const res = await fetch(`/api/inquiries/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (res.status === 401) {
+        window.location.assign('/admin/login');
+        return;
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        setInquiries(prevInquiries);
+        window.alert(err?.error || 'Gagal memperbarui status pesan.');
+      }
+    } catch {
+      setInquiries(prevInquiries);
+      window.alert('Terjadi gangguan jaringan saat memperbarui status pesan.');
+    }
   }
 
   async function handleDeleteInquiry(id: string) {
     if (!window.confirm('Hapus pesan kolaborasi ini?')) return;
-    const res = await fetch(`/api/inquiries/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    if (res.ok) {
-      setInquiries((prev) => prev.filter((i) => i.id !== id));
+    try {
+      const res = await fetch(`/api/inquiries/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (res.status === 401) {
+        window.location.assign('/admin/login');
+        return;
+      }
+      if (res.ok) {
+        setInquiries((prev) => prev.filter((i) => i.id !== id));
+      } else {
+        const err = await res.json().catch(() => null);
+        window.alert(err?.error || 'Gagal menghapus pesan kolaborasi.');
+      }
+    } catch {
+      window.alert('Terjadi gangguan jaringan saat menghapus pesan kolaborasi.');
     }
   }
 
+  // Enforce strict per-tab admin login gate: opening /admin in a fresh tab or after exiting
+  // always logs out any residual cookie and sends the user back to /admin/login first.
+  useEffect(() => {
+    if (hasAdminTabSessionActive()) {
+      setSessionGate('verified');
+      return;
+    }
+
+    setSessionGate('redirecting');
+    void logoutAdminSession().finally(() => {
+      window.location.replace('/admin/login');
+    });
+  }, []);
+
   async function handleLogout() {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/admin/login');
-    router.refresh();
+    if (leavingAdmin) return;
+    setLeavingAdmin(true);
+    await logoutAdminSession();
+    window.location.assign('/admin/login');
   }
 
-  function openProfileModal() {
+  async function handleLeaveAdmin(destination = '/') {
+    if (leavingAdmin) return;
+    setLeavingAdmin(true);
+    await logoutAdminSession();
+    window.location.assign(destination);
+  }
+
+  useEffect(() => {
+    if (resetEmailCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResetEmailCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resetEmailCooldown]);
+
+  function openProfileModal(initialTab: 'profile' | 'password' = 'profile') {
+    setProfileModalTab(initialTab);
     setProfileName(adminProfile.display_name);
     setProfileRole(adminProfile.role_title);
     setProfileAvatarUrl(adminProfile.avatar_url);
     setProfileError(null);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setShowCurrentPw(false);
+    setShowNewPw(false);
+    setShowConfirmPw(false);
+    setPasswordError(null);
+    setPasswordSuccess(null);
     setSidebarOpen(false);
     setShowProfileModal(true);
+  }
+
+  async function handleChangePassword(e: FormEvent) {
+    e.preventDefault();
+    setPasswordError(null);
+    setPasswordSuccess(null);
+
+    if (!currentPassword.trim()) {
+      setPasswordError('Masukkan kata sandi saat ini terlebih dahulu.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPasswordError('Kata sandi baru minimal 8 karakter.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Konfirmasi kata sandi baru tidak cocok.');
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setPasswordError('Kata sandi baru harus berbeda dari kata sandi saat ini.');
+      return;
+    }
+
+    setPasswordSaving(true);
+    try {
+      const res = await fetch('/api/admin/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'change',
+          current_password: currentPassword,
+          new_password: newPassword,
+          confirm_password: confirmPassword,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setPasswordError(json.error || 'Gagal memperbarui kata sandi.');
+        return;
+      }
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordSuccess(json.message || 'Kata sandi akun admin berhasil diperbarui.');
+    } catch {
+      setPasswordError('Terjadi gangguan jaringan saat mengubah kata sandi.');
+    } finally {
+      setPasswordSaving(false);
+    }
+  }
+
+  async function handleSendResetFromAdmin() {
+    if (resetEmailSending || resetEmailCooldown > 0) return;
+    setPasswordError(null);
+    setPasswordSuccess(null);
+    setResetEmailSending(true);
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: adminProfile.email }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        if (typeof json.retry_after === 'number' && json.retry_after > 0) {
+          setResetEmailCooldown(json.retry_after);
+        }
+        setPasswordError(json.error || 'Gagal mengirim email reset kata sandi.');
+        return;
+      }
+      setResetEmailCooldown(30);
+      setPasswordSuccess(
+        `Tautan reset kata sandi telah dikirim ke ${adminProfile.email}. Periksa kotak masuk atau folder Spam Anda.`
+      );
+    } catch {
+      setPasswordError('Terjadi gangguan jaringan saat mengirim email reset.');
+    } finally {
+      setResetEmailSending(false);
+    }
   }
 
   async function handleProfileAvatarUpload(e: ChangeEvent<HTMLInputElement>) {
@@ -608,6 +834,16 @@ export function AdminDashboardClient({
 
   async function handleSaveProfile(e: FormEvent) {
     e.preventDefault();
+    const cleanName = profileName.trim();
+    const cleanRole = profileRole.trim();
+    if (cleanName.length < 2) {
+      setProfileError('Nama tampilan admin minimal 2 karakter.');
+      return;
+    }
+    if (cleanRole.length < 2) {
+      setProfileError('Jabatan admin minimal 2 karakter.');
+      return;
+    }
     setProfileSaving(true);
     setProfileError(null);
     try {
@@ -615,8 +851,8 @@ export function AdminDashboardClient({
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          display_name: profileName.trim(),
-          role_title: profileRole.trim(),
+          display_name: cleanName,
+          role_title: cleanRole,
           avatar_url: profileAvatarUrl.trim(),
         }),
       });
@@ -667,27 +903,27 @@ export function AdminDashboardClient({
     badge?: number;
     badgeTitle?: string;
   }[] = [
-    { tab: 'overview', label: 'Ringkasan', shortLabel: 'Ringkas', icon: 'dashboard' },
-    {
-      tab: 'orders',
-      label: 'Pesanan Masuk',
-      shortLabel: 'Pesanan',
-      icon: 'shopping_bag',
-      badge: kpis.activeOrders,
-      badgeTitle: `${kpis.activeOrders} pesanan belum selesai`,
-    },
-    { tab: 'packages', label: 'Paket & Harga', shortLabel: 'Paket', icon: 'sell' },
-    { tab: 'portfolio', label: 'Portofolio', shortLabel: 'Porto', icon: 'perm_media' },
-    {
-      tab: 'inquiries',
-      label: 'Pesan Kolaborasi',
-      shortLabel: 'Pesan',
-      icon: 'chat',
-      badge: kpis.newInquiries,
-      badgeTitle: `${kpis.newInquiries} pesan belum selesai`,
-    },
-    { tab: 'site-editor', label: 'Konten & Tampilan Web', shortLabel: 'Konten', icon: 'tune' },
-  ];
+      { tab: 'overview', label: 'Ringkasan', shortLabel: 'Ringkas', icon: 'dashboard' },
+      {
+        tab: 'orders',
+        label: 'Pesanan Masuk',
+        shortLabel: 'Pesanan',
+        icon: 'shopping_bag',
+        badge: kpis.activeOrders,
+        badgeTitle: `${kpis.activeOrders} pesanan belum selesai`,
+      },
+      { tab: 'packages', label: 'Paket & Harga', shortLabel: 'Paket', icon: 'sell' },
+      { tab: 'portfolio', label: 'Portofolio', shortLabel: 'Porto', icon: 'perm_media' },
+      {
+        tab: 'inquiries',
+        label: 'Pesan Kolaborasi',
+        shortLabel: 'Pesan',
+        icon: 'chat',
+        badge: kpis.newInquiries,
+        badgeTitle: `${kpis.newInquiries} pesan belum selesai`,
+      },
+      { tab: 'site-editor', label: 'Konten & Tampilan Web', shortLabel: 'Konten', icon: 'tune' },
+    ];
 
   function selectAdminTab(nextTab: AdminTab) {
     if (nextTab !== activeTab) {
@@ -713,6 +949,24 @@ export function AdminDashboardClient({
         ? 'animate-mobile-tab-backward lg:tab-panel-enter'
         : 'tab-panel-enter';
 
+  if (sessionGate !== 'verified') {
+    return (
+      <div className="min-h-screen bg-surface-container-low flex flex-col items-center justify-center gap-3 px-4 text-center">
+        <span
+          className="material-symbols-outlined text-[30px] text-primary animate-spin"
+          aria-hidden="true"
+        >
+          progress_activity
+        </span>
+        <p className="font-body text-body-sm text-on-surface-variant">
+          {sessionGate === 'redirecting'
+            ? 'Sesi admin berakhir. Mengarahkan ke halaman login...'
+            : 'Memverifikasi sesi admin...'}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-surface-container-low text-on-surface">
       {/* Mobile Sidebar Backdrop */}
@@ -732,16 +986,19 @@ export function AdminDashboardClient({
         <div className="flex flex-col gap-gutter-lg p-5 sm:p-gutter-lg">
           {/* Brand Mark & Admin Badge */}
           <div className="flex items-center justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant">
-            <Link
-              href="/"
-              className="flex items-center gap-gutter-sm transition-transform duration-200 hover:scale-[1.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+            <button
+              type="button"
+              onClick={() => void handleLeaveAdmin('/')}
+              disabled={leavingAdmin}
+              title="Keluar admin & buka website utama"
+              className="flex items-center gap-gutter-sm transition-transform duration-200 hover:scale-[1.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded disabled:opacity-60"
             >
               <img
                 src={settings.logo_url || '/images/anindita-logo-blue.png'}
                 alt={settings.studio_name}
                 className="h-7 w-auto object-contain"
               />
-            </Link>
+            </button>
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
@@ -784,11 +1041,10 @@ export function AdminDashboardClient({
                       key={item.badge}
                       title={item.badgeTitle}
                       aria-label={item.badgeTitle}
-                      className={`animate-badge-pop min-w-[22px] h-[22px] px-1.5 rounded-full inline-flex items-center justify-center font-label text-[11px] font-semibold leading-none tabular-nums shrink-0 transition-colors ${
-                        isActive
-                          ? 'bg-surface text-primary shadow-sm'
-                          : 'bg-primary text-on-primary shadow-[0_4px_10px_-3px_rgba(0,83,219,0.5)]'
-                      }`}
+                      className={`animate-badge-pop min-w-[22px] h-[22px] px-1.5 rounded-full inline-flex items-center justify-center font-label text-[11px] font-semibold leading-none tabular-nums shrink-0 transition-colors ${isActive
+                        ? 'bg-surface text-primary shadow-sm'
+                        : 'bg-primary text-on-primary shadow-[0_4px_10px_-3px_rgba(0,83,219,0.5)]'
+                        }`}
                     >
                       {item.badge > 99 ? '99+' : item.badge}
                     </span>
@@ -801,24 +1057,26 @@ export function AdminDashboardClient({
 
         {/* Bottom Studio Shortcut & Profile */}
         <div className="p-gutter-lg border-t border-outline-variant flex flex-col gap-gutter-md bg-gradient-to-b from-surface to-surface-container">
-          <Link
-            href="/"
-            className="group btn-motion flex items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded border border-outline-variant bg-surface text-primary font-body text-label-lg hover:border-primary hover:bg-surface-container-low"
+          <button
+            type="button"
+            onClick={() => void handleLeaveAdmin('/')}
+            disabled={leavingAdmin}
+            className="group btn-motion w-full flex items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded border border-outline-variant bg-surface text-primary font-body text-label-lg hover:border-primary hover:bg-surface-container-low disabled:opacity-60"
           >
-            <span>Lihat Website Publik</span>
+            <span>{leavingAdmin ? 'Mengakhiri Sesi...' : 'Lihat Website Publik'}</span>
             <span
               className="material-symbols-outlined text-title-md arrow-nudge"
               aria-hidden="true"
             >
               open_in_new
             </span>
-          </Link>
+          </button>
 
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={openProfileModal}
-              title="Ubah foto & profil akun admin"
+              onClick={() => openProfileModal('profile')}
+              title="Ubah foto, profil & kata sandi akun admin"
               className="group flex items-center gap-gutter-sm min-w-0 text-left rounded p-1 -m-1 hover:bg-surface-container-high/60 transition-colors"
             >
               <div className="relative shrink-0">
@@ -840,7 +1098,7 @@ export function AdminDashboardClient({
                 <span className="font-title text-title-md text-on-surface group-hover:text-primary truncate transition-colors">
                   {adminProfile.display_name}
                 </span>
-                <span className="font-label text-label-sm text-outline truncate">
+                <span className="font-body text-xs text-outline truncate">
                   {adminProfile.role_title}
                 </span>
               </div>
@@ -848,12 +1106,23 @@ export function AdminDashboardClient({
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
-                onClick={openProfileModal}
+                onClick={() => openProfileModal('password')}
+                title="Ubah Kata Sandi Admin"
+                aria-label="Ubah Kata Sandi Admin"
+                className="w-8 h-8 rounded border border-outline-variant bg-surface text-outline hover:text-primary hover:border-primary inline-flex items-center justify-center shrink-0 transition-all duration-200 active:scale-95"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  key
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openProfileModal('profile')}
                 title="Edit Profil & Foto Admin"
                 aria-label="Edit Profil & Foto Admin"
-                className="w-9 h-9 rounded border border-outline-variant bg-surface text-outline hover:text-primary hover:border-primary inline-flex items-center justify-center shrink-0 transition-all duration-200 active:scale-95"
+                className="w-8 h-8 rounded border border-outline-variant bg-surface text-outline hover:text-primary hover:border-primary inline-flex items-center justify-center shrink-0 transition-all duration-200 active:scale-95"
               >
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   edit
                 </span>
               </button>
@@ -862,9 +1131,9 @@ export function AdminDashboardClient({
                 onClick={handleLogout}
                 title="Keluar Admin"
                 aria-label="Keluar Admin"
-                className="w-9 h-9 rounded border border-outline-variant bg-surface text-outline hover:text-error hover:border-error inline-flex items-center justify-center shrink-0 transition-all duration-200 active:scale-95"
+                className="w-8 h-8 rounded border border-outline-variant bg-surface text-outline hover:text-error hover:border-error inline-flex items-center justify-center shrink-0 transition-all duration-200 active:scale-95"
               >
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   logout
                 </span>
               </button>
@@ -910,9 +1179,8 @@ export function AdminDashboardClient({
               className="inline-flex items-center justify-center w-9 h-9 rounded bg-surface text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary transition-all duration-200 active:scale-95"
             >
               <span
-                className={`material-symbols-outlined text-[20px] transition-transform duration-300 ${
-                  refreshing ? 'animate-spin' : ''
-                }`}
+                className={`material-symbols-outlined text-[20px] transition-transform duration-300 ${refreshing ? 'animate-spin' : ''
+                  }`}
                 aria-hidden="true"
               >
                 refresh
@@ -933,9 +1201,9 @@ export function AdminDashboardClient({
 
             <button
               type="button"
-              onClick={openProfileModal}
-              title={`Profil ${adminProfile.display_name}`}
-              aria-label="Edit Profil & Foto Admin"
+              onClick={() => openProfileModal('profile')}
+              title={`Profil & Kata Sandi ${adminProfile.display_name}`}
+              aria-label="Pengaturan Profil dan Kata Sandi Admin"
               className="relative inline-flex items-center justify-center w-9 h-9 rounded-full overflow-hidden border border-outline-variant hover:border-primary active:scale-95 transition-all"
             >
               <SafeImage
@@ -959,9 +1227,8 @@ export function AdminDashboardClient({
               className="group shrink-0 inline-flex items-center justify-center w-10 h-10 rounded bg-surface text-on-surface-variant border border-outline-variant hover:border-primary hover:text-primary transition-all duration-200 active:scale-95"
             >
               <span
-                className={`material-symbols-outlined text-title-md transition-transform duration-300 ${
-                  refreshing ? 'animate-spin' : 'group-hover:rotate-180'
-                }`}
+                className={`material-symbols-outlined text-title-md transition-transform duration-300 ${refreshing ? 'animate-spin' : 'group-hover:rotate-180'
+                  }`}
                 aria-hidden="true"
               >
                 refresh
@@ -1146,9 +1413,8 @@ export function AdminDashboardClient({
 
                 {/* Mobile Orders Card List (< md) — Independent Scroll Container */}
                 <div
-                  className={`md:hidden divide-y divide-outline-variant overflow-y-auto overscroll-contain studio-scroll ${
-                    activeTab === 'overview' ? 'max-h-[430px]' : 'max-h-[68dvh]'
-                  }`}
+                  className={`md:hidden divide-y divide-outline-variant overflow-y-auto overscroll-contain studio-scroll ${activeTab === 'overview' ? 'max-h-[430px]' : 'max-h-[68dvh]'
+                    }`}
                 >
                   {filteredOrders.length === 0 ? (
                     <div className="p-6 text-center font-body text-body-md text-outline">
@@ -1213,9 +1479,8 @@ export function AdminDashboardClient({
                             className="shrink-0 min-h-[40px] w-10 inline-flex items-center justify-center rounded border border-outline-variant bg-surface text-primary hover:border-primary hover:bg-surface-container-low active:scale-95 transition-all disabled:opacity-60"
                           >
                             <span
-                              className={`material-symbols-outlined text-[20px] ${
-                                downloadingInvoiceId === o.id ? 'animate-spin' : ''
-                              }`}
+                              className={`material-symbols-outlined text-[20px] ${downloadingInvoiceId === o.id ? 'animate-spin' : ''
+                                }`}
                               aria-hidden="true"
                             >
                               {downloadingInvoiceId === o.id ? 'progress_activity' : 'picture_as_pdf'}
@@ -1237,11 +1502,10 @@ export function AdminDashboardClient({
 
                 {/* Desktop Orders Table (md+) — Independent Scroll Container with Sticky Header */}
                 <div
-                  className={`hidden md:block overflow-y-auto overflow-x-auto overscroll-contain studio-scroll ${
-                    activeTab === 'overview'
-                      ? 'max-h-[420px]'
-                      : 'max-h-[calc(100dvh-270px)] min-h-[360px]'
-                  }`}
+                  className={`hidden md:block overflow-y-auto overflow-x-auto overscroll-contain studio-scroll ${activeTab === 'overview'
+                    ? 'max-h-[420px]'
+                    : 'max-h-[calc(100dvh-270px)] min-h-[360px]'
+                    }`}
                 >
                   <table className="w-full text-left border-collapse">
                     <thead className="sticky top-0 z-10 bg-surface-container-low shadow-[inset_0_-1px_0_#CBD5E1]">
@@ -1548,8 +1812,8 @@ export function AdminDashboardClient({
                           const pct =
                             hasDisc && deal.original_price
                               ? Math.round(
-                                  ((deal.original_price - deal.price) / deal.original_price) * 100
-                                )
+                                ((deal.original_price - deal.price) / deal.original_price) * 100
+                              )
                               : 0;
                           return (
                             <article
@@ -1686,11 +1950,10 @@ export function AdminDashboardClient({
                             setDiscountGroupTab(tab.key);
                           }
                         }}
-                        className={`relative z-10 min-h-[38px] px-1.5 sm:px-3 py-1.5 rounded-lg inline-flex items-center justify-center gap-1 sm:gap-1.5 font-body text-[11px] sm:text-body-sm font-medium transition-colors duration-200 ${
-                          active
-                            ? 'text-on-primary'
-                            : 'text-on-surface-variant hover:text-primary'
-                        }`}
+                        className={`relative z-10 min-h-[38px] px-1.5 sm:px-3 py-1.5 rounded-lg inline-flex items-center justify-center gap-1 sm:gap-1.5 font-body text-[11px] sm:text-body-sm font-medium transition-colors duration-200 ${active
+                          ? 'text-on-primary'
+                          : 'text-on-surface-variant hover:text-primary'
+                          }`}
                       >
                         <span className="sm:hidden truncate">{tab.shortLabel}</span>
                         <span className="hidden sm:inline whitespace-nowrap">{tab.label}</span>
@@ -1705,83 +1968,83 @@ export function AdminDashboardClient({
                       pkgGroupFilter === 'all' ? true : getCatalogGroup(pkg) === pkgGroupFilter
                     )
                     .map((pkg, pIdx) => {
-                    const hasDisc =
-                      typeof pkg.original_price === 'number' && pkg.original_price > pkg.price;
-                    return (
-                      <article
-                        key={pkg.id}
-                        style={{ animationDelay: `${Math.min(pIdx, 8) * 55}ms` }}
-                        className={`animate-hero-up card-motion-sm studio-spotlight p-4 sm:p-gutter-lg rounded-md border bg-surface-container-low hover:bg-surface flex flex-col justify-between gap-gutter-md h-full ${pkg.is_discount_highlight
-                          ? 'border-primary'
-                          : 'border-outline-variant hover:border-primary/60'
-                          }`}
-                      >
-                        <div className="flex flex-col gap-gutter-xs">
-                          <h3 className="font-headline text-title-lg text-on-surface">
-                            {pkg.title}
-                          </h3>
-                          <div className="flex flex-wrap items-baseline gap-2">
-                            <p className="font-headline text-headline-md text-primary tabular-nums">
-                              {formatRupiah(pkg.price)}
+                      const hasDisc =
+                        typeof pkg.original_price === 'number' && pkg.original_price > pkg.price;
+                      return (
+                        <article
+                          key={pkg.id}
+                          style={{ animationDelay: `${Math.min(pIdx, 8) * 55}ms` }}
+                          className={`animate-hero-up card-motion-sm studio-spotlight p-4 sm:p-gutter-lg rounded-md border bg-surface-container-low hover:bg-surface flex flex-col justify-between gap-gutter-md h-full ${pkg.is_discount_highlight
+                            ? 'border-primary'
+                            : 'border-outline-variant hover:border-primary/60'
+                            }`}
+                        >
+                          <div className="flex flex-col gap-gutter-xs">
+                            <h3 className="font-headline text-title-lg text-on-surface">
+                              {pkg.title}
+                            </h3>
+                            <div className="flex flex-wrap items-baseline gap-2">
+                              <p className="font-headline text-headline-md text-primary tabular-nums">
+                                {formatRupiah(pkg.price)}
+                              </p>
+                              {hasDisc && pkg.original_price && (
+                                <span className="font-body text-body-sm text-outline line-through tabular-nums">
+                                  {formatRupiah(pkg.original_price)}
+                                </span>
+                              )}
+                            </div>
+                            <p className="font-body text-body-sm text-on-surface-variant line-clamp-2">
+                              {pkg.short_desc}
                             </p>
-                            {hasDisc && pkg.original_price && (
-                              <span className="font-body text-body-sm text-outline line-through tabular-nums">
-                                {formatRupiah(pkg.original_price)}
-                              </span>
-                            )}
                           </div>
-                          <p className="font-body text-body-sm text-on-surface-variant line-clamp-2">
-                            {pkg.short_desc}
-                          </p>
-                        </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-gutter-sm border-t border-outline-variant">
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-gutter-sm border-t border-outline-variant">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleTogglePackage(pkg)}
+                                className={`min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 rounded border border-primary font-body text-body-sm ${pkg.is_active
+                                  ? 'bg-surface text-primary hover:bg-surface-container-high'
+                                  : 'bg-primary text-on-primary'
+                                  }`}
+                              >
+                                {pkg.is_active ? 'Nonaktif' : 'Aktifkan'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openEditPackageModal(pkg)}
+                                className="min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface-variant font-body text-body-sm hover:border-primary hover:text-primary"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleDiscountHighlight(pkg)}
+                                className={`min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 rounded border font-body text-body-sm ${pkg.is_discount_highlight
+                                  ? 'border-primary bg-primary-container text-on-primary-container'
+                                  : 'border-outline-variant bg-surface text-on-surface-variant hover:border-primary hover:text-primary'
+                                  }`}
+                              >
+                                {pkg.is_discount_highlight ? 'Lepas Diskon' : 'Jadikan Diskon'}
+                              </button>
+                            </div>
                             <button
                               type="button"
-                              onClick={() => handleTogglePackage(pkg)}
-                              className={`min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 rounded border border-primary font-body text-body-sm ${pkg.is_active
-                                ? 'bg-surface text-primary hover:bg-surface-container-high'
-                                : 'bg-primary text-on-primary'
-                                }`}
+                              onClick={() => handleDeletePackage(pkg.id)}
+                              aria-label={`Hapus ${pkg.title}`}
+                              className="min-h-[38px] min-w-[38px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center text-outline hover:text-error p-1"
                             >
-                              {pkg.is_active ? 'Nonaktif' : 'Aktifkan'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openEditPackageModal(pkg)}
-                              className="min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface-variant font-body text-body-sm hover:border-primary hover:text-primary"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleDiscountHighlight(pkg)}
-                              className={`min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 rounded border font-body text-body-sm ${pkg.is_discount_highlight
-                                ? 'border-primary bg-primary-container text-on-primary-container'
-                                : 'border-outline-variant bg-surface text-on-surface-variant hover:border-primary hover:text-primary'
-                                }`}
-                            >
-                              {pkg.is_discount_highlight ? 'Lepas Diskon' : 'Jadikan Diskon'}
+                              <span
+                                className="material-symbols-outlined text-title-md"
+                                aria-hidden="true"
+                              >
+                                delete
+                              </span>
                             </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handleDeletePackage(pkg.id)}
-                            aria-label={`Hapus ${pkg.title}`}
-                            className="min-h-[38px] min-w-[38px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center text-outline hover:text-error p-1"
-                          >
-                            <span
-                              className="material-symbols-outlined text-title-md"
-                              aria-hidden="true"
-                            >
-                              delete
-                            </span>
-                          </button>
-                        </div>
-                      </article>
-                    );
-                  })}
+                        </article>
+                      );
+                    })}
                 </div>
               </div>
             </section>
@@ -2005,9 +2268,8 @@ export function AdminDashboardClient({
                   className="btn-motion min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-surface text-primary font-body text-label-lg px-4 py-2.5 rounded border border-primary hover:bg-surface-container-high transition-colors disabled:opacity-60"
                 >
                   <span
-                    className={`material-symbols-outlined text-title-md ${
-                      downloadingInvoiceId === selectedOrder.id ? 'animate-spin' : ''
-                    }`}
+                    className={`material-symbols-outlined text-title-md ${downloadingInvoiceId === selectedOrder.id ? 'animate-spin' : ''
+                      }`}
                     aria-hidden="true"
                   >
                     {downloadingInvoiceId === selectedOrder.id
@@ -2300,7 +2562,7 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* Edit Admin Profile & Avatar Modal */}
+      {/* Admin Account Settings Modal: Profil & Foto | Ubah Kata Sandi */}
       {showProfileModal && (
         <div
           onClick={(e) => {
@@ -2310,19 +2572,20 @@ export function AdminDashboardClient({
           role="dialog"
           aria-modal="true"
         >
-          <form
-            onSubmit={handleSaveProfile}
-            className="modal-card-enter bg-surface border border-outline-variant rounded-md max-w-md w-full p-4 sm:p-gutter-lg flex flex-col gap-4 sm:gap-gutter-md max-h-[90dvh] overflow-y-auto shadow-xl"
-          >
-            <div className="flex items-center justify-between gap-3 border-b border-outline-variant pb-3">
-              <h3 className="font-headline text-title-lg text-on-surface">
-                Edit Foto &amp; Profil Admin
-              </h3>
+          <div className="modal-card-enter bg-surface border border-outline-variant rounded-xl max-w-md w-full p-5 sm:p-6 flex flex-col gap-4 max-h-[90dvh] overflow-y-auto shadow-xl">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between gap-3 border-b border-outline-variant/80 pb-3.5">
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <h3 className="font-headline text-title-lg text-on-surface leading-snug">
+                  Pengaturan Akun Admin
+                </h3>
+                <span className="font-body text-xs text-outline truncate">{adminProfile.email}</span>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowProfileModal(false)}
-                aria-label="Tutup form profil admin"
-                className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:text-primary"
+                aria-label="Tutup pengaturan akun admin"
+                className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-lg bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:text-primary"
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                   close
@@ -2330,120 +2593,405 @@ export function AdminDashboardClient({
               </button>
             </div>
 
-            <div className="flex flex-col gap-gutter-sm">
-              {/* Foto Profil Admin Upload Block */}
-              <div className="p-3.5 rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-3">
-                <span className="font-label text-label-sm text-primary uppercase">
-                  Foto Profil Akun Admin
-                </span>
-                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                  <SafeImage
-                    src={profileAvatarUrl}
-                    alt={profileName || 'Foto Profil Admin'}
-                    className="w-20 h-20 rounded-full object-cover border-2 border-primary/30 shrink-0"
-                    fallbackIcon="person"
-                    fallbackLabel=""
-                  />
-                  <div className="flex-1 min-w-0 flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded border border-primary bg-primary text-on-primary font-body text-body-sm cursor-pointer hover:bg-primary-container hover:text-on-primary-container">
-                        <span
-                          className={`material-symbols-outlined text-title-sm ${
-                            profileUploading ? 'animate-spin' : ''
-                          }`}
-                          aria-hidden="true"
-                        >
-                          {profileUploading ? 'progress_activity' : 'photo_camera'}
-                        </span>
-                        <span>{profileUploading ? 'Mengunggah...' : 'Unggah Foto Profil'}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          disabled={profileUploading}
-                          onChange={handleProfileAvatarUpload}
-                          className="hidden"
-                        />
-                      </label>
-                      {profileAvatarUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setProfileAvatarUrl('')}
-                          className="min-h-[38px] px-3 py-1.5 rounded border border-outline-variant bg-surface text-body-sm text-error hover:border-error"
-                        >
-                          Hapus Foto
-                        </button>
-                      )}
-                    </div>
-                    <input
-                      type="text"
-                      value={profileAvatarUrl}
-                      onChange={(e) => setProfileAvatarUrl(e.target.value)}
-                      placeholder="Atau tempel URL foto profil (https://...)"
-                      className="w-full min-w-0 px-3 py-1.5 bg-surface border border-outline-variant rounded font-body text-xs text-on-surface"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-outline uppercase">
-                  Nama Tampilan
-                </span>
-                <input
-                  type="text"
-                  required
-                  minLength={2}
-                  value={profileName}
-                  onChange={(e) => setProfileName(e.target.value)}
-                  placeholder="Nama Admin"
-                  className="w-full min-w-0 px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
+            {/* 2-Tab Switcher: Profil & Foto | Ubah Kata Sandi */}
+            <div
+              role="tablist"
+              aria-label="Pilih tab pengaturan akun admin"
+              className="relative grid grid-cols-2 p-1 rounded-xl bg-surface-container-low border border-outline-variant select-none"
+            >
+              <div aria-hidden="true" className="pointer-events-none absolute inset-1 grid grid-cols-2">
+                <span
+                  style={{
+                    transform:
+                      profileModalTab === 'profile'
+                        ? 'translate3d(0%, 0, 0)'
+                        : 'translate3d(100%, 0, 0)',
+                  }}
+                  className="h-full w-full rounded-lg bg-primary shadow-[0_6px_14px_-6px_rgba(0,83,219,0.5)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
                 />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-outline uppercase">Jabatan</span>
-                <input
-                  type="text"
-                  required
-                  minLength={2}
-                  value={profileRole}
-                  onChange={(e) => setProfileRole(e.target.value)}
-                  placeholder="Studio Manager"
-                  className="w-full min-w-0 px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
-                />
-              </label>
-
-              <div className="text-xs text-outline font-body">
-                Email akun: <span className="text-on-surface-variant">{adminProfile.email}</span>
               </div>
-
-              {profileError && (
-                <div
-                  role="alert"
-                  className="p-3 rounded bg-error/10 border border-error/30 text-error font-body text-body-sm"
-                >
-                  {profileError}
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-outline-variant">
               <button
                 type="button"
-                onClick={() => setShowProfileModal(false)}
-                className="min-h-[42px] px-4 py-2 rounded border border-outline-variant bg-surface text-on-surface-variant font-body text-body-sm hover:border-primary"
+                role="tab"
+                aria-selected={profileModalTab === 'profile'}
+                onClick={() => {
+                  setProfileModalTab('profile');
+                  setProfileError(null);
+                }}
+                className={`relative z-10 min-h-[38px] px-3 py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5 font-body text-xs sm:text-body-sm font-medium transition-colors ${profileModalTab === 'profile'
+                  ? 'text-on-primary'
+                  : 'text-on-surface-variant hover:text-primary'
+                  }`}
               >
-                Batal
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  person
+                </span>
+                <span>Profil &amp; Foto</span>
               </button>
               <button
-                type="submit"
-                disabled={profileSaving || profileUploading}
-                className="min-h-[42px] inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors disabled:opacity-60"
+                type="button"
+                role="tab"
+                aria-selected={profileModalTab === 'password'}
+                onClick={() => {
+                  setProfileModalTab('password');
+                  setPasswordError(null);
+                  setPasswordSuccess(null);
+                }}
+                className={`relative z-10 min-h-[38px] px-3 py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5 font-body text-xs sm:text-body-sm font-medium transition-colors ${profileModalTab === 'password'
+                  ? 'text-on-primary'
+                  : 'text-on-surface-variant hover:text-primary'
+                  }`}
               >
-                <span>{profileSaving ? 'Menyimpan...' : 'Simpan Profil'}</span>
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  key
+                </span>
+                <span>Ubah Kata Sandi</span>
               </button>
             </div>
-          </form>
+
+            {profileModalTab === 'profile' ? (
+              <form
+                key="tab-profile"
+                onSubmit={handleSaveProfile}
+                className="tab-panel-enter flex flex-col gap-4"
+              >
+                {/* Foto Profil Admin Upload Block */}
+                <div className="p-3.5 rounded-xl bg-surface-container-low/70 border border-outline-variant flex flex-col gap-3">
+                  <span className="font-body text-xs font-semibold text-on-surface">
+                    Foto Profil Akun Admin
+                  </span>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <SafeImage
+                      src={profileAvatarUrl}
+                      alt={profileName || 'Foto Profil Admin'}
+                      className="w-20 h-20 rounded-full object-cover border-2 border-primary/30 shrink-0"
+                      fallbackIcon="person"
+                      fallbackLabel=""
+                    />
+                    <div className="flex-1 min-w-0 flex flex-col gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-primary bg-primary text-on-primary font-body text-body-sm cursor-pointer hover:bg-primary-container hover:text-on-primary-container">
+                          <span
+                            className={`material-symbols-outlined text-title-sm ${profileUploading ? 'animate-spin' : ''
+                              }`}
+                            aria-hidden="true"
+                          >
+                            {profileUploading ? 'progress_activity' : 'photo_camera'}
+                          </span>
+                          <span>{profileUploading ? 'Mengunggah...' : 'Unggah Foto Profil'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            disabled={profileUploading}
+                            onChange={handleProfileAvatarUpload}
+                            className="hidden"
+                          />
+                        </label>
+                        {profileAvatarUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setProfileAvatarUrl('')}
+                            className="min-h-[38px] px-3 py-1.5 rounded-lg border border-outline-variant bg-surface text-body-sm text-error hover:border-error"
+                          >
+                            Hapus Foto
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        value={profileAvatarUrl}
+                        onChange={(e) => setProfileAvatarUrl(e.target.value)}
+                        placeholder="Atau tempel URL foto profil (https://...)"
+                        className="w-full min-w-0 px-3 py-1.5 bg-surface border border-outline-variant rounded-lg font-body text-xs text-on-surface"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                    Nama Tampilan
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    value={profileName}
+                    onChange={(e) => setProfileName(e.target.value)}
+                    placeholder="Nama Admin"
+                    className="w-full min-w-0 h-[44px] px-3.5 bg-surface-container-low/60 border border-outline-variant rounded-lg font-body text-body-md text-on-surface focus:bg-surface focus:border-primary focus:outline-none"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+                    Jabatan
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    value={profileRole}
+                    onChange={(e) => setProfileRole(e.target.value)}
+                    placeholder="Studio Manager"
+                    className="w-full min-w-0 h-[44px] px-3.5 bg-surface-container-low/60 border border-outline-variant rounded-lg font-body text-body-md text-on-surface focus:bg-surface focus:border-primary focus:outline-none"
+                  />
+                </label>
+
+                {profileError && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-lg bg-error/10 border border-error/30 text-error font-body text-body-sm"
+                  >
+                    {profileError}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-outline-variant/80">
+                  <button
+                    type="button"
+                    onClick={() => setShowProfileModal(false)}
+                    className="min-h-[42px] px-4 py-2 rounded-lg border border-outline-variant bg-surface text-on-surface-variant font-body text-body-sm hover:border-primary"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={profileSaving || profileUploading}
+                    className="min-h-[42px] inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary font-body text-label-lg px-5 py-2 rounded-lg border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors disabled:opacity-60"
+                  >
+                    <span>{profileSaving ? 'Menyimpan...' : 'Simpan Profil'}</span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form
+                key="tab-password"
+                onSubmit={handleChangePassword}
+                noValidate
+                className="tab-panel-enter flex flex-col gap-4"
+              >
+                {passwordError && (
+                  <div
+                    role="alert"
+                    className="animate-hero-up p-3.5 rounded-lg bg-error/10 border border-error/30 text-error font-body text-body-sm flex items-start gap-2"
+                  >
+                    <span
+                      className="material-symbols-outlined text-[18px] shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    >
+                      error
+                    </span>
+                    <span>{passwordError}</span>
+                  </div>
+                )}
+
+                {passwordSuccess && (
+                  <div
+                    role="status"
+                    className="animate-hero-up p-3.5 rounded-lg bg-primary-container/60 border border-primary/40 text-on-primary-container font-body text-body-sm flex items-start gap-2"
+                  >
+                    <span
+                      className="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    >
+                      check_circle
+                    </span>
+                    <span>{passwordSuccess}</span>
+                  </div>
+                )}
+
+                {/* Kata Sandi Saat Ini */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="admin-current-pw"
+                      className="font-body text-xs sm:text-body-sm font-semibold text-on-surface"
+                    >
+                      Kata Sandi Saat Ini
+                    </label>
+                    <button
+                      type="button"
+                      disabled={resetEmailSending || resetEmailCooldown > 0}
+                      onClick={handleSendResetFromAdmin}
+                      className="font-body text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                    >
+                      {resetEmailSending
+                        ? 'Mengirim...'
+                        : resetEmailCooldown > 0
+                          ? `Kirim ulang (${resetEmailCooldown}d)`
+                          : 'Lupa kata sandi?'}
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <span
+                      className="material-symbols-outlined text-[18px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    >
+                      lock_open
+                    </span>
+                    <input
+                      id="admin-current-pw"
+                      type={showCurrentPw ? 'text' : 'password'}
+                      required
+                      autoComplete="current-password"
+                      value={currentPassword}
+                      onChange={(e) => {
+                        setCurrentPassword(e.target.value);
+                        if (passwordError) setPasswordError(null);
+                      }}
+                      placeholder="Masukkan kata sandi saat ini"
+                      className="w-full h-[44px] pl-10 pr-11 bg-surface-container-low/60 border border-outline-variant rounded-lg font-body text-body-sm sm:text-body-md text-on-surface focus:bg-surface focus:border-primary focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrentPw((p) => !p)}
+                      aria-label={showCurrentPw ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md text-outline hover:text-primary inline-flex items-center justify-center"
+                    >
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        {showCurrentPw ? 'visibility_off' : 'visibility'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Kata Sandi Baru */}
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="admin-new-pw"
+                    className="font-body text-xs sm:text-body-sm font-semibold text-on-surface"
+                  >
+                    Kata Sandi Baru
+                  </label>
+                  <div className="relative">
+                    <span
+                      className="material-symbols-outlined text-[18px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    >
+                      lock
+                    </span>
+                    <input
+                      id="admin-new-pw"
+                      type={showNewPw ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        if (passwordError) setPasswordError(null);
+                      }}
+                      placeholder="Minimal 8 karakter"
+                      className="w-full h-[44px] pl-10 pr-11 bg-surface-container-low/60 border border-outline-variant rounded-lg font-body text-body-sm sm:text-body-md text-on-surface focus:bg-surface focus:border-primary focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPw((p) => !p)}
+                      aria-label={showNewPw ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md text-outline hover:text-primary inline-flex items-center justify-center"
+                    >
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        {showNewPw ? 'visibility_off' : 'visibility'}
+                      </span>
+                    </button>
+                  </div>
+                  {newPassword && (
+                    <div className="flex flex-col gap-1 pt-0.5">
+                      <div className="grid grid-cols-3 gap-1.5 h-1.5">
+                        {(() => {
+                          let pts = 0;
+                          if (newPassword.length >= 8) pts += 1;
+                          if (/[A-Z]/.test(newPassword) && /[a-z]/.test(newPassword)) pts += 1;
+                          if (/\d/.test(newPassword)) pts += 1;
+                          if (/[^A-Za-z0-9]/.test(newPassword) || newPassword.length >= 12) pts += 1;
+                          const lvl = newPassword.length < 8 || pts <= 1 ? 1 : pts <= 2 ? 2 : 3;
+                          const cls =
+                            lvl === 1 ? 'bg-error' : lvl === 2 ? 'bg-amber-500' : 'bg-emerald-500';
+                          return [1, 2, 3].map((step) => (
+                            <span
+                              key={step}
+                              className={`rounded-full transition-colors ${lvl >= step ? cls : 'bg-outline-variant/45'
+                                }`}
+                            />
+                          ));
+                        })()}
+                      </div>
+                      <span className="font-body text-[11px] text-outline">
+                        Gunakan minimal 8 karakter dengan kombinasi huruf dan angka.
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Konfirmasi Kata Sandi Baru */}
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="admin-confirm-pw"
+                    className="font-body text-xs sm:text-body-sm font-semibold text-on-surface"
+                  >
+                    Konfirmasi Kata Sandi Baru
+                  </label>
+                  <div className="relative">
+                    <span
+                      className="material-symbols-outlined text-[18px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    >
+                      lock_reset
+                    </span>
+                    <input
+                      id="admin-confirm-pw"
+                      type={showConfirmPw ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        if (passwordError) setPasswordError(null);
+                      }}
+                      placeholder="Ketik ulang kata sandi baru"
+                      className="w-full h-[44px] pl-10 pr-11 bg-surface-container-low/60 border border-outline-variant rounded-lg font-body text-body-sm sm:text-body-md text-on-surface focus:bg-surface focus:border-primary focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPw((p) => !p)}
+                      aria-label={showConfirmPw ? 'Sembunyikan konfirmasi' : 'Tampilkan konfirmasi'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md text-outline hover:text-primary inline-flex items-center justify-center"
+                    >
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        {showConfirmPw ? 'visibility_off' : 'visibility'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-outline-variant/80">
+                  <button
+                    type="button"
+                    onClick={() => setShowProfileModal(false)}
+                    className="min-h-[42px] px-4 py-2 rounded-lg border border-outline-variant bg-surface text-on-surface-variant font-body text-body-sm hover:border-primary"
+                  >
+                    Tutup
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={passwordSaving}
+                    className="min-h-[42px] inline-flex items-center justify-center gap-1.5 bg-primary text-on-primary font-body text-label-lg px-5 py-2 rounded-lg border border-primary hover:bg-primary-container hover:text-on-primary-container transition-colors disabled:opacity-60"
+                  >
+                    <span
+                      className={`material-symbols-outlined text-[18px] ${passwordSaving ? 'animate-spin' : ''
+                        }`}
+                      aria-hidden="true"
+                    >
+                      {passwordSaving ? 'progress_activity' : 'key'}
+                    </span>
+                    <span>{passwordSaving ? 'Menyimpan...' : 'Ubah Kata Sandi'}</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
       )}
 

@@ -62,13 +62,13 @@ function TestimonialCard({
   const subtitle = item.role || item.company || 'Klien ANINDITA';
 
   return (
-    <article className="group card-motion studio-spotlight h-full flex flex-col justify-between gap-5 md:gap-gutter-lg p-5 sm:p-gutter-xl bg-surface border border-outline-variant hover:border-primary rounded-md">
-      <div className="flex flex-col gap-3 md:gap-gutter-md">
+    <article className="group card-motion studio-spotlight h-full flex flex-col justify-between gap-5 p-6 bg-surface border border-outline-variant/85 hover:border-primary/50 rounded-xl shadow-[0_14px_34px_-24px_rgba(15,23,42,0.2)] transition-all">
+      <div className="flex flex-col gap-3.5">
         <div
           className="flex items-center justify-between gap-2"
           aria-label={`Rating ${safeRating} dari 5 bintang`}
         >
-          <div className="flex items-center gap-gutter-xs">
+          <div className="flex items-center gap-0.5">
             {Array.from({ length: 5 }).map((_, sIdx) => {
               const filled = sIdx < safeRating;
               return (
@@ -79,7 +79,7 @@ function TestimonialCard({
                       ? { animationDelay: `${(index % Math.max(1, total)) * 320 + sIdx * 150}ms` }
                       : undefined
                   }
-                  className={`material-symbols-outlined text-title-md transition-transform duration-200 group-hover:scale-110 ${
+                  className={`material-symbols-outlined text-[20px] transition-transform duration-200 group-hover:scale-110 ${
                     filled
                       ? 'material-symbols-filled text-[#F59E0B] drop-shadow-[0_1px_2px_rgba(245,158,11,0.35)] animate-star-twinkle'
                       : 'text-outline-variant'
@@ -91,7 +91,7 @@ function TestimonialCard({
               );
             })}
           </div>
-          <span className="font-label text-label-md text-[#B45309] tabular-nums">
+          <span className="font-headline text-body-sm text-[#B45309] tabular-nums">
             {safeRating.toFixed(1)}
           </span>
         </div>
@@ -101,11 +101,15 @@ function TestimonialCard({
         </p>
       </div>
 
-      <footer className="flex items-center gap-3 md:gap-gutter-md pt-4 border-t border-outline-variant">
+      <footer className="flex items-center gap-3 pt-4 border-t border-outline-variant/65">
         <ClientAvatar src={item.avatar_url} name={item.name} />
         <div className="flex flex-col min-w-0">
-          <span className="font-headline text-title-md text-on-surface truncate">{item.name}</span>
-          <span className="font-body text-body-sm text-outline truncate">{subtitle}</span>
+          <span className="font-headline text-title-sm sm:text-title-md text-on-surface truncate">
+            {item.name}
+          </span>
+          <span className="font-body text-xs sm:text-body-sm text-outline truncate">
+            {subtitle}
+          </span>
         </div>
       </footer>
     </article>
@@ -114,7 +118,7 @@ function TestimonialCard({
 
 export function TestimonialsSlider({
   items,
-  eyebrow = 'Kata Klien Kami',
+  eyebrow: _eyebrow,
   title = 'Dipercaya Kreator & Brand Berkembang',
 }: TestimonialsSliderProps) {
   const count = items.length;

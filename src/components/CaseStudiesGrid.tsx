@@ -33,7 +33,7 @@ const CASE_TABS: { key: CaseFilter; label: string }[] = [
 
 export function CaseStudiesGrid({
   items,
-  eyebrow = 'Studi Kasus Pilihan',
+  eyebrow: _eyebrow,
   title = 'Hasil Terukur di Setiap Karya',
   ctaLabel = 'Buat Proyek Serupa',
   filterLabels,
@@ -89,7 +89,7 @@ export function CaseStudiesGrid({
 
         <div
           key={filter}
-          className="tab-panel-enter grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-gutter-lg items-stretch"
+          className="tab-panel-enter grid grid-cols-1 lg:grid-cols-3 gap-5 md:gap-6 items-stretch"
         >
           {filtered.map((item, idx) => {
             const isVideo = isVideoPortfolioMedia(item.media_url);
@@ -97,7 +97,7 @@ export function CaseStudiesGrid({
             <article
               key={item.id}
               style={{ animationDelay: `${idx * 75}ms` }}
-              className="animate-hero-up group card-motion studio-spotlight h-full flex flex-col justify-between bg-surface-container border border-outline-variant hover:border-primary hover:bg-surface rounded-md overflow-hidden"
+              className="animate-hero-up group card-motion studio-spotlight h-full flex flex-col justify-between bg-surface border border-outline-variant/85 hover:border-primary/55 rounded-xl overflow-hidden shadow-[0_14px_34px_-24px_rgba(15,23,42,0.22)] hover:shadow-[0_24px_48px_-26px_rgba(0,83,219,0.25)] transition-all"
             >
               <div>
                 {item.media_url ? (
@@ -132,23 +132,21 @@ export function CaseStudiesGrid({
                     />
                   </div>
                 )}
-                <div className="p-4 md:p-gutter-lg flex flex-col gap-3.5 md:gap-gutter-md">
-                  <header className="flex flex-col gap-1">
-                    <h3 className="font-headline text-title-md md:text-title-lg text-on-surface group-hover:text-primary transition-colors">
-                      {item.title}
-                    </h3>
-                  </header>
+                <div className="p-5 md:p-6 flex flex-col gap-3.5">
+                  <h3 className="font-headline text-title-md md:text-title-lg text-on-surface group-hover:text-primary transition-colors leading-snug">
+                    {item.title}
+                  </h3>
                   <p className="font-body text-body-sm text-on-surface-variant leading-relaxed">
                     {item.description}
                   </p>
                   {(item.metric_1_value || item.metric_2_value) && (
-                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-outline-variant">
+                    <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-surface-container-low/65 border border-outline-variant/65">
                       <div>
                         <AnimatedCounter
                           value={item.metric_1_value || '—'}
                           className="block font-display text-title-lg text-primary tabular-nums"
                         />
-                        <span className="font-body text-body-sm text-outline">
+                        <span className="font-body text-xs text-outline">
                           {item.metric_1_label || 'Dampak Utama'}
                         </span>
                       </div>
@@ -157,7 +155,7 @@ export function CaseStudiesGrid({
                           value={item.metric_2_value || '—'}
                           className="block font-display text-title-lg text-on-surface tabular-nums"
                         />
-                        <span className="font-body text-body-sm text-outline">
+                        <span className="font-body text-xs text-outline">
                           {item.metric_2_label || 'Hasil Konten'}
                         </span>
                       </div>
@@ -165,16 +163,16 @@ export function CaseStudiesGrid({
                   )}
                 </div>
               </div>
-              <footer className="px-4 md:px-gutter-lg pb-4 md:pb-gutter-lg pt-1">
+              <footer className="px-5 md:px-6 pb-5 md:pb-6 pt-1">
                 <Link
                   href="/checkout"
                   prefetch
                   onClick={() => recordMobileTabNavigation('/portofolio', '/checkout')}
-                  className="btn-motion btn-auto-sheen min-h-[44px] w-full inline-flex items-center justify-center gap-gutter-xs bg-primary text-on-primary font-body text-label-lg px-gutter-lg py-2.5 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container"
+                  className="btn-motion btn-auto-sheen min-h-[44px] w-full inline-flex items-center justify-center gap-gutter-xs bg-primary text-on-primary font-body text-label-lg px-6 py-2.5 rounded-lg border border-primary shadow-[0_10px_22px_-12px_rgba(0,83,219,0.52)] hover:bg-primary-container hover:text-on-primary-container"
                 >
                   <span>{ctaLabel}</span>
                   <span
-                    className="material-symbols-outlined text-title-md arrow-nudge"
+                    className="material-symbols-outlined text-[19px] arrow-nudge"
                     aria-hidden="true"
                   >
                     arrow_forward

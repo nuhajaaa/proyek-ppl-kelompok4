@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import type { CSSProperties } from 'react';
 import { SplashScreen } from '@/components/SplashScreen';
 import { CartFlyOverlay } from '@/components/CartFlyOverlay';
+import { TypingFXOverlay } from '@/components/motion/TypingFXOverlay';
+import { AdminSessionWatcher } from '@/components/AdminSessionWatcher';
 import { SiteHeader } from '@/components/SiteHeader';
 import { MobileBottomNav } from '@/components/MobileBottomNav';
 import { getSiteSettings } from '@/lib/data';
@@ -56,6 +58,8 @@ export default async function RootLayout({
       <body className="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
         <SplashScreen />
         <CartFlyOverlay />
+        <TypingFXOverlay />
+        <AdminSessionWatcher />
         <SiteHeader settings={settings} />
         {children}
         <MobileBottomNav settings={settings} />
