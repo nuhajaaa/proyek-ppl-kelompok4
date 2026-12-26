@@ -92,13 +92,11 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
 
       const target =
         nextPath.startsWith('/admin') &&
-          nextPath !== '/admin/login' &&
-          nextPath !== '/admin/reset-password'
+        nextPath !== '/admin/login' &&
+        nextPath !== '/admin/reset-password'
           ? nextPath
           : '/admin';
-      // Mark this browser tab as actively authenticated before opening /admin
       markAdminTabSessionActive();
-      // Use full navigation so the browser sends fresh SSR auth cookies immediately
       window.location.assign(target);
     } catch {
       setError('Gagal terhubung ke server autentikasi. Coba lagi beberapa saat.');
@@ -145,7 +143,7 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
 
       setForgotSuccess(
         json.message ||
-        'Tautan reset kata sandi telah dikirim. Periksa kotak masuk atau folder Spam Anda.'
+          'Tautan reset kata sandi telah dikirim. Periksa kotak masuk atau folder Spam Anda.'
       );
       setCooldownSec(30);
     } catch {
@@ -156,22 +154,40 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
   }
 
   return (
-    <AdminAuthBackdrop>
-      {/* Header */}
-      <div className="flex flex-col items-center text-center gap-2.5 pb-5 border-b border-outline-variant/75">
+    <AdminAuthBackdrop
+      footer={
+        <Link
+          href="/"
+          className="group inline-flex items-center gap-1.5 font-body text-[13px] font-medium text-slate-500 hover:text-slate-900 transition-colors"
+        >
+          <span
+            className="material-symbols-outlined text-[16px] transition-transform duration-200 group-hover:-translate-x-0.5"
+            aria-hidden="true"
+          >
+            arrow_back
+          </span>
+          <span>Kembali ke Website</span>
+        </Link>
+      }
+    >
+      {/* Left-aligned Editorial Brand & Title */}
+      <div className="flex flex-col items-start gap-5">
         <img
           src={settings.logo_url || '/images/anindita-logo-blue.png'}
           alt={settings.studio_name}
-          className="h-9 w-auto object-contain transition-transform duration-300 hover:scale-105"
+          className="h-7 w-auto object-contain"
         />
-        <h1 className="headline-kinetic font-headline text-headline-md text-on-surface pt-1">
-          {mode === 'forgot' ? 'Lupa Kata Sandi Admin' : 'Masuk ke Dashboard Admin'}
-        </h1>
-        <p className="animate-hero-up delay-150 font-body text-body-sm text-on-surface-variant leading-relaxed">
-          {mode === 'forgot'
-            ? 'Masukkan email akun admin Anda. Kami akan mengirimkan tautan resmi untuk membuat kata sandi baru.'
-            : 'Gunakan akun admin ANINDITA untuk mengelola pesanan, katalog layanan, dan konten website.'}
-        </p>
+
+        <div className="flex flex-col gap-1">
+          <h1 className="font-headline text-[21px] leading-[1.3] font-semibold tracking-[-0.02em] text-slate-900">
+            {mode === 'forgot' ? 'Reset kata sandi' : 'Masuk ke Dashboard'}
+          </h1>
+          <p className="font-body text-[13.5px] leading-[1.55] text-slate-500">
+            {mode === 'forgot'
+              ? 'Masukkan email akun admin untuk menerima tautan pemulihan kata sandi.'
+              : 'Kelola pesanan, katalog layanan, dan konten studio ANINDITA.'}
+          </p>
+        </div>
       </div>
 
       {/* LOGIN FORM */}
@@ -185,73 +201,67 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
           {error && (
             <div
               role="alert"
-              className="animate-hero-up p-3.5 rounded-lg bg-error/10 border border-error/30 text-error font-body text-body-sm flex items-start gap-2"
+              className="px-3.5 py-2.5 rounded-[8px] bg-red-50 border border-red-200 text-red-700 font-body text-[13px] leading-snug flex items-start gap-2"
             >
-              <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">
+              <span
+                className="material-symbols-outlined text-[17px] shrink-0 mt-0.5"
+                aria-hidden="true"
+              >
                 error
               </span>
               <span>{error}</span>
             </div>
           )}
 
-          <label className="flex flex-col gap-1.5">
-            <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="admin-login-email"
+              className="font-body text-[13px] font-medium text-slate-700"
+            >
               Email Admin
-            </span>
-            <div className="relative">
-              <span
-                className="material-symbols-outlined text-[19px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              >
-                mail
-              </span>
-              <input
-                ref={emailRef}
-                type="email"
-                name="admin_email"
-                required
-                aria-invalid={errorField === 'email'}
-                autoComplete="off"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (errorField === 'email') {
-                    setErrorField(null);
-                    setError(null);
-                  }
-                }}
-                placeholder="Masukkan email admin"
-                className={`w-full h-[46px] pl-10 pr-3.5 rounded-lg border font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 focus:bg-surface focus:outline-none transition-all ${errorField === 'email'
-                  ? 'bg-error/[0.03] border-2 border-error ring-2 ring-error/15'
-                  : 'bg-surface-container-low/60 border-outline-variant/90 hover:border-outline focus:border-primary focus:ring-2 focus:ring-primary/15'
-                  }`}
-              />
-            </div>
-          </label>
+            </label>
+            <input
+              id="admin-login-email"
+              ref={emailRef}
+              type="email"
+              name="admin_email"
+              required
+              aria-invalid={errorField === 'email'}
+              autoComplete="off"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errorField === 'email') {
+                  setErrorField(null);
+                  setError(null);
+                }
+              }}
+              placeholder="nama@domain.com"
+              className={`w-full h-[42px] px-3.5 rounded-[8px] border bg-white font-body text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none transition-all ${
+                errorField === 'email'
+                  ? 'border-red-500 ring-[3px] ring-red-500/12'
+                  : 'border-slate-300/90 hover:border-slate-400 focus:border-primary focus:ring-[3px] focus:ring-primary/12'
+              }`}
+            />
+          </div>
 
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="admin-login-password"
-                className="font-body text-xs sm:text-body-sm font-semibold text-on-surface"
+                className="font-body text-[13px] font-medium text-slate-700"
               >
                 Kata Sandi
               </label>
               <button
                 type="button"
                 onClick={() => switchMode('forgot')}
-                className="font-body text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                className="font-body text-[12.5px] font-medium text-primary hover:text-[#003EA8] transition-colors focus-visible:outline-none focus-visible:underline"
               >
                 Lupa kata sandi?
               </button>
             </div>
             <div className="relative">
-              <span
-                className="material-symbols-outlined text-[19px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              >
-                lock
-              </span>
               <input
                 id="admin-login-password"
                 ref={passwordRef}
@@ -268,18 +278,19 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
                   }
                 }}
                 placeholder="Masukkan kata sandi"
-                className={`w-full h-[46px] pl-10 pr-11 rounded-lg border font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 focus:bg-surface focus:outline-none transition-all ${errorField === 'password'
-                  ? 'bg-error/[0.03] border-2 border-error ring-2 ring-error/15'
-                  : 'bg-surface-container-low/60 border-outline-variant/90 hover:border-outline focus:border-primary focus:ring-2 focus:ring-primary/15'
-                  }`}
+                className={`w-full h-[42px] pl-3.5 pr-10 rounded-[8px] border bg-white font-body text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none transition-all ${
+                  errorField === 'password'
+                    ? 'border-red-500 ring-[3px] ring-red-500/12'
+                    : 'border-slate-300/90 hover:border-slate-400 focus:border-primary focus:ring-[3px] focus:ring-primary/12'
+                }`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md text-outline hover:text-primary inline-flex items-center justify-center transition-colors"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-[6px] text-slate-400 hover:text-slate-700 inline-flex items-center justify-center transition-colors"
               >
-                <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   {showPassword ? 'visibility_off' : 'visibility'}
                 </span>
               </button>
@@ -289,15 +300,29 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
           <button
             type="submit"
             disabled={loading}
-            className="btn-motion btn-auto-sheen mt-1 min-h-[46px] w-full inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-body text-label-lg px-6 py-3 rounded-lg border border-primary shadow-[0_10px_24px_-12px_rgba(0,83,219,0.55)] hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
+            className="group mt-1.5 h-[43px] w-full inline-flex items-center justify-center gap-2 rounded-[8px] bg-primary hover:bg-[#0044B8] active:bg-[#003999] text-white font-body text-[14px] font-medium px-5 shadow-[0_1px_2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.16)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/25 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <span
-              className={`material-symbols-outlined text-[20px] ${loading ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            >
-              {loading ? 'progress_activity' : 'login'}
-            </span>
-            <span>{loading ? 'Memverifikasi...' : 'Masuk Dashboard'}</span>
+            {loading ? (
+              <>
+                <span
+                  className="material-symbols-outlined text-[18px] animate-spin"
+                  aria-hidden="true"
+                >
+                  progress_activity
+                </span>
+                <span>Memverifikasi...</span>
+              </>
+            ) : (
+              <>
+                <span>Masuk ke Dashboard</span>
+                <span
+                  className="material-symbols-outlined text-[16px] transition-transform duration-150 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                >
+                  arrow_forward
+                </span>
+              </>
+            )}
           </button>
         </form>
       ) : (
@@ -311,9 +336,12 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
           {error && (
             <div
               role="alert"
-              className="animate-hero-up p-3.5 rounded-lg bg-error/10 border border-error/30 text-error font-body text-body-sm flex items-start gap-2"
+              className="px-3.5 py-2.5 rounded-[8px] bg-red-50 border border-red-200 text-red-700 font-body text-[13px] leading-snug flex items-start gap-2"
             >
-              <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">
+              <span
+                className="material-symbols-outlined text-[17px] shrink-0 mt-0.5"
+                aria-hidden="true"
+              >
                 error
               </span>
               <span>{error}</span>
@@ -323,106 +351,81 @@ export function AdminLoginForm({ settings }: AdminLoginFormProps) {
           {forgotSuccess && (
             <div
               role="status"
-              className="animate-hero-up p-4 rounded-xl bg-primary-container/60 border border-primary/40 text-on-primary-container font-body text-body-sm flex items-start gap-2.5"
+              className="px-3.5 py-3 rounded-[8px] bg-blue-50/80 border border-blue-200/90 text-slate-800 font-body text-[13px] leading-relaxed flex items-start gap-2.5"
             >
               <span
-                className="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5"
+                className="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5"
                 aria-hidden="true"
               >
                 mark_email_read
               </span>
-              <div className="flex flex-col gap-1">
-                <span className="font-headline text-title-sm text-on-primary-container">
-                  Permintaan Reset Terkirim
-                </span>
-                <span className="leading-relaxed">{forgotSuccess}</span>
-              </div>
+              <span>{forgotSuccess}</span>
             </div>
           )}
 
-          <label className="flex flex-col gap-1.5">
-            <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="admin-forgot-email"
+              className="font-body text-[13px] font-medium text-slate-700"
+            >
               Email Akun Admin
-            </span>
-            <div className="relative">
-              <span
-                className="material-symbols-outlined text-[19px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              >
-                mail
-              </span>
-              <input
-                ref={emailRef}
-                type="email"
-                name="admin_email"
-                required
-                aria-invalid={errorField === 'email'}
-                autoComplete="off"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (errorField === 'email') {
-                    setErrorField(null);
-                    setError(null);
-                  }
-                }}
-                placeholder="Masukkan email admin"
-                className={`w-full h-[46px] pl-10 pr-3.5 rounded-lg border font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 focus:bg-surface focus:outline-none transition-all ${errorField === 'email'
-                  ? 'bg-error/[0.03] border-2 border-error ring-2 ring-error/15'
-                  : 'bg-surface-container-low/60 border-outline-variant/90 hover:border-outline focus:border-primary focus:ring-2 focus:ring-primary/15'
-                  }`}
-              />
-            </div>
-          </label>
+            </label>
+            <input
+              id="admin-forgot-email"
+              ref={emailRef}
+              type="email"
+              name="admin_email"
+              required
+              aria-invalid={errorField === 'email'}
+              autoComplete="off"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errorField === 'email') {
+                  setErrorField(null);
+                  setError(null);
+                }
+              }}
+              placeholder="nama@domain.com"
+              className={`w-full h-[42px] px-3.5 rounded-[8px] border bg-white font-body text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none transition-all ${
+                errorField === 'email'
+                  ? 'border-red-500 ring-[3px] ring-red-500/12'
+                  : 'border-slate-300/90 hover:border-slate-400 focus:border-primary focus:ring-[3px] focus:ring-primary/12'
+              }`}
+            />
+          </div>
 
           <button
             type="submit"
             disabled={loading || cooldownSec > 0}
-            className="btn-motion btn-auto-sheen min-h-[46px] w-full inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-body text-label-lg px-6 py-3 rounded-lg border border-primary shadow-[0_10px_24px_-12px_rgba(0,83,219,0.55)] hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
+            className="mt-1 h-[43px] w-full inline-flex items-center justify-center gap-2 rounded-[8px] bg-primary hover:bg-[#0044B8] active:bg-[#003999] text-white font-body text-[14px] font-medium px-5 shadow-[0_1px_2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.16)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/25 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <span
-              className={`material-symbols-outlined text-[20px] ${loading ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            >
-              {loading ? 'progress_activity' : 'send'}
-            </span>
+            {loading && (
+              <span
+                className="material-symbols-outlined text-[18px] animate-spin"
+                aria-hidden="true"
+              >
+                progress_activity
+              </span>
+            )}
             <span>
               {loading
-                ? 'Mengirim Tautan...'
+                ? 'Mengirim tautan...'
                 : cooldownSec > 0
-                  ? `Kirim Ulang (${cooldownSec}d)`
-                  : 'Kirim Tautan Reset Sandi'}
+                  ? `Kirim ulang dalam ${cooldownSec} detik`
+                  : 'Kirim Tautan Reset'}
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => switchMode('login')}
-            className="min-h-[42px] w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-outline-variant/85 bg-surface text-on-surface-variant hover:border-primary hover:text-primary font-body text-body-sm transition-colors"
+            className="h-[40px] w-full inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 font-body text-[13.5px] font-medium transition-colors"
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              arrow_back
-            </span>
             <span>Kembali ke Halaman Masuk</span>
           </button>
         </form>
       )}
-
-      {/* Footer */}
-      <div className="pt-4 border-t border-outline-variant/75 flex items-center justify-center">
-        <Link
-          href="/"
-          className="group inline-flex items-center gap-1 font-body text-body-sm text-primary hover:underline"
-        >
-          <span
-            className="material-symbols-outlined text-[18px] transition-transform duration-200 group-hover:-translate-x-1"
-            aria-hidden="true"
-          >
-            arrow_back
-          </span>
-          <span>Kembali ke Website</span>
-        </Link>
-      </div>
     </AdminAuthBackdrop>
   );
 }

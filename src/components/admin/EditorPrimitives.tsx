@@ -19,7 +19,6 @@ interface EditorSectionCardProps {
 
 /**
  * Clean collapsible section card mirroring one visual block on the live website.
- * Shows step number, location cue, and live preview snippet even while collapsed.
  */
 export function EditorSectionCard({
   step: _step,
@@ -33,26 +32,26 @@ export function EditorSectionCard({
   children,
 }: EditorSectionCardProps) {
   return (
-    <article className="bg-surface border border-outline-variant rounded-md overflow-hidden transition-colors hover:border-primary/40 shadow-[0_6px_20px_-18px_rgba(15,23,42,0.22)]">
+    <article className="bg-white border border-slate-200/90 rounded-[12px] overflow-hidden transition-colors hover:border-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="w-full px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-3 text-left bg-surface hover:bg-surface-container-low/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+        className="w-full px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-3 text-left bg-white hover:bg-slate-50/75 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <span className="shrink-0 w-9 h-9 rounded-lg bg-primary-container/70 border border-primary/20 text-primary inline-flex items-center justify-center">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+          <span className="shrink-0 w-9 h-9 rounded-[9px] bg-blue-50 text-primary inline-flex items-center justify-center">
+            <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
               {icon}
             </span>
           </span>
           <div className="flex flex-col min-w-0 flex-1 gap-0.5">
-            <span className="font-body text-[11px] text-outline truncate">{location}</span>
-            <h3 className="font-headline text-title-md sm:text-title-lg text-on-surface leading-snug">
+            <span className="font-body text-[11.5px] text-slate-500 truncate">{location}</span>
+            <h3 className="font-headline text-[15px] sm:text-[16px] font-semibold text-slate-900 leading-snug">
               {title}
             </h3>
             {!open && previewText && (
-              <p className="font-body text-xs text-outline truncate max-w-xl">
+              <p className="font-body text-[12px] text-slate-500 truncate max-w-xl">
                 Saat ini: &ldquo;{previewText.replace(/\n/g, ' ')}&rdquo;
               </p>
             )}
@@ -61,7 +60,7 @@ export function EditorSectionCard({
 
         <div className="flex items-center gap-2.5 shrink-0">
           {!open && previewImage && (
-            <div className="hidden sm:block w-14 h-9 rounded overflow-hidden border border-outline-variant bg-surface-container-low shrink-0">
+            <div className="hidden sm:block w-14 h-9 rounded-[6px] overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
               <SafeImage
                 src={previewImage}
                 alt={title}
@@ -72,17 +71,17 @@ export function EditorSectionCard({
             </div>
           )}
           <span
-            className={`w-8 h-8 rounded-full border border-outline-variant bg-surface-container-low text-on-surface-variant inline-flex items-center justify-center transition-transform duration-250 ${open ? 'rotate-180 border-primary/40 text-primary bg-primary-container/40' : ''
+            className={`w-8 h-8 rounded-[8px] border border-slate-200/90 bg-slate-50 text-slate-500 inline-flex items-center justify-center transition-transform duration-200 ${open ? 'rotate-180 border-blue-200 text-primary bg-blue-50' : ''
               }`}
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-[20px]">expand_more</span>
+            <span className="material-symbols-outlined text-[19px]">expand_more</span>
           </span>
         </div>
       </button>
 
       {open && (
-        <div className="border-t border-outline-variant bg-surface-container-low/30 p-4 sm:p-5 flex flex-col gap-4">
+        <div className="border-t border-slate-200/80 bg-slate-50/50 p-4 sm:p-5 flex flex-col gap-4">
           {children}
         </div>
       )}
@@ -121,13 +120,13 @@ export function EditorField({
   colSpanFull = false,
 }: EditorFieldProps) {
   const inputClasses =
-    'w-full min-w-0 px-3 py-2 bg-surface border border-outline-variant rounded font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/70 focus:border-primary focus:ring-1 focus:ring-primary/30 focus:outline-none transition-colors';
+    'w-full min-w-0 px-3 py-2 bg-white border border-slate-300/90 rounded-[8px] font-body text-[13.5px] sm:text-[14px] text-slate-900 placeholder:text-slate-400 hover:border-slate-400 focus:border-primary focus:ring-[3px] focus:ring-primary/12 focus:outline-none transition-all';
 
   return (
     <label className={`flex flex-col gap-1.5 min-w-0 ${colSpanFull ? 'md:col-span-2' : ''}`}>
-      <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
+      <span className="font-body text-[12.5px] sm:text-[13px] font-medium text-slate-700">
         {label}
-        {required && <span className="text-error ml-0.5">*</span>}
+        {required && <span className="text-red-500 ml-0.5">*</span>}
       </span>
 
       {multiline ? (
@@ -152,7 +151,7 @@ export function EditorField({
         />
       )}
 
-      {hint && <span className="font-body text-[11px] text-outline leading-snug">{hint}</span>}
+      {hint && <span className="font-body text-[11.5px] text-slate-500 leading-snug">{hint}</span>}
     </label>
   );
 }
@@ -185,12 +184,10 @@ export function EditorImageField({
   stacked = false,
 }: EditorImageFieldProps) {
   return (
-    <div className="p-3.5 sm:p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3 h-full">
-      <div className="flex flex-col">
-        <span className="font-body text-xs sm:text-body-sm font-semibold text-on-surface">
-          {label}
-        </span>
-        {hint && <span className="font-body text-[11px] text-outline">{hint}</span>}
+    <div className="p-3.5 sm:p-4 rounded-[10px] bg-white border border-slate-200/90 flex flex-col gap-3 h-full">
+      <div className="flex flex-col gap-0.5">
+        <span className="font-body text-[13px] font-medium text-slate-800">{label}</span>
+        {hint && <span className="font-body text-[11.5px] text-slate-500">{hint}</span>}
       </div>
 
       <div
@@ -201,7 +198,7 @@ export function EditorImageField({
         }
       >
         <div
-          className={`${stacked ? 'w-full' : 'sm:col-span-4'} rounded overflow-hidden border border-outline-variant bg-surface-container-low flex items-center justify-center ${contain ? 'min-h-[88px] p-4' : aspectClass
+          className={`${stacked ? 'w-full' : 'sm:col-span-4'} rounded-[8px] overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center ${contain ? 'min-h-[88px] p-4' : aspectClass
             }`}
         >
           {contain ? (
@@ -231,13 +228,13 @@ export function EditorImageField({
             value={src}
             onChange={(e) => onUrlChange(e.target.value)}
             placeholder="Tempel URL gambar atau klik tombol Unggah Foto..."
-            className="w-full min-w-0 px-3 py-2 bg-surface-container-low border border-outline-variant rounded font-body text-xs sm:text-body-sm text-on-surface focus:border-primary focus:outline-none"
+            className="w-full min-w-0 h-[38px] px-3 bg-white border border-slate-300/90 rounded-[8px] font-body text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-primary focus:ring-[3px] focus:ring-primary/12 focus:outline-none"
           />
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded bg-primary text-on-primary border border-primary font-body text-xs sm:text-label-lg cursor-pointer hover:bg-primary-container hover:text-on-primary-container transition-colors">
+            <label className="h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 rounded-[8px] bg-primary hover:bg-[#0044B8] text-white font-body text-[12.5px] font-medium cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-colors">
               <span
-                className={`material-symbols-outlined text-[18px] ${uploading ? 'animate-spin' : ''}`}
+                className={`material-symbols-outlined text-[16px] ${uploading ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               >
                 {uploading ? 'progress_activity' : 'upload'}
@@ -251,8 +248,8 @@ export function EditorImageField({
                 className="hidden"
               />
             </label>
-            <span className="font-body text-[11px] text-outline">
-              PNG, JPG, WebP, atau SVG (maks. 5 MB)
+            <span className="font-body text-[11.5px] text-slate-500">
+              PNG, JPG, WebP, atau SVG (maks. 10 MB)
             </span>
           </div>
         </div>

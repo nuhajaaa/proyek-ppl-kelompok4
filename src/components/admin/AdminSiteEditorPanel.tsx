@@ -619,7 +619,7 @@ export function AdminSiteEditorPanel({
   return (
     <form onSubmit={handleSave} className="flex flex-col gap-4 sm:gap-5 min-w-0">
       {/* Sticky Page-Mirrored Navigation Bar */}
-      <div className="sticky top-[62px] sm:top-[84px] z-20 bg-surface/95 backdrop-blur-md border border-outline-variant rounded-md p-1.5 sm:p-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-[0_10px_24px_-18px_rgba(0,83,219,0.22)]">
+      <div className="sticky top-[62px] sm:top-[76px] z-20 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-[11px] p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)]">
         {PAGE_TABS.map((t) => {
           const active = activeTab === t.id;
           return (
@@ -630,13 +630,14 @@ export function AdminSiteEditorPanel({
                 setActiveTab(t.id);
                 setSectionSearch('');
               }}
-              className={`group shrink-0 min-h-[40px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded font-body text-xs sm:text-label-lg transition-all duration-200 active:scale-95 ${active
-                ? 'bg-primary text-on-primary shadow-[0_6px_14px_-6px_rgba(0,83,219,0.55)]'
-                : 'bg-surface text-on-surface-variant hover:bg-surface-container hover:text-primary'
+              className={`shrink-0 h-[36px] inline-flex items-center gap-1.5 px-3 rounded-[8px] font-body text-[13px] transition-colors duration-150 ${active
+                ? 'bg-blue-50 text-primary font-semibold'
+                : 'bg-transparent text-slate-600 font-medium hover:bg-slate-100/80 hover:text-slate-900'
                 }`}
             >
               <span
-                className="material-symbols-outlined text-[18px] sm:text-title-md transition-transform duration-200 group-hover:scale-110"
+                className={`material-symbols-outlined text-[17px] ${active ? 'text-primary' : 'text-slate-400'
+                  }`}
                 aria-hidden="true"
               >
                 {t.icon}
@@ -649,19 +650,19 @@ export function AdminSiteEditorPanel({
       </div>
 
       {/* Page Overview Banner + Search + Expand/Collapse All */}
-      <div className="bg-surface border border-outline-variant rounded-md p-4 sm:p-5 flex flex-col gap-3.5">
+      <div className="bg-white border border-slate-200/90 rounded-[12px] p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col gap-3.5">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <span className="shrink-0 w-10 h-10 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center shadow-[0_6px_14px_-6px_rgba(0,83,219,0.5)]">
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+            <span className="shrink-0 w-9 h-9 rounded-[9px] bg-blue-50 text-primary inline-flex items-center justify-center">
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 {currentTabMeta.icon}
               </span>
             </span>
             <div className="flex flex-col gap-0.5 min-w-0">
-              <h2 className="font-headline text-title-lg text-on-surface">
+              <h2 className="font-headline text-[16px] font-semibold text-slate-900">
                 Editor {currentTabMeta.label}
               </h2>
-              <p className="font-body text-xs sm:text-body-sm text-on-surface-variant leading-relaxed">
+              <p className="font-body text-[13px] text-slate-500 leading-relaxed">
                 {currentTabMeta.summary}
               </p>
             </div>
@@ -672,20 +673,20 @@ export function AdminSiteEditorPanel({
               href={currentTabMeta.routeHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="shrink-0 min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded border border-primary/40 bg-surface-container-low text-primary font-body text-xs sm:text-label-lg hover:bg-primary hover:text-on-primary transition-colors"
+              className="shrink-0 h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 rounded-[8px] border border-slate-200/95 bg-white text-slate-700 hover:text-primary hover:border-slate-300 font-body text-[13px] font-medium transition-colors"
             >
               <span>Buka Halaman</span>
-              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 open_in_new
               </span>
             </a>
           )}
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-3 border-t border-outline-variant/70">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-3 border-t border-slate-100">
           <div className="relative flex-1 max-w-md">
             <span
-              className="material-symbols-outlined text-[18px] text-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="material-symbols-outlined text-[18px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             >
               search
@@ -695,19 +696,19 @@ export function AdminSiteEditorPanel({
               value={sectionSearch}
               onChange={(e) => setSectionSearch(e.target.value)}
               placeholder={`Cari bagian di ${currentTabMeta.label} (misal: hero, tombol, filter, foto)...`}
-              className="w-full min-h-[38px] pl-9 pr-3 py-1.5 bg-surface-container-low border border-outline-variant rounded font-body text-xs sm:text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+              className="w-full h-[38px] pl-9 pr-3 bg-white border border-slate-300/90 rounded-[8px] font-body text-[13px] text-slate-900 placeholder:text-slate-400 hover:border-slate-400 focus:border-primary focus:ring-[3px] focus:ring-primary/12 focus:outline-none transition-all"
             />
           </div>
 
           <button
             type="button"
             onClick={() => setAllCardsInTab(tabCardIds, !allOpenInCurrentTab)}
-            className="shrink-0 min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface text-on-surface-variant hover:border-primary hover:text-primary font-body text-xs sm:text-body-sm transition-colors"
+            className="shrink-0 h-[38px] inline-flex items-center justify-center gap-1.5 px-3 rounded-[8px] border border-slate-200/95 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-body text-[13px] font-medium transition-colors"
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
               {allOpenInCurrentTab ? 'unfold_less' : 'unfold_more'}
             </span>
-            <span>{allOpenInCurrentTab ? 'Ringkas Semua Seksi' : 'Buka Semua Seksi'}</span>
+            <span>{allOpenInCurrentTab ? 'Ringkas Semua' : 'Buka Semua'}</span>
           </button>
         </div>
       </div>
@@ -716,21 +717,21 @@ export function AdminSiteEditorPanel({
       {feedback && (
         <div
           role="status"
-          className={`animate-hero-down p-3.5 sm:p-4 rounded-md border flex items-center justify-between gap-3 ${feedback.type === 'success'
-            ? 'bg-primary-container border-primary text-on-primary-container'
-            : 'bg-error/10 border-error text-error'
+          className={`p-3.5 sm:px-4 rounded-[10px] border flex items-center justify-between gap-3 ${feedback.type === 'success'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            : 'bg-red-50 border-red-200 text-red-700'
             }`}
         >
           <div className="flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">
+            <span className="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">
               {feedback.type === 'success' ? 'check_circle' : 'error'}
             </span>
-            <span className="font-body text-body-sm sm:text-body-md">{feedback.text}</span>
+            <span className="font-body text-[13.5px]">{feedback.text}</span>
           </div>
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="font-body text-label-lg text-primary hover:underline shrink-0"
+            className="font-body text-[13px] font-medium hover:underline shrink-0"
           >
             Tutup
           </button>
@@ -2683,18 +2684,18 @@ export function AdminSiteEditorPanel({
 
       {/* Persistent Sticky Bottom Save Bar */}
       <div
-        className={`sticky bottom-[calc(6.2rem+env(safe-area-inset-bottom))] lg:bottom-3 z-20 bg-surface/95 backdrop-blur-md rounded-md p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_14px_30px_-18px_rgba(0,83,219,0.28)] border-2 transition-colors ${hasUnsavedChanges ? 'border-primary' : 'border-outline-variant'
+        className={`sticky bottom-[calc(6.2rem+env(safe-area-inset-bottom))] lg:bottom-3 z-20 bg-white/95 backdrop-blur-md rounded-[12px] p-3 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_12px_30px_-14px_rgba(15,23,42,0.18)] border transition-colors ${hasUnsavedChanges ? 'border-primary' : 'border-slate-200/90'
           }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <span
-            className={`w-2.5 h-2.5 rounded-full shrink-0 ${hasUnsavedChanges ? 'bg-primary animate-pulse' : 'bg-emerald-500'
+            className={`w-2 h-2 rounded-full shrink-0 ${hasUnsavedChanges ? 'bg-primary animate-pulse' : 'bg-emerald-500'
               }`}
             aria-hidden="true"
           />
-          <p className="font-body text-xs sm:text-body-sm text-on-surface-variant truncate">
+          <p className="font-body text-[13px] text-slate-600 truncate">
             {hasUnsavedChanges
-              ? 'Ada perubahan yang belum disimpan — klik Simpan Perubahan agar langsung aktif di website.'
+              ? 'Ada perubahan yang belum disimpan — klik Simpan Perubahan untuk menerbitkan.'
               : 'Semua konten website sudah tersinkron dengan Supabase.'}
           </p>
         </div>
@@ -2704,20 +2705,20 @@ export function AdminSiteEditorPanel({
             type="button"
             disabled={saving}
             onClick={handleReset}
-            className="btn-motion flex-1 sm:flex-none min-h-[42px] inline-flex items-center justify-center gap-1.5 bg-surface text-primary font-body text-xs sm:text-label-lg px-3 sm:px-4 py-2 rounded border border-primary hover:bg-surface-container-high disabled:opacity-60"
+            className="flex-1 sm:flex-none h-[38px] inline-flex items-center justify-center bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-body text-[13px] font-medium px-3.5 rounded-[8px] border border-slate-200/95 transition-colors disabled:opacity-60"
           >
             <span>Reset</span>
           </button>
           <button
             type="submit"
             disabled={saving || uploadingKey !== null}
-            className="btn-motion btn-auto-sheen flex-[2] sm:flex-none min-h-[42px] inline-flex items-center justify-center gap-1.5 bg-primary text-on-primary font-body text-xs sm:text-label-lg px-4 sm:px-5 py-2 rounded border border-primary hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
+            className="flex-[2] sm:flex-none h-[38px] inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-[#0044B8] active:bg-[#003999] text-white font-body text-[13px] font-medium px-4 rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors disabled:opacity-60"
           >
             <span
-              className={`material-symbols-outlined text-[18px] ${saving ? 'animate-spin' : ''}`}
+              className={`material-symbols-outlined text-[17px] ${saving ? 'animate-spin' : ''}`}
               aria-hidden="true"
             >
-              save
+              {saving ? 'progress_activity' : 'save'}
             </span>
             <span>{saving ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
           </button>

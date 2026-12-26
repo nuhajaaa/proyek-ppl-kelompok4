@@ -20,7 +20,7 @@ function evaluatePasswordStrength(pw: string): {
   label: string;
   barClass: string;
 } {
-  if (!pw) return { score: 0, label: '', barClass: 'bg-outline-variant' };
+  if (!pw) return { score: 0, label: '', barClass: 'bg-slate-200' };
   let points = 0;
   if (pw.length >= 8) points += 1;
   if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) points += 1;
@@ -28,7 +28,7 @@ function evaluatePasswordStrength(pw: string): {
   if (/[^A-Za-z0-9]/.test(pw) || pw.length >= 12) points += 1;
 
   if (pw.length < 8 || points <= 1) {
-    return { score: 1, label: 'Lemah — gunakan minimal 8 karakter', barClass: 'bg-error' };
+    return { score: 1, label: 'Lemah — minimal 8 karakter', barClass: 'bg-red-500' };
   }
   if (points <= 2) {
     return { score: 2, label: 'Sedang — tambahkan angka atau huruf besar', barClass: 'bg-amber-500' };
@@ -173,47 +173,67 @@ export function AdminResetPasswordForm({
   }
 
   return (
-    <AdminAuthBackdrop>
-      <div className="flex flex-col items-center text-center gap-2.5 pb-5 border-b border-outline-variant/75">
+    <AdminAuthBackdrop
+      footer={
+        <Link
+          href="/admin/login"
+          className="group inline-flex items-center gap-1.5 font-body text-[13px] font-medium text-slate-500 hover:text-slate-900 transition-colors"
+        >
+          <span
+            className="material-symbols-outlined text-[16px] transition-transform duration-200 group-hover:-translate-x-0.5"
+            aria-hidden="true"
+          >
+            arrow_back
+          </span>
+          <span>Kembali ke Halaman Masuk</span>
+        </Link>
+      }
+    >
+      {/* Left-aligned Editorial Brand & Title */}
+      <div className="flex flex-col items-start gap-5">
         <img
           src={settings.logo_url || '/images/anindita-logo-blue.png'}
           alt={settings.studio_name}
-          className="h-9 w-auto object-contain"
+          className="h-7 w-auto object-contain"
         />
-        <h1 className="headline-kinetic font-headline text-headline-md text-on-surface pt-1">
-          Atur Kata Sandi Baru
-        </h1>
-        <p className="font-body text-body-sm text-on-surface-variant leading-relaxed">
-          {adminEmail
-            ? `Buat kata sandi baru yang kuat untuk akun admin ${adminEmail}.`
-            : 'Buat kata sandi baru yang kuat untuk akun admin studio ANINDITA.'}
-        </p>
+
+        <div className="flex flex-col gap-1">
+          <h1 className="font-headline text-[21px] leading-[1.3] font-semibold tracking-[-0.02em] text-slate-900">
+            Atur kata sandi baru
+          </h1>
+          <p className="font-body text-[13.5px] leading-[1.55] text-slate-500">
+            {adminEmail
+              ? `Buat kata sandi baru untuk akun admin ${adminEmail}.`
+              : 'Buat kata sandi baru yang kuat untuk akun admin ANINDITA.'}
+          </p>
+        </div>
       </div>
 
       {checkingHash ? (
-        <div className="py-8 flex flex-col items-center gap-3 text-center">
+        <div className="py-6 flex items-center gap-3 text-slate-500">
           <span
-            className="material-symbols-outlined text-[32px] text-primary animate-spin"
+            className="material-symbols-outlined text-[22px] text-primary animate-spin"
             aria-hidden="true"
           >
             progress_activity
           </span>
-          <p className="font-body text-body-sm text-on-surface-variant">
-            Memverifikasi tautan reset kata sandi...
-          </p>
+          <p className="font-body text-[13.5px]">Memverifikasi tautan reset kata sandi...</p>
         </div>
       ) : doneMessage ? (
-        <div className="tab-panel-enter flex flex-col items-center text-center gap-4 py-2">
-          <span className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-600 inline-flex items-center justify-center">
-            <span className="material-symbols-outlined text-[30px]" aria-hidden="true">
+        <div className="tab-panel-enter flex flex-col gap-4">
+          <div className="px-3.5 py-3 rounded-[8px] bg-emerald-50 border border-emerald-200 text-emerald-800 font-body text-[13.5px] leading-relaxed flex items-start gap-2.5">
+            <span
+              className="material-symbols-outlined text-[19px] text-emerald-600 shrink-0 mt-0.5"
+              aria-hidden="true"
+            >
               check_circle
             </span>
-          </span>
-          <p className="font-body text-body-md text-on-surface leading-relaxed">{doneMessage}</p>
+            <span>{doneMessage}</span>
+          </div>
           <Link
             href="/admin"
             onClick={() => markAdminTabSessionActive()}
-            className="btn-motion min-h-[44px] w-full inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-body text-label-lg px-6 py-2.5 rounded-lg border border-primary"
+            className="h-[43px] w-full inline-flex items-center justify-center gap-2 rounded-[8px] bg-primary hover:bg-[#0044B8] text-white font-body text-[14px] font-medium px-5 transition-colors"
           >
             <span>Buka Dashboard Admin</span>
           </Link>
@@ -222,23 +242,23 @@ export function AdminResetPasswordForm({
         <div className="tab-panel-enter flex flex-col gap-4">
           <div
             role="alert"
-            className="p-4 rounded-xl bg-error/10 border border-error/30 text-error font-body text-body-sm flex items-start gap-2.5"
+            className="px-3.5 py-3 rounded-[8px] bg-red-50 border border-red-200 text-red-700 font-body text-[13px] leading-relaxed flex items-start gap-2.5"
           >
-            <span className="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">
+            <span
+              className="material-symbols-outlined text-[18px] shrink-0 mt-0.5"
+              aria-hidden="true"
+            >
               link_off
             </span>
-            <span className="leading-relaxed">
+            <span>
               {sessionError || 'Tautan reset kata sandi tidak valid atau sudah kedaluwarsa.'}
             </span>
           </div>
 
           <Link
             href="/admin/login?mode=forgot"
-            className="btn-motion min-h-[46px] w-full inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-body text-label-lg px-6 py-3 rounded-lg border border-primary shadow-[0_10px_24px_-12px_rgba(0,83,219,0.52)] hover:bg-primary-container hover:text-on-primary-container"
+            className="h-[43px] w-full inline-flex items-center justify-center gap-2 rounded-[8px] bg-primary hover:bg-[#0044B8] text-white font-body text-[14px] font-medium px-5 shadow-[0_1px_2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.16)] transition-colors"
           >
-            <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
-              mail
-            </span>
             <span>Minta Tautan Reset Baru</span>
           </Link>
         </div>
@@ -247,9 +267,12 @@ export function AdminResetPasswordForm({
           {error && (
             <div
               role="alert"
-              className="animate-hero-up p-3.5 rounded-lg bg-error/10 border border-error/30 text-error font-body text-body-sm flex items-start gap-2"
+              className="px-3.5 py-2.5 rounded-[8px] bg-red-50 border border-red-200 text-red-700 font-body text-[13px] leading-snug flex items-start gap-2"
             >
-              <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">
+              <span
+                className="material-symbols-outlined text-[17px] shrink-0 mt-0.5"
+                aria-hidden="true"
+              >
                 error
               </span>
               <span>{error}</span>
@@ -259,17 +282,11 @@ export function AdminResetPasswordForm({
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="reset-new-password"
-              className="font-body text-xs sm:text-body-sm font-semibold text-on-surface"
+              className="font-body text-[13px] font-medium text-slate-700"
             >
               Kata Sandi Baru
             </label>
             <div className="relative">
-              <span
-                className="material-symbols-outlined text-[19px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              >
-                lock
-              </span>
               <input
                 id="reset-new-password"
                 ref={newRef}
@@ -287,34 +304,36 @@ export function AdminResetPasswordForm({
                   }
                 }}
                 placeholder="Minimal 8 karakter"
-                className={`w-full h-[46px] pl-10 pr-11 rounded-lg border font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 focus:bg-surface focus:outline-none transition-all ${errorField === 'new'
-                  ? 'bg-error/[0.03] border-2 border-error ring-2 ring-error/15'
-                  : 'bg-surface-container-low/60 border-outline-variant/90 hover:border-outline focus:border-primary focus:ring-2 focus:ring-primary/15'
-                  }`}
+                className={`w-full h-[42px] pl-3.5 pr-10 rounded-[8px] border bg-white font-body text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none transition-all ${
+                  errorField === 'new'
+                    ? 'border-red-500 ring-[3px] ring-red-500/12'
+                    : 'border-slate-300/90 hover:border-slate-400 focus:border-primary focus:ring-[3px] focus:ring-primary/12'
+                }`}
               />
               <button
                 type="button"
                 onClick={() => setShowNew((prev) => !prev)}
                 aria-label={showNew ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md text-outline hover:text-primary inline-flex items-center justify-center transition-colors"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-[6px] text-slate-400 hover:text-slate-700 inline-flex items-center justify-center transition-colors"
               >
-                <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   {showNew ? 'visibility_off' : 'visibility'}
                 </span>
               </button>
             </div>
             {newPassword && (
               <div className="flex flex-col gap-1 pt-0.5">
-                <div className="grid grid-cols-3 gap-1.5 h-1.5">
+                <div className="grid grid-cols-3 gap-1.5 h-[3px]">
                   {[1, 2, 3].map((idx) => (
                     <span
                       key={idx}
-                      className={`rounded-full transition-colors ${strength.score >= idx ? strength.barClass : 'bg-outline-variant/45'
-                        }`}
+                      className={`rounded-full transition-colors ${
+                        strength.score >= idx ? strength.barClass : 'bg-slate-200'
+                      }`}
                     />
                   ))}
                 </div>
-                <span className="font-body text-[11px] text-outline">{strength.label}</span>
+                <span className="font-body text-[11.5px] text-slate-500">{strength.label}</span>
               </div>
             )}
           </div>
@@ -322,17 +341,11 @@ export function AdminResetPasswordForm({
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="reset-confirm-password"
-              className="font-body text-xs sm:text-body-sm font-semibold text-on-surface"
+              className="font-body text-[13px] font-medium text-slate-700"
             >
               Konfirmasi Kata Sandi Baru
             </label>
             <div className="relative">
-              <span
-                className="material-symbols-outlined text-[19px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              >
-                lock_reset
-              </span>
               <input
                 id="reset-confirm-password"
                 ref={confirmRef}
@@ -350,18 +363,19 @@ export function AdminResetPasswordForm({
                   }
                 }}
                 placeholder="Ketik ulang kata sandi baru"
-                className={`w-full h-[46px] pl-10 pr-11 rounded-lg border font-body text-body-sm sm:text-body-md text-on-surface placeholder:text-outline/80 focus:bg-surface focus:outline-none transition-all ${errorField === 'confirm'
-                  ? 'bg-error/[0.03] border-2 border-error ring-2 ring-error/15'
-                  : 'bg-surface-container-low/60 border-outline-variant/90 hover:border-outline focus:border-primary focus:ring-2 focus:ring-primary/15'
-                  }`}
+                className={`w-full h-[42px] pl-3.5 pr-10 rounded-[8px] border bg-white font-body text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none transition-all ${
+                  errorField === 'confirm'
+                    ? 'border-red-500 ring-[3px] ring-red-500/12'
+                    : 'border-slate-300/90 hover:border-slate-400 focus:border-primary focus:ring-[3px] focus:ring-primary/12'
+                }`}
               />
               <button
                 type="button"
                 onClick={() => setShowConfirm((prev) => !prev)}
                 aria-label={showConfirm ? 'Sembunyikan konfirmasi' : 'Tampilkan konfirmasi'}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md text-outline hover:text-primary inline-flex items-center justify-center transition-colors"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-[6px] text-slate-400 hover:text-slate-700 inline-flex items-center justify-center transition-colors"
               >
-                <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   {showConfirm ? 'visibility_off' : 'visibility'}
                 </span>
               </button>
@@ -371,33 +385,20 @@ export function AdminResetPasswordForm({
           <button
             type="submit"
             disabled={submitting}
-            className="btn-motion btn-auto-sheen mt-1 min-h-[46px] w-full inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-body text-label-lg px-6 py-3 rounded-lg border border-primary shadow-[0_10px_24px_-12px_rgba(0,83,219,0.55)] hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60"
+            className="mt-1.5 h-[43px] w-full inline-flex items-center justify-center gap-2 rounded-[8px] bg-primary hover:bg-[#0044B8] active:bg-[#003999] text-white font-body text-[14px] font-medium px-5 shadow-[0_1px_2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.16)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/25 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <span
-              className={`material-symbols-outlined text-[20px] ${submitting ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            >
-              {submitting ? 'progress_activity' : 'key'}
-            </span>
+            {submitting && (
+              <span
+                className="material-symbols-outlined text-[18px] animate-spin"
+                aria-hidden="true"
+              >
+                progress_activity
+              </span>
+            )}
             <span>{submitting ? 'Menyimpan...' : 'Simpan Kata Sandi Baru'}</span>
           </button>
         </form>
       )}
-
-      <div className="pt-4 border-t border-outline-variant/75 flex items-center justify-center">
-        <Link
-          href="/admin/login"
-          className="group inline-flex items-center gap-1 font-body text-body-sm text-primary hover:underline"
-        >
-          <span
-            className="material-symbols-outlined text-[18px] transition-transform duration-200 group-hover:-translate-x-1"
-            aria-hidden="true"
-          >
-            arrow_back
-          </span>
-          <span>Kembali ke Halaman Masuk</span>
-        </Link>
-      </div>
     </AdminAuthBackdrop>
   );
 }
